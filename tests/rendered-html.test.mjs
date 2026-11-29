@@ -260,7 +260,7 @@ test("server-renders the official book page, cover, portrait, and current editio
   );
   assert.equal(html.includes("Zachary Cameron Ellis"), false);
   assert.match(html, /Available now/i);
-  assert.match(html, /Current KDP ISBN/i);
+  assert.match(html, /Paperback ISBN/i);
   assert.match(html, /9798193043355/i);
   assert.match(html, /No experience required/i);
   assert.match(html, /90-Day Action Plan/i);
@@ -313,7 +313,8 @@ test("book page roadmap uses the printed part titles, offers both free previews,
   // FAQ answers come from verified edition data and the eBook policy.
   assert.match(text, /id="faq"/);
   assert.match(text, /What formats can I buy\?/);
-  assert.match(text, /paperback \(\$24\.99, 486 pages\)/);
+  assert.match(text, /paperback \(\$24\.99, 550 pages\)/);
+  assert.match(text, /hardcover \(\$34\.99, 550 pages\)/);
   assert.doesNotMatch(text, /438 pages/);
   assert.match(text, /Kindle eBook \(\$9\.99\)/);
   assert.match(text, /href="\/book\/refund-policy">eBook Delivery and Refund Policy/);
@@ -1058,6 +1059,8 @@ test("links the live Amazon paperback and Kindle editions and leads with the pap
   // The mockup keeps the hero CTA concise; the format card still shows its price.
   const formats = html.slice(html.indexOf('class="availability-grid"'));
   assert.match(formats, /AMAZON PAPERBACK<\/span><strong>\$(?:<!-- -->)?24\.99/);
+  assert.match(formats, /AMAZON HARDCOVER<\/span><strong>\$(?:<!-- -->)?34\.99/);
+  assert.match(formats, /href="https:\/\/www\.amazon\.com\/dp\/B0HSTJ78MP"[^>]*data-cta="amazon-hardcover"/);
 
   // Purchase clicks are measurable through the shared CTA analytics.
   assert.match(html, /data-cta="amazon-paperback"/);
@@ -1075,12 +1078,16 @@ test("book structured data lists every edition with a USD offer", async () => {
   assert.ok(book, "Book JSON-LD is present");
   assert.equal(book.isbn, "9798193043355");
   assert.equal(book.author["@id"], "https://tradehustl3.com/#zachary-ellis");
-  assert.equal(book.workExample.length, 3);
+  assert.equal(book.workExample.length, 4);
 
   const byId = Object.fromEntries(book.workExample.map((edition) => [edition["@id"].split("#")[1], edition]));
   assert.equal(byId.paperback.bookFormat, "https://schema.org/Paperback");
   assert.equal(byId.paperback.offers.url, "https://www.amazon.com/dp/B0HFQ2ZNJN");
   assert.equal(byId.paperback.offers.price, "24.99");
+  assert.equal(byId.hardcover.bookFormat, "https://schema.org/Hardcover");
+  assert.equal(byId.hardcover.isbn, "9798145460834");
+  assert.equal(byId.hardcover.offers.url, "https://www.amazon.com/dp/B0HSTJ78MP");
+  assert.equal(byId.hardcover.offers.price, "34.99");
   assert.equal(byId.kindle.offers.url, "https://www.amazon.com/dp/B0HPZ2KQ1R");
   assert.equal(byId.kindle.identifier.value, "B0HPZ2KQ1R");
   assert.equal(byId["direct-ebook"].offers.price, "9.99");
@@ -1095,6 +1102,7 @@ test("book page offers a contact-only path for schools and programs", async () =
   const schools = html.slice(html.indexOf('id="schools"'), html.indexOf('id="author"'));
   assert.match(schools, /FOR SCHOOLS &amp; PROGRAMS/);
   assert.match(schools, /href="mailto:partners@tradehustl3\.com\?subject=/);
+  assert.match(schools, /href="https:\/\/www\.amazon\.com\/dp\/B0HT7LZHTP"[^>]*data-cta="amazon-teachers-guide"/);
   // No bulk pricing is promised before it exists.
   assert.doesNotMatch(schools, /\$\d|discount|% off/i);
   // A real request form captures the program's details; email stays as a fallback.
@@ -1105,7 +1113,8 @@ test("book page offers a contact-only path for schools and programs", async () =
   assert.match(schools, /name="company_website"[^>]*tabindex="-1"|tabindex="-1"[^>]*name="company_website"/i);
   assert.match(schools, /data-cta="schools-inquiry-form"/);
   // Only facts the book page already states elsewhere.
-  assert.match(schools, /Current KDP ISBN/);
+  assert.match(schools, /Paperback ISBN/);
+  assert.match(schools, /Hardcover ISBN/);
   assert.match(schools, /9798193043355/);
   assert.match(schools, /Appendix A lists 200 skilled trades/);
   assert.doesNotMatch(schools, /learning objective/i);
