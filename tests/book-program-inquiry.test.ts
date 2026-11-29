@@ -58,7 +58,7 @@ test("rejects missing or invalid fields with a specific message", () => {
     [{ ...VALID, contactName: "" }, /your name/i],
     [{ ...VALID, email: "not-an-email" }, /valid email/i],
     [{ ...VALID, programType: "Summer camp" }, /type of program/i],
-    [{ ...VALID, format: "Hardcover" }, /format/i],
+    [{ ...VALID, format: "Audiobook" }, /format/i],
     [{ ...VALID, copies: 0 }, /copies/i],
     [{ ...VALID, copies: 10001 }, /copies/i],
     [{ ...VALID, copies: 2.5 }, /copies/i],
