@@ -12,18 +12,20 @@ import { isHolidayGiftSeason } from "./holiday-gift";
 import { BrandLockup } from "../brand-lockup";
 import { CtaAnalytics } from "../cta-analytics";
 import {
+  AMAZON_HARDCOVER,
   AMAZON_KINDLE,
   AMAZON_PAPERBACK,
   BOOK_PAPERBACK_ISBN,
   BOOK_PAPERBACK_PAGES,
   BOOK_PARTNERSHIPS_EMAIL,
   DIRECT_EBOOK,
+  TEACHERS_GUIDE,
 } from "./editions";
 
 const BOOK_TITLE = "TRADE HUSTL3: Built by Hustle, Backed by Trades";
 const BOOK_PAGE_TITLE = "TRADE HUSTL3 Book by Zachary Ellis (Mr. HUSTL3)";
 const BOOK_DESCRIPTION =
-  "A 200-trade career guide by Zachary Ellis (Mr. HUSTL3): certifications, career paths, and a 90-Day Action Plan. Paperback, Kindle, and eBook.";
+  "A 200-trade career guide by Zachary Ellis (Mr. HUSTL3): certifications, career paths, and a 90-Day Action Plan. Paperback, hardcover, Kindle, and eBook.";
 
 const SCHOOLS_MAILTO = `mailto:${BOOK_PARTNERSHIPS_EMAIL}?subject=${encodeURIComponent("TRADE HUSTL3 book order for our program")}`;
 
@@ -69,7 +71,7 @@ const bookStructuredData = {
   inLanguage: "en-US",
   url: `${SITE_URL}/book`,
   image: `${SITE_URL}/optimized/book-cover-v4.webp`,
-  sameAs: [AMAZON_PAPERBACK.url, AMAZON_KINDLE.url],
+  sameAs: [AMAZON_PAPERBACK.url, AMAZON_HARDCOVER.url, AMAZON_KINDLE.url],
   author: {
     "@id": `${SITE_URL}/#zachary-ellis`,
   },
@@ -91,6 +93,23 @@ const bookStructuredData = {
         "@type": "Offer",
         url: AMAZON_PAPERBACK.url,
         price: AMAZON_PAPERBACK.price,
+        priceCurrency: "USD",
+        availability: IN_STOCK,
+        seller: amazonSeller,
+      },
+    },
+    {
+      "@type": "Book",
+      "@id": `${SITE_URL}/book#hardcover`,
+      name: BOOK_TITLE,
+      bookFormat: "https://schema.org/Hardcover",
+      isbn: AMAZON_HARDCOVER.isbn,
+      numberOfPages: AMAZON_HARDCOVER.pages,
+      url: AMAZON_HARDCOVER.url,
+      offers: {
+        "@type": "Offer",
+        url: AMAZON_HARDCOVER.url,
+        price: AMAZON_HARDCOVER.price,
         priceCurrency: "USD",
         availability: IN_STOCK,
         seller: amazonSeller,
@@ -215,13 +234,13 @@ const faqs: Array<{ question: string; answer: ReactNode }> = [
     question: "What formats can I buy?",
     answer: (
       <>
-        Three: the paperback (${AMAZON_PAPERBACK.price}, {BOOK_PAPERBACK_PAGES} pages) and the Kindle eBook (${AMAZON_KINDLE.price}) are sold on Amazon. The direct eBook (${DIRECT_EBOOK.price}) is a PDF sold by TRADE HUSTL3 through secure Stripe checkout.
+        Four: the paperback (${AMAZON_PAPERBACK.price}, {BOOK_PAPERBACK_PAGES} pages), the hardcover (${AMAZON_HARDCOVER.price}, {AMAZON_HARDCOVER.pages} pages), and the Kindle eBook (${AMAZON_KINDLE.price}) are sold on Amazon. The direct eBook (${DIRECT_EBOOK.price}) is a PDF sold by TRADE HUSTL3 through secure Stripe checkout.
       </>
     ),
   },
   {
-    question: "Who ships the paperback?",
-    answer: <>Amazon sells, prints, and ships the paperback and delivers the Kindle edition. Orders, shipping, and returns for those formats are handled by Amazon under Amazon&apos;s terms.</>,
+    question: "Who ships the print editions?",
+    answer: <>Amazon sells, prints, and ships the paperback and hardcover and delivers the Kindle edition. Orders, shipping, and returns for those formats are handled by Amazon under Amazon&apos;s terms.</>,
   },
   {
     question: "How do I get the direct eBook after I pay?",
@@ -377,7 +396,7 @@ export default function BookPage() {
           <div className="book-hero-links">
             <p className="book-hero-formats">
               <a href="#availability" data-cta="book-formats" data-cta-location="book-hero">
-                Paperback <span aria-hidden="true">·</span> Kindle <span aria-hidden="true">·</span> eBook
+                Paperback <span aria-hidden="true">·</span> Hardcover <span aria-hidden="true">·</span> Kindle <span aria-hidden="true">·</span> eBook
               </a>
             </p>
             <a className="book-hero-program" href="#schools" data-cta="schools-inquiry" data-cta-location="book-hero">
@@ -391,7 +410,7 @@ export default function BookPage() {
 
       <section className="book-facts" aria-label="Book details">
         <div><span>Paperback</span><strong>{BOOK_PAPERBACK_PAGES} pages</strong></div>
-        <div><span>Formats</span><strong>Paperback · Kindle · eBook</strong></div>
+        <div><span>Formats</span><strong>Paperback · Hardcover · Kindle · eBook</strong></div>
         <div><span>Starting point</span><strong>No experience required</strong></div>
         <div><span>Also inside</span><strong>200-trade list + resource directory</strong></div>
       </section>
@@ -506,8 +525,24 @@ export default function BookPage() {
             {programHighlights.map((item) => <li key={item}>{item}</li>)}
           </ul>
           <dl className="book-schools-details">
-            <div><dt>Formats</dt><dd>Paperback or direct eBook (PDF). Each PDF is a personal license, so group copies go through a program request.</dd></div>
-            <div><dt>Current KDP ISBN</dt><dd>{BOOK_PAPERBACK_ISBN}</dd></div>
+            <div><dt>Formats</dt><dd>Paperback, hardcover, or direct eBook (PDF). Each PDF is a personal license, so group copies go through a program request.</dd></div>
+            <div><dt>Paperback ISBN</dt><dd>{BOOK_PAPERBACK_ISBN}</dd></div>
+            <div><dt>Hardcover ISBN</dt><dd>{AMAZON_HARDCOVER.isbn}</dd></div>
+            <div>
+              <dt>Instructor edition</dt>
+              <dd>
+                <a
+                  className="text-link"
+                  href={TEACHERS_GUIDE.url}
+                  rel="noopener"
+                  data-cta="amazon-teachers-guide"
+                  data-cta-location="book-schools"
+                >
+                  {TEACHERS_GUIDE.title}
+                </a>{" "}
+                ({TEACHERS_GUIDE.pages} pages, ISBN {TEACHERS_GUIDE.isbn}) on Amazon
+              </dd>
+            </div>
           </dl>
           <p className="book-schools-sample">
             Reviewing it first? <a className="text-link" href="#book-sample" data-cta="book-sample" data-cta-location="book-schools">Read the free 7-page sample</a>
@@ -572,7 +607,7 @@ export default function BookPage() {
         <p className="section-label">/ AVAILABILITY</p>
         <h2 id="final-cta-title">PICK YOUR FORMAT.<br /><span>AVAILABLE NOW.</span></h2>
         <p>
-          The paperback and Kindle editions are sold and delivered by Amazon. The direct eBook is a PDF from TRADE HUSTL3, delivered by email after secure checkout.
+          The paperback, hardcover, and Kindle editions are sold and delivered by Amazon. The direct eBook is a PDF from TRADE HUSTL3, delivered by email after secure checkout.
         </p>
         <div className="availability-grid">
           <article className="availability-featured">
@@ -584,6 +619,20 @@ export default function BookPage() {
               href={AMAZON_PAPERBACK.url}
               rel="noopener"
               data-cta="amazon-paperback"
+              data-cta-location="book-availability"
+            >
+              Buy on Amazon <span>↗</span>
+            </a>
+          </article>
+          <article>
+            <span>AMAZON HARDCOVER</span>
+            <strong>${AMAZON_HARDCOVER.price}</strong>
+            <small>{AMAZON_HARDCOVER.pages} pages · Ships from Amazon</small>
+            <a
+              className="button button-outline"
+              href={AMAZON_HARDCOVER.url}
+              rel="noopener"
+              data-cta="amazon-hardcover"
               data-cta-location="book-availability"
             >
               Buy on Amazon <span>↗</span>

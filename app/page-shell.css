@@ -307,7 +307,7 @@
 .book-availability { text-align: center; background: var(--cream); color: var(--navy); border-top: 8px solid var(--gold); }
 .book-availability h2 { text-align: center; margin: 24px 0; }
 .book-availability > p:not(.section-label) { max-width: 820px; margin: 0 auto 45px; line-height: 1.7; color: #31404b; font-size: 17px; }
-.availability-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid #071a2b33; margin: 0 auto 42px; max-width: 1180px; text-align: left; }
+.availability-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #071a2b33; margin: 0 auto 42px; max-width: 1180px; text-align: left; }
 .availability-grid article { min-height: 185px; padding: 28px; border-right: 1px solid #071a2b33; display: flex; flex-direction: column; }
 .availability-grid article:last-child { border-right: 0; }
 .availability-grid strong { font-family: var(--font-display), Impact, sans-serif; font-weight: 400; font-size: 40px; line-height: 1; text-transform: uppercase; margin: auto 0 17px; }
@@ -423,6 +423,9 @@
   .book-facts { grid-template-columns: repeat(2, 1fr); }
   .book-facts > div:nth-child(2) { border-right: 0; }
   .book-facts > div:nth-child(-n + 2) { border-bottom: 1px solid #071a2b24; }
+  .availability-grid { grid-template-columns: repeat(2, 1fr); }
+  .availability-grid article:nth-child(2n) { border-right: 0; }
+  .availability-grid article:nth-child(-n + 2) { border-bottom: 1px solid #071a2b33; }
   .book-structure, .book-audience, .book-author, .book-schools { grid-template-columns: 1fr; gap: 55px; }
   .sample-card-grid { grid-template-columns: 1fr; }
   .book-sample > .sample-card-book { grid-template-columns: 1fr; align-items: start; }
