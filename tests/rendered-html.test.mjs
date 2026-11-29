@@ -260,7 +260,7 @@ test("server-renders the official book page, cover, portrait, and current editio
   );
   assert.equal(html.includes("Zachary Cameron Ellis"), false);
   assert.match(html, /Available now/i);
-  assert.match(html, /Current KDP ISBN/i);
+  assert.match(html, /Paperback ISBN/i);
   assert.match(html, /9798193043355/i);
   assert.match(html, /No experience required/i);
   assert.match(html, /90-Day Action Plan/i);
@@ -1113,7 +1113,8 @@ test("book page offers a contact-only path for schools and programs", async () =
   assert.match(schools, /name="company_website"[^>]*tabindex="-1"|tabindex="-1"[^>]*name="company_website"/i);
   assert.match(schools, /data-cta="schools-inquiry-form"/);
   // Only facts the book page already states elsewhere.
-  assert.match(schools, /Current KDP ISBN/);
+  assert.match(schools, /Paperback ISBN/);
+  assert.match(schools, /Hardcover ISBN/);
   assert.match(schools, /9798193043355/);
   assert.match(schools, /Appendix A lists 200 skilled trades/);
   assert.doesNotMatch(schools, /learning objective/i);
