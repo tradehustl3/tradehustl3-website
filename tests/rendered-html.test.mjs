@@ -185,16 +185,16 @@ test("policy pages publish their own meta description and link straight to the b
   assert.equal(seen.size, 7);
 });
 
-test("Top 10 Trades CTAs link straight to the builder start point", async () => {
+test("Top 10 Trades leads with the book and links the optional Resume Builder directly", async () => {
   const response = await renderPath("/top-10-trades");
   assert.equal(response.status, 200);
   const html = await response.text();
 
   assert.equal(html.includes('href="/resume-builder"'), false);
-  assert.equal(html.match(/href="\/#resume-start"/g)?.length ?? 0, 2);
-  for (const location of ["top-10-header", "top-10-next-step"]) {
-    assert.ok(html.includes(`data-cta-location="${location}"`), `missing data-cta-location ${location}`);
-  }
+  assert.equal(html.match(/href="\/#resume-start"/g)?.length ?? 0, 1);
+  assert.match(html, /<a[^>]*href="\/book"[^>]*data-cta="buy-the-book"[^>]*data-cta-location="top-10-header"/);
+  assert.match(html, /<a[^>]*href="\/book"[^>]*data-cta="buy-the-book"[^>]*data-cta-location="find-your-lane-article"/);
+  assert.match(html, /<a[^>]*href="\/#resume-start"[^>]*data-cta="resume-builder"[^>]*data-cta-location="find-your-lane-article"/);
 });
 
 test("signup confirmation page renders without a legal revision date and stays out of search", async () => {
