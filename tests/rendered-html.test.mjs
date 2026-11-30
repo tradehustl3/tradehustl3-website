@@ -192,9 +192,9 @@ test("Top 10 Trades leads with the book and links the optional Resume Builder di
 
   assert.equal(html.includes('href="/resume-builder"'), false);
   assert.equal(html.match(/href="\/#resume-start"/g)?.length ?? 0, 1);
-  assert.match(html, /<a[^>]*href="\/book"[^>]*data-cta="buy-the-book"[^>]*data-cta-location="top-10-header"/);
-  assert.match(html, /<a[^>]*href="\/book"[^>]*data-cta="buy-the-book"[^>]*data-cta-location="find-your-lane-article"/);
-  assert.match(html, /<a[^>]*href="\/#resume-start"[^>]*data-cta="resume-builder"[^>]*data-cta-location="find-your-lane-article"/);
+  assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="top-10-header")[^>]*>/);
+  assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
+  assert.match(html, /<a(?=[^>]*href="\/#resume-start")(?=[^>]*data-cta="resume-builder")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
 });
 
 test("signup confirmation page renders without a legal revision date and stays out of search", async () => {
