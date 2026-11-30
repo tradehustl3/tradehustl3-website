@@ -77,3 +77,27 @@ test("the sitemap lists the Resource Center pages", async () => {
   assert.match(xml, /<loc>https:\/\/tradehustl3\.com\/resources<\/loc>/);
   assert.match(xml, /<loc>https:\/\/tradehustl3\.com\/resources\/certifications<\/loc>/);
 });
+
+test("December career guides render sourced advice and book-first next steps", async () => {
+  for (const [path, headingId, label, source] of [
+    ["/top-10-trades", "find-your-lane-heading", "how to find your lane", "https://www.bls.gov/ooh/construction-and-extraction/electricians.htm"],
+    ["/resources/certifications", "credential-planning-heading", "what exams and coursework do you need?", "https://www.osha.gov/training/outreach"],
+  ]) {
+    const html = await render(path);
+    const start = html.indexOf('aria-labelledby="' + headingId + '"');
+    assert.ok(start > 0, path + " editorial section present");
+    const article = html.slice(start, html.indexOf("</section>", start));
+    assert.ok(article.includes(label));
+    assert.ok(article.includes('href="' + source + '"'));
+    assert.match(article, /href="\/book"/);
+    assert.match(article, /data-cta="buy-the-book"/);
+    assert.match(article, /href="\/#resume-start"/);
+    assert.match(article, /href="\/join"/);
+    assert.ok(article.indexOf('href="/book"') < article.indexOf('href="/#resume-start"'));
+    assert.ok(html.includes('rel="canonical" href="https://tradehustl3.com' + path + '"'));
+    if (path === "/top-10-trades") {
+      assert.match(html, /FREE • 6 PAGES • EMAIL DELIVERY/);
+      assert.match(html, /Get the free guide preview/);
+    }
+  }
+});

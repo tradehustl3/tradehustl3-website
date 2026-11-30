@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { CtaAnalytics } from "../../cta-analytics";
+import { CredentialPlanningArticle } from "../../editorial-launch";
 import { homeBodyFont, homeDisplayFont } from "../../home-fonts";
 import { TRADE_CAREER_FAMILIES } from "../../resume-examples/trade-career-catalog";
 import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../../site";
@@ -271,6 +272,7 @@ export default function CertificationsPage() {
         </section>
       </div>
 
+      <CredentialPlanningArticle />
       <ResourceFooter />
     </main>
   );

@@ -6,6 +6,7 @@ import { ResourceForm } from '../resource-form';
 import { SITE_NAME, SITE_URL } from '../site';
 import styles from './page.module.css';
 import { BrandLockup } from '../brand-lockup';
+import { FindYourLaneArticle } from '../editorial-launch';
 
 const PAGE_TITLE = 'Free Top 10 Trades Guide for 2026–2027 | TRADE HUSTL3';
 const PAGE_DESCRIPTION =
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
 };
 
 const guidePoints = [
-  ['10 trade paths', 'A focused starting point for comparing skilled-trades careers with real entry paths and room to grow.'],
+  ['Two trade profiles', 'A focused starting point for comparing skilled-trades careers with real entry paths and room to grow.'],
   ['2026–2027 context', 'Current career framing designed to help you think beyond job titles and toward opportunity, training, and earning power.'],
   ['Practical next moves', 'Use the guide to narrow your direction, then take the next step toward a stronger application.'],
 ];
@@ -78,18 +79,18 @@ export default function TopTenTradesPage() {
           <Link href="/book">The book</Link>
           <Link
             className={styles.navCta}
-            href="/#resume-start"
-            data-cta="resume-builder"
+            href="/book"
+            data-cta="buy-the-book"
             data-cta-location="top-10-header"
           >
-            Build my resume — $9.99
+            Explore the book
           </Link>
         </nav>
       </header>
 
       <section className={styles.hero}>
         <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>FREE • 7 PAGES • EMAIL DELIVERY</p>
+          <p className={styles.eyebrow}>FREE • 6 PAGES • EMAIL DELIVERY</p>
           <h1>
             FIND YOUR NEXT
             <span> TRADE PATH.</span>
@@ -126,8 +127,8 @@ export default function TopTenTradesPage() {
           />
           <div className={styles.proofStrip} aria-label="Guide delivery details">
             <span><strong>FREE</strong><small>No purchase</small></span>
-            <span><strong>7</strong><small>Pages</small></span>
-            <span><strong>10</strong><small>Trade paths</small></span>
+            <span><strong>6</strong><small>Pages</small></span>
+            <span><strong>2</strong><small>Trade profiles</small></span>
           </div>
         </div>
       </section>
@@ -148,23 +149,7 @@ export default function TopTenTradesPage() {
         </div>
       </section>
 
-      <section className={styles.nextStep} aria-labelledby="next-step-title">
-        <div>
-          <p className={styles.eyebrow}>AFTER YOU PICK A DIRECTION</p>
-          <h2 id="next-step-title">TURN THAT TARGET TRADE INTO A STRONGER RESUME.</h2>
-          <p>
-            The TRADE HUSTL3 Resume Builder is built for skilled trades and turns your real experience, certifications, tools, and field value into an ATS-friendly resume.
-          </p>
-        </div>
-        <Link
-          className={styles.primaryButton}
-          href="/#resume-start"
-          data-cta="resume-builder"
-          data-cta-location="top-10-next-step"
-        >
-          Build my resume — $9.99 <span aria-hidden="true">→</span>
-        </Link>
-      </section>
+      <FindYourLaneArticle />
 
       <footer className={styles.footer}>
         <Link className={styles.footerBrand} href="/">TRADE HUSTL<span>3</span> LLC</Link>
