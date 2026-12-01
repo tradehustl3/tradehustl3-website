@@ -13,7 +13,11 @@ import {
   ga4ConsentGranted,
   ga4FunnelEvent,
   type Ga4DeliveryOutcome,
+  GA4_DELIVERY_RESULTS,
+  type Ga4DeliveryResult,
   ga4IdentityFromRequest,
+  ga4MeasurementId,
+  ga4MeasurementProtocolConfigured,
   ga4IdentityFromStripeMetadata,
   ga4PurchaseEvent,
   sendGa4Event,
@@ -1114,6 +1118,7 @@ async function getAgent1FunnelSnapshot(
     }>();
   const orderLedger = buildOrderLedger(ledgerRows.results ?? []);
   const ga4Delivery = await ga4DeliveryBreakdown(env.DB, windowStartIso, windowEndIso, endOperator);
+  const ga4DeliveryResults = await ga4DeliveryResultsBreakdown(env.DB, windowStartIso, windowEndIso, endOperator);
 
   const starts = Number(behavioral?.starts ?? 0);
   const intakeStarted = Number(behavioral?.intake_started ?? 0);
@@ -1179,6 +1184,16 @@ async function getAgent1FunnelSnapshot(
     // A01 bridge contract is unchanged. null until migration 0012 is applied.
     ga4Delivery,
 
+    // What Google answered for the events counted as "sent" above (null until
+    // migration 0014 is applied), and where the Worker sends them. The
+    // measurement ID is public (it is in the page tag); the API secret is only
+    // reported as configured or not, never its value.
+    ga4DeliveryResults,
+    ga4Destination: {
+      measurementId: ga4MeasurementId(env),
+      apiSecretConfigured: ga4MeasurementProtocolConfigured(env),
+    },
+
     revenue: {
       verifiedRevenueCents,
       verifiedRevenueUsd: Number(
@@ -1232,6 +1247,52 @@ export async function ga4DeliveryBreakdown(
       total += n;
     }
     return { total, byOutcome, byEvent };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Real Measurement Protocol results in the window, by result and by event,
+ * plus the non-2xx statuses Google returned. Returns null when migration 0014
+ * has not been applied (or the read fails), so the snapshot is never affected.
+ */
+export async function ga4DeliveryResultsBreakdown(
+  db: D1Database,
+  windowStartIso: string,
+  windowEndIso: string,
+  endOperator: "<" | "<=",
+): Promise<{
+  total: number;
+  byResult: Record<Ga4DeliveryResult, number>;
+  byEvent: Record<string, Partial<Record<Ga4DeliveryResult, number>>>;
+  rejectedStatuses: Record<string, number>;
+} | null> {
+  try {
+    const rows = await db.prepare(
+      `SELECT event_name, result, http_status, COUNT(*) AS n
+       FROM ga4_delivery_results
+       WHERE julianday(occurred_at) >= julianday(?)
+         AND julianday(occurred_at) ${endOperator} julianday(?)
+       GROUP BY event_name, result, http_status`,
+    ).bind(windowStartIso, windowEndIso).all<{ event_name: string; result: string; http_status: number | null; n: number }>();
+    const byResult = Object.fromEntries(GA4_DELIVERY_RESULTS.map((result) => [result, 0])) as Record<Ga4DeliveryResult, number>;
+    const byEvent: Record<string, Partial<Record<Ga4DeliveryResult, number>>> = {};
+    const rejectedStatuses: Record<string, number> = {};
+    let total = 0;
+    for (const row of rows.results ?? []) {
+      if (!(GA4_DELIVERY_RESULTS as readonly string[]).includes(row.result)) continue;
+      const result = row.result as Ga4DeliveryResult;
+      const n = Number(row.n) || 0;
+      byResult[result] += n;
+      byEvent[row.event_name] = { ...byEvent[row.event_name], [result]: (byEvent[row.event_name]?.[result] ?? 0) + n };
+      if (result === "rejected" && row.http_status !== null) {
+        const key = String(row.http_status);
+        rejectedStatuses[key] = (rejectedStatuses[key] ?? 0) + n;
+      }
+      total += n;
+    }
+    return { total, byResult, byEvent, rejectedStatuses };
   } catch {
     return null;
   }
@@ -1904,6 +1965,7 @@ async function handleResumeStripeWebhook(
         context: dependencies.recoveryContext,
         config: env,
         fetchImpl: dependencies.ga4Fetch,
+        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus),
       });
     }
   }
@@ -4188,6 +4250,7 @@ async function recordFunnelEvent(
           context: dependencies.recoveryContext,
           config: env,
           fetchImpl: dependencies.ga4Fetch,
+          onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, event.name, result, httpStatus),
         });
       }
     }
@@ -4252,6 +4315,30 @@ export async function recordGa4DeliveryOutcome(
     ).bind(eventName, outcome, new Date().toISOString()).run();
   } catch (error) {
     console.warn(operationalEvent("analytics", "ga4_delivery_outcome_not_recorded", "warning", {
+      reason: errorKind(error),
+    }));
+  }
+}
+
+/**
+ * Records what happened when the Worker called the Measurement Protocol:
+ * event name, fixed result label, HTTP status number and server time only.
+ * Never throws: until migration 0014 is applied (or if D1 hiccups) the write
+ * is skipped with a warning and GA4 delivery is unaffected.
+ */
+export async function recordGa4DeliveryResult(
+  db: D1Database,
+  eventName: string,
+  result: Ga4DeliveryResult,
+  httpStatus: number | null,
+): Promise<void> {
+  try {
+    const status = typeof httpStatus === "number" && Number.isInteger(httpStatus) && httpStatus >= 100 && httpStatus <= 599 ? httpStatus : null;
+    await db.prepare(
+      `INSERT INTO ga4_delivery_results (event_name, result, http_status, occurred_at) VALUES (?, ?, ?, ?)`,
+    ).bind(eventName, result, status, new Date().toISOString()).run();
+  } catch (error) {
+    console.warn(operationalEvent("analytics", "ga4_delivery_result_not_recorded", "warning", {
       reason: errorKind(error),
     }));
   }
