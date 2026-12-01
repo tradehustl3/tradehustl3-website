@@ -483,9 +483,9 @@ test("email page shows the sample, next steps and price above the email box", as
   assert.ok(email >= 0, "email box");
   assert.ok(sample < email && next < email && price < email, "sample, next steps and price render before the email box");
   assert.match(start, /alt="Sample resume in the Field Pro style"/);
-  assert.match(start, /We send a 6-digit code\. No password\./);
-  assert.match(start, /Upload your resume or answer guided questions for your trade\./);
-  assert.match(start, /Pay \$9\.99 once only if you want your resume and matching cover letter as PDF and Word files\./);
+  assert.match(start, /We send a 6-digit code\./);
+  assert.match(start, /Upload a resume or answer guided questions\./);
+  assert.match(start, /Pay \$9\.99 once only if you want the clean resume and cover letter files\./);
   // The email step itself is unchanged: same form, same button, no extra fields.
   assert.match(start, /Continue with email/);
   const form = start.slice(start.indexOf("<form"), start.indexOf("</form>"));

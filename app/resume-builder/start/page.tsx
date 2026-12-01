@@ -29,9 +29,9 @@ function StartPageValue() {
         <div>
           <h2 className="rb-start-next-title" id="start-next-title">What happens next</h2>
           <ol className="rb-start-next">
-            <li><strong>Verify your email.</strong> We send a 6-digit code. No password.</li>
-            <li><strong>Add your experience.</strong> Upload your resume or answer guided questions for your trade.</li>
-            <li><strong>Review your free preview.</strong> Pay $9.99 once only if you want your resume and matching cover letter as PDF and Word files.</li>
+            <li><strong>Verify your email.</strong> We send a 6-digit code.</li>
+            <li><strong>Add your experience.</strong> Upload a resume or answer guided questions.</li>
+            <li><strong>Review your free preview.</strong> Pay $9.99 once only if you want the clean resume and cover letter files.</li>
           </ol>
         </div>
       </div>
@@ -51,7 +51,7 @@ export default function ResumeStartPage() {
       <section className="rb-centered-stage" aria-labelledby="account-entry-title">
         <div className="rb-confirm-card">
           <h1 id="account-entry-title">Start your free resume preview</h1>
-          <p>Verify your email so your work is saved. No card is needed to build and review your preview.</p>
+          <p>Verify your email so your work is saved. No card needed.</p>
           <StartPageValue />
           <AccountStart />
         </div>

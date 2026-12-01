@@ -185,9 +185,11 @@
 .rb-start-sample img { display: block; width: 100%; height: auto; border: 1px solid var(--rb-border-strong); border-radius: 4px; background: var(--rb-surface); box-shadow: var(--rb-shadow-sm); }
 .rb-start-sample figcaption { margin-top: 6px; color: var(--rb-text-2); font-size: 12px; line-height: 1.3; text-align: center; }
 .rb-confirm-card .rb-start-next-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; letter-spacing: 0; }
-.rb-start-next { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
-.rb-start-next strong { color: var(--rb-text); }
-.rb-start-price { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--rb-border); color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
+/* Numbers set explicitly: the site-wide reset removes list markers. */
+.rb-start-next { margin: 0; padding-left: 20px; list-style: decimal outside; color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
+.rb-start-next li + li { margin-top: 6px; }
+.rb-start-next li::marker, .rb-start-next strong { color: var(--rb-text); font-weight: 700; }
+.rb-start-price { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rb-border); color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
 .rb-start-price strong { color: var(--rb-text); }
 .rb-payment-card { text-align: center; }
 .rb-payment-pulse {
@@ -801,9 +803,12 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-pdf-pages[aria-busy="true"] { min-height: 420px; }
   .rb-bullet-actions { grid-template-columns: minmax(0, 1fr); }
   .rb-centered-stage { padding: 24px var(--rb-gutter); }
-  .rb-start-value { margin: 16px 0 18px; padding: 12px; }
-  .rb-start-value-row { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
-  .rb-start-next { gap: 6px; font-size: 13.5px; }
+  .rb-start-value { margin: 14px 0 16px; padding: 12px; }
+  .rb-start-value-row { grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+  .rb-start-sample figcaption { font-size: 11px; }
+  .rb-start-next { padding-left: 18px; font-size: 13.5px; line-height: 1.4; }
+  .rb-start-next li + li { margin-top: 4px; }
+  .rb-start-price { font-size: 13.5px; }
 }
 
 @media (max-width: 380px) {
