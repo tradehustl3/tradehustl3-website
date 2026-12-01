@@ -321,6 +321,19 @@ export const ga4DeliveryOutcomes = sqliteTable(
   (table) => [index("ga4_delivery_outcomes_time_idx").on(table.occurredAt)],
 );
 
+/** What happened to each GA4 Measurement Protocol request the Worker made (migration 0014). No identifiers. */
+export const ga4DeliveryResults = sqliteTable(
+  "ga4_delivery_results",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    eventName: text("event_name").notNull(),
+    result: text("result", { enum: ["accepted", "rejected", "failed"] }).notNull(),
+    httpStatus: integer("http_status"),
+    occurredAt: text("occurred_at").notNull(),
+  },
+  (table) => [index("ga4_delivery_results_time_idx").on(table.occurredAt)],
+);
+
 export const funnelEvents = sqliteTable(
   "funnel_events",
   {

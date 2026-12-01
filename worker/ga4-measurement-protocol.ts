@@ -210,13 +210,30 @@ export function ga4PurchaseEvent(transactionId: string, amountCents: number): Ga
 }
 
 /**
+ * What happened when the Worker actually called Google, recorded after the
+ * request finishes (the "sent" outcome above is only the decision to send).
+ * - accepted: Google's endpoint answered 2xx. The Measurement Protocol answers
+ *   2xx even when it discards an event (for example a wrong API secret or a
+ *   measurement ID from another stream), so accepted events missing from GA4
+ *   point at the secret / measurement ID, not at the Worker.
+ * - rejected: Google answered with a non-2xx status (kept as a number only).
+ * - failed: the request never completed (network error, timeout, redirect).
+ */
+export const GA4_DELIVERY_RESULTS = ["accepted", "rejected", "failed"] as const;
+export type Ga4DeliveryResult = (typeof GA4_DELIVERY_RESULTS)[number];
+
+export type Ga4DeliveryResultHandler = (result: Ga4DeliveryResult, httpStatus: number | null) => Promise<void> | void;
+
+/**
  * Best-effort delivery: never joined to the customer response and never
  * throws. Logs carry no identifiers, URLs, secrets, or response bodies.
+ * `onResult` is called once with the real delivery result; it runs inside the
+ * same waitUntil promise and its errors are swallowed.
  */
 export function sendGa4Event(
   identity: Ga4Identity,
   event: Ga4Event,
-  options: { context?: Ga4Context; config?: Ga4Config; fetchImpl?: typeof fetch } = {},
+  options: { context?: Ga4Context; config?: Ga4Config; fetchImpl?: typeof fetch; onResult?: Ga4DeliveryResultHandler } = {},
 ): boolean {
   try {
     const apiSecret = setting(options.config, "GA4_MEASUREMENT_PROTOCOL_API_SECRET");
@@ -234,6 +251,8 @@ export function sendGa4Event(
     const url = `${MP_ENDPOINT}?measurement_id=${encodeURIComponent(ga4MeasurementId(options.config))}&api_secret=${encodeURIComponent(apiSecret)}`;
     const send = options.fetchImpl ?? fetch;
     const delivery = (async () => {
+      let result: Ga4DeliveryResult = "failed";
+      let httpStatus: number | null = null;
       try {
         const response = await send(url, {
           method: "POST",
@@ -242,10 +261,19 @@ export function sendGa4Event(
           signal: AbortSignal.timeout(5_000),
           redirect: "error",
         });
+        httpStatus = response.status;
+        result = response.ok ? "accepted" : "rejected";
         if (!response.ok) console.warn("GA4 Measurement Protocol rejected event", event.name, response.status);
         await response.body?.cancel();
       } catch {
         console.warn("GA4 Measurement Protocol delivery failed", event.name);
+      }
+      if (options.onResult) {
+        try {
+          await options.onResult(result, httpStatus);
+        } catch {
+          console.warn("GA4 Measurement Protocol delivery result not recorded", event.name);
+        }
       }
     })();
     // Workers may cancel outbound work once the response is returned.

@@ -335,6 +335,8 @@ test("verified Stripe payment sends one GA4 purchase, and replays do not double-
   assert.equal(event.params.currency, "USD");
   assert.equal(event.params.session_id, "1760650000");
   assert.doesNotMatch(JSON.stringify(calls[0].body), /account@example\.com|resume-1|user-1/);
+  const results = sqlite.prepare("SELECT event_name, result, http_status FROM ga4_delivery_results").all() as Array<Record<string, unknown>>;
+  assert.deepEqual(results.map((row) => ({ ...row })), [{ event_name: "purchase", result: "accepted", http_status: 204 }]);
 });
 
 test("verified payment with a consented client id but no GA session still reports the purchase", async () => {
