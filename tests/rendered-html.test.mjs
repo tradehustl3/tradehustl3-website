@@ -256,7 +256,7 @@ test("server-renders the official book page, cover, portrait, and current editio
   // sentence stays correctly spaced from the one that follows it.
   assert.match(
     html,
-    /He holds EPA 608 Universal certification, an HVAC certification, NCRR, and OSHA 10\. His background/,
+    /He holds EPA 608 Universal certification, an HVAC certification, NCCER, and OSHA 10\. His background/,
   );
   assert.equal(html.includes("Zachary Cameron Ellis"), false);
   assert.match(html, /Available now/i);
