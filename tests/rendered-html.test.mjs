@@ -256,7 +256,7 @@ test("server-renders the official book page, cover, portrait, and current editio
   // sentence stays correctly spaced from the one that follows it.
   assert.match(
     html,
-    /He holds EPA 608 Universal certification, an HVAC certification, NCRR, and OSHA 10\. His background/,
+    /He holds EPA 608 Universal certification, an HVAC certification, NCCER, and OSHA 10\. His background/,
   );
   assert.equal(html.includes("Zachary Cameron Ellis"), false);
   assert.match(html, /Available now/i);
@@ -469,6 +469,27 @@ test("homepage routes to the verified account entry and keeps free guide signups
   assert.match(html, /id="homepage-book-email"/i);
   // Remaining in-page builder links still land on the single #resume-start target.
   assert.ok((html.match(/href="#resume-start"/gi) ?? []).length >= 1);
+});
+
+test("email page shows the sample, next steps and price above the email box", async () => {
+  const start = await (await renderPath("/resume-builder/start")).text();
+  const sample = start.indexOf('src="/resume-templates/plain.png"');
+  const next = start.indexOf("What happens next");
+  const price = start.search(/<strong>\$0<\/strong> to build and preview · <strong>\$9\.99<\/strong> one-time to unlock · No subscription/);
+  const email = start.indexOf('type="email"');
+  assert.ok(sample >= 0, "sample resume image");
+  assert.ok(next >= 0, "next-steps heading");
+  assert.ok(price >= 0, "price line");
+  assert.ok(email >= 0, "email box");
+  assert.ok(sample < email && next < email && price < email, "sample, next steps and price render before the email box");
+  assert.match(start, /alt="Sample resume in the Field Pro style"/);
+  assert.match(start, /We send a 6-digit code\./);
+  assert.match(start, /Upload a resume or answer guided questions\./);
+  assert.match(start, /Pay \$9\.99 once only if you want the clean resume and cover letter files\./);
+  // The email step itself is unchanged: same form, same button, no extra fields.
+  assert.match(start, /Continue with email/);
+  const form = start.slice(start.indexOf("<form"), start.indexOf("</form>"));
+  assert.equal((form.match(/<input\b/gi) ?? []).length, 1);
 });
 
 test("homepage features the approved book cover and edition links without duplicating the full book page", async () => {

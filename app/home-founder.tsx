@@ -6,7 +6,7 @@ import hub from "./home-storefront.module.css";
 export const FOUNDER_QUALIFICATIONS = [
   "EPA 608 Universal certification",
   "HVAC certification",
-  "NCRR",
+  "NCCER",
   "OSHA 10-Hour training",
 ] as const;
 
