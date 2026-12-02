@@ -122,21 +122,21 @@
   .excerpt { margin-inline: -8px; padding: 18px; }
 }
 @media (max-width: 720px) {
-  .home .homeArtwork .homeWorker { top: auto; left: auto; right: 36px; bottom: 18px; width: 52px; transform: none; opacity: .5; }
-  .home .homeArtwork::after { top: auto; right: 105px; bottom: 20px; width: 44px; transform: none; opacity: .32; }
-  .home .homeHero { --hero-start: 24px; grid-template-columns: minmax(0, 1fr) minmax(96px, 32%); align-items: center; column-gap: 16px; row-gap: 0; padding: 26px 36px 30px var(--hero-start); }
+  .home.home { padding-bottom: 0; }
+  .home .homeArtwork .homeWorker, .home .homeArtwork::after { display: none; }
+  .home .homeHero { --hero-start: 24px; grid-template-columns: minmax(0, 1fr) minmax(88px, 32%); align-items: center; column-gap: 16px; row-gap: 0; padding: 26px 36px 42px var(--hero-start); }
   .home .homeCopy { display: contents; }
   .home .homeCopy .homeEyebrow { grid-column: 1 / -1; margin-bottom: 10px; font-size: .875rem; letter-spacing: .1em; }
   .home .homeCopy .homeTitle { grid-column: 1 / -1; text-align: center; font-size: clamp(2.5rem, 10.9vw, 4.5rem); }
-  .home .homeCopy .homeAuthor { grid-column: 1 / -1; text-align: center; margin: 10px 0 24px; font-size: .9375rem; }
+  .home .homeCopy .homeAuthor { grid-column: 1 / -1; text-align: center; margin: 10px 0 22px; font-size: .9375rem; }
   .homeAuthor span { font-size: .875rem; }
-  .home .homeCopy .homeMessage { grid-column: 1; grid-row: 4; font-size: clamp(1.6rem, 7vw, 2.7rem); text-align: left; text-wrap: balance; }
+  .home .homeCopy .homeMessage { grid-column: 1; grid-row: 4; font-size: clamp(1.5rem, 6.5vw, 2.5rem); text-align: left; text-wrap: balance; }
   .home .homeCopy .homeMessage strong { margin-top: 6px; }
-  .homeLead { grid-column: 1; grid-row: 5; margin: 14px 0 0; font-size: 1rem; line-height: 1.55; text-align: left; }
-  .home .homeCover { grid-column: 2; grid-row: 4 / 6; width: 100%; align-self: center; }
+  .homeLead { grid-column: 1 / -1; grid-row: 5; margin: 22px auto 0; font-size: 1rem; line-height: 1.55; text-align: left; }
+  .home .homeCover { grid-column: 2; grid-row: 4; width: 100%; max-width: 188px; align-self: center; justify-self: center; }
   .homeCover > img { transform: perspective(1000px) rotateY(-6deg) rotateZ(2deg); box-shadow: 5px 4px 0 #10253a, 8px 7px 0 #d2c9b6, 12px 18px 30px #1c2c3c40; }
   .excerpt { display: none; }
-  .home .homeCopy .homeSlogan { grid-column: 1 / -1; margin: 24px 0 18px; font-size: .875rem; text-align: center; }
+  .home .homeCopy .homeSlogan { grid-column: 1 / -1; margin: 18px 0 18px; font-size: .875rem; text-align: center; }
   .homeHero :global(#book-preview) { grid-column: 1 / -1; text-align: center; }
   .benefitsInner { grid-template-columns: 1fr; gap: 30px; padding: 38px 24px; }
   .benefitsIntro h2 { font-size: clamp(2rem, 8.5vw, 3rem); }
