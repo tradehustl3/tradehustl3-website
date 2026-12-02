@@ -112,6 +112,9 @@ export function HomeBookFormats() {
       <div className={styles.hvacRig} aria-hidden="true">
         <Image ref={worker} className={styles.kneelingHvac} src="/optimized/atmosphere/worker-kneeling-hvac.webp"
           alt="" width={319} height={404} />
+        <span className={`${styles.mobileTrade} ${styles.mobileTradeswoman}`} />
+        <span className={`${styles.mobileTrade} ${styles.mobileWelder}`} />
+        <span className={`${styles.mobileTrade} ${styles.mobilePlumber}`} />
         <canvas ref={hoses} className={styles.hvacHoses} />
       </div>
     </div>
