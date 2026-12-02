@@ -5,6 +5,7 @@ import { BrandLockup } from './brand-lockup';
 import { CtaAnalytics } from './cta-analytics';
 import { homeBodyFont, homeDisplayFont } from './home-fonts';
 import { HomeStorefront } from './home-storefront';
+import { BookBenefits } from './book-benefits';
 import { HomeNavigation } from './home-navigation';
 import { HubOutlook } from './home-hub';
 import { HubStages } from './home-hub-stages';
@@ -49,6 +50,7 @@ function HubHome() {
   return (
     <>
       <HomeStorefront />
+      <BookBenefits />
       <TurnSkillsIntoOpportunity />
       <section className={`${hubStyles.lane} ${hubStyles.goldDivider}`} aria-labelledby="lane-title">
         <div className={`${hubStyles.laneIntro} ${hubStyles.sectionHeading}`}>
