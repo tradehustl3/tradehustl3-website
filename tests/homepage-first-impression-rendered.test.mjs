@@ -312,9 +312,9 @@ test("the book hero features the approved cover, preview and format selection", 
   const storefront = between(html, 'id="top"', 'id="opportunity"');
   assert.match(storefront, /optimized\/book-cover-v4\.webp/);
   assert.match(storefront, /THE BOOK/);
-  assert.match(storefront, /BY MR\. HUSTL3/);
-  assert.match(storefront.replace(/<[^>]*>/g, ""), /A Story From the Trades\. A Message for the Next Generation\./);
-  assert.match(storefront, /Get Your 7 FREE Pages/);
+  assert.match(storefront, /By Zachary Ellis/);
+  assert.match(storefront.replace(/<[^>]*>/g, ""), /Find Your Trade\. Plan Your First Move\./);
+  assert.match(storefront, /Read the Free Book Sample/);
   assert.match(storefront, /id="homepage-book-email"[^>]*hidden/);
   assert.doesNotMatch(storefront, /Read 7 Pages FREE|Explore the Book|More Than a Book/);
   for (const cta of ["amazon-paperback", "amazon-kindle", "direct-ebook"]) assert.match(storefront, new RegExp(`data-cta="${cta}"`));

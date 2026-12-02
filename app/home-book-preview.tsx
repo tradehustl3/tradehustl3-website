@@ -38,10 +38,10 @@ export function HomeBookPreview() {
       {!open && <ConversionCta type="button" data-primary-cta="true" onClick={() => setOpen(true)}
         aria-expanded={false} aria-controls="homepage-book-email"
         data-analytics-event="cta_click" data-location="homepage_book_hero" data-item="book_sample"
-        data-destination="book_preview_form">Get Your 7 FREE Pages</ConversionCta>}
+        data-destination="book_preview_form">Read the Free Book Sample</ConversionCta>}
       <div id="homepage-book-email" ref={formArea} hidden={!open} className={styles.form}>
         <p className={styles.bookPreviewDescription}>Read the table of contents and the start of Chapter 1 in the free seven-page preview.</p>
-        <ResourceForm resourceName="7-page book preview" buttonLabel="Get Your 7 FREE Pages" conversion marketingConsent={false}
+        <ResourceForm resourceName="7-page book preview" buttonLabel="Open My Free Sample" conversion marketingConsent={false}
           ctaId="book-sample" ctaLocation="homepage_book_preview" metaLeadContentName="book_sample" />
         <p className={styles.finePrint}>Open your sample after submission. We’ll also email the link. To receive optional marketing updates, use Join the Movement below.</p>
       </div>

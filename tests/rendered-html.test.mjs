@@ -1168,7 +1168,7 @@ test("book gift banner appears only inside the Nov 25 to Dec 31 gift window", as
 
   const during = await withFrozenDateNow(Date.parse("2026-11-27T15:00:00Z"), async () => (await renderPath("/book")).text());
   assert.match(during, /<aside class="book-gift-banner" aria-label="Gift season">/);
-  assert.match(during, /order early for holiday delivery/);
+  assert.match(during, /Help someone plan their next move/);
   assert.match(during, /data-cta-location="book-gift-banner"/);
   assert.ok(during.indexOf('class="book-gift-banner"') < during.indexOf('class="book-hero"'), "banner sits above the hero");
 

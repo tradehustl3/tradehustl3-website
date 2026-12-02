@@ -7,9 +7,9 @@ import { ConversionCta } from './conversion-cta';
 import styles from './home-storefront.module.css';
 
 const FORMATS = [
-  ['Paperback', AMAZON_PAPERBACK.url, 'amazon-paperback', styles.paperback],
-  ['Kindle', AMAZON_KINDLE.url, 'amazon-kindle', styles.kindle],
-  ['Direct PDF', DIRECT_EBOOK.url, 'direct-ebook', styles.directPdf],
+  ['Paperback', AMAZON_PAPERBACK.url, 'amazon-paperback', styles.paperback, AMAZON_PAPERBACK.price],
+  ['Kindle', AMAZON_KINDLE.url, 'amazon-kindle', styles.kindle, AMAZON_KINDLE.price],
+  ['Direct PDF', DIRECT_EBOOK.url, 'direct-ebook', styles.directPdf, DIRECT_EBOOK.price],
 ] as const;
 
 // Fitting tips on the worker image, normalized to the trimmed image bounds.
@@ -104,14 +104,17 @@ export function HomeBookFormats() {
   return (
     <div className={styles.bookFormatDisplay}>
       <div ref={formatRow} className={styles.bookFormats} role="group" aria-label="Buy the book">
-        {FORMATS.map(([label, href, cta, className]) => (
+        {FORMATS.map(([label, href, cta, className, price]) => (
           <ConversionCta key={cta} variant="format" className={className} href={href} rel="noopener"
-            data-cta={cta} data-item={cta} data-cta-location="homepage_book_formats">{label}</ConversionCta>
+            data-cta={cta} data-item={cta} data-cta-location="homepage_book_formats"><span>{label}<small className={styles.formatPrice}>${price}</small></span></ConversionCta>
         ))}
       </div>
       <div className={styles.hvacRig} aria-hidden="true">
         <Image ref={worker} className={styles.kneelingHvac} src="/optimized/atmosphere/worker-kneeling-hvac.webp"
           alt="" width={319} height={404} />
+        <span className={`${styles.mobileTrade} ${styles.mobileTradeswoman}`} />
+        <span className={`${styles.mobileTrade} ${styles.mobileWelder}`} />
+        <span className={`${styles.mobileTrade} ${styles.mobilePlumber}`} />
         <canvas ref={hoses} className={styles.hvacHoses} />
       </div>
     </div>
