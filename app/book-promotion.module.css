@@ -32,6 +32,7 @@
 .home .homeCopy .homeSlogan { margin: 20px 0 22px; color: #79571c; font-size: .9375rem; letter-spacing: .06em; }
 .home .homeCover { width: min(100%, 320px); position: relative; align-self: center; }
 .homeHero :global(#book-preview > p), .homeHero :global(#homepage-book-email > p) { color: #405468; }
+.homeHero :global(#homepage-book-email label) { color: #253e54; }
 .homeHero :global(#book-preview button > span[aria-hidden="true"]) { display: none; }
 .homeCover > img { transform: perspective(1200px) rotateY(-7deg) rotateZ(1deg); box-shadow: 9px 8px 0 #10253a, 13px 12px 0 #d2c9b6, 20px 25px 45px #1c2c3c40; }
 .excerpt { position: relative; margin: -18px -18px 0; padding: 22px 24px; border: 1px solid #e6c579; border-radius: 3px; background: #f6f0e2; color: #0c2239; box-shadow: 0 12px 28px #0005; transform: rotate(-2deg); }
@@ -81,7 +82,7 @@
 .bookPage :global(.book-gift-banner a) { display: inline-flex; flex: none; align-items: center; min-height: 44px; margin: 0; color: #f5d58b; font-size: .875rem; white-space: nowrap; }
 .bookPage :global(.book-gift-banner + .book-hero) { padding-top: 36px; }
 .bookPage :global(.book-cover-stage) { max-width: 320px; }
-.bookPage :global(.book-hero-copy) { text-align: left; justify-self: start; max-width: 650px; }
+.bookPage :global(.book-hero-copy) { z-index: 2; text-align: left; justify-self: start; max-width: 650px; }
 .bookPage :global(.book-hero-eyebrow) { justify-content: flex-start; margin-bottom: 16px; color: #79571c; font-size: .875rem; letter-spacing: .15em; }
 .bookPage :global(.book-hero-eyebrow)::before { display: none; }
 .bookPage :global(.book-hero-eyebrow)::after { max-width: 64px; }
