@@ -11,6 +11,7 @@ import { READER_REVIEWS, type ReaderReview } from "./reader-reviews";
 import { isHolidayGiftSeason } from "./holiday-gift";
 import { BrandLockup } from "../brand-lockup";
 import { CtaAnalytics } from "../cta-analytics";
+import promotion from "../book-promotion.module.css";
 import {
   AMAZON_HARDCOVER,
   AMAZON_KINDLE,
@@ -322,7 +323,7 @@ function HolidayGiftBanner() {
   return (
     <aside className="book-gift-banner" aria-label="Gift season">
       <p>
-        <strong>Gift season:</strong> know someone figuring out what&apos;s next? Give them a plan. Amazon prints and ships the paperback, so order early for holiday delivery. The eBook editions are delivered digitally.
+        <strong>Gift season:</strong> Help someone plan their next move.
       </p>
       <a href="#availability" data-cta="book-gift" data-cta-location="book-gift-banner">Pick a format <span aria-hidden="true">↗</span></a>
     </aside>
@@ -332,7 +333,7 @@ function HolidayGiftBanner() {
 export default function BookPage() {
   const showGiftBanner = isHolidayGiftSeason();
   return (
-    <main className="book-page">
+    <main className={`book-page ${promotion.bookPage}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(bookStructuredData) }}
@@ -355,6 +356,7 @@ export default function BookPage() {
       {showGiftBanner ? <HolidayGiftBanner /> : null}
 
       <section className="book-hero" id="top">
+        <div className={promotion.bookFigures} aria-hidden="true"><span /><span /></div>
         <div className="book-cover-stage">
           <div className="book-cover-glow" aria-hidden="true" />
           <Image
@@ -373,6 +375,8 @@ export default function BookPage() {
           <h1>TRADE<br />HUSTL<span>3</span></h1>
           <p className="book-subtitle">Built by Hustle, Backed by Trades.</p>
           <p className="book-byline">By Zachary Ellis <span aria-hidden="true">·</span> Mr. HUSTL3</p>
+          <h2 className={promotion.bookPromise}>Find your trade.<br /><span>Plan your first move.</span></h2>
+          <p className={promotion.bookLead}>Starting with no experience? Explore trade careers, understand training and credentials, and work toward a practical 90-day plan.</p>
           <div className="book-hero-proof" aria-label="Book highlights">
             <span><strong>200</strong><small>Trades</small></span>
             <span><strong>{CHAPTER_COUNT}</strong><small>Chapters</small></span>
@@ -393,6 +397,7 @@ export default function BookPage() {
               Read 7 Pages Free
             </a>
           </div>
+          <p className={promotion.deliveryNote}>Paperback ${AMAZON_PAPERBACK.price} · Digital editions ${DIRECT_EBOOK.price}<br />Free sample opens here after email signup.</p>
           <div className="book-hero-links">
             <p className="book-hero-formats">
               <a href="#availability" data-cta="book-formats" data-cta-location="book-hero">

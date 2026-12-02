@@ -422,6 +422,7 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
     0 0 9px color-mix(in srgb, var(--format-accent) 48%, transparent);
 }
 .bookFormats a > [aria-hidden="true"] { display: none; }
+.formatPrice { display: block; margin-top: 3px; color: #e4edf6; font-size: .875rem; font-weight: 500; line-height: 1.3; }
 .bookFormats a:hover { color: #fff; }
 .bookFormats a::after {
   content: "";
