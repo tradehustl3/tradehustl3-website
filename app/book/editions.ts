@@ -49,6 +49,16 @@ export const AMAZON_KINDLE = {
   price: "9.99",
 } as const;
 
+/**
+ * Google Play Books eBook, sold and delivered by Google. ID and $9.99 price
+ * verified on the live Google Play store listing on 2026-12-03.
+ */
+export const GOOGLE_PLAY_EBOOK = {
+  id: "2NAoEgAAQBAJ",
+  url: "https://play.google.com/store/books/details?id=2NAoEgAAQBAJ",
+  price: "9.99",
+} as const;
+
 /** Direct PDF eBook sold through Stripe and delivered by worker/ebook-stripe.ts. */
 export const DIRECT_EBOOK = {
   url: "https://buy.stripe.com/4gM5kwaQ96EscGf2uKbfO02",

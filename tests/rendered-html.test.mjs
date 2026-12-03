@@ -500,6 +500,10 @@ test("homepage features the approved book cover and edition links without duplic
   assert.match(html, /href="https:\/\/www\.amazon\.com\/dp\/B0HFQ2ZNJN"[^>]*data-cta="amazon-paperback"/i);
   assert.match(html, /href="https:\/\/www\.amazon\.com\/dp\/B0HPZ2KQ1R"[^>]*data-cta="amazon-kindle"/i);
   assert.match(html, /href="https:\/\/buy\.stripe\.com\/[^"]+"[^>]*data-cta="direct-ebook"/i);
+  assert.match(html, /href="https:\/\/play\.google\.com\/store\/books\/details\?id=2NAoEgAAQBAJ"[^>]*data-cta="google-play-ebook"/i);
+  // The gauge has three ports: only the Google Play button is drawn without a hose.
+  assert.equal((html.match(/data-hose="none"/g) ?? []).length, 1);
+  assert.match(html, /data-hose="none"[^>]*data-cta="google-play-ebook"/);
   const book = await (await renderPath("/book")).text();
   assert.match(book, /id="availability"/i);
   assert.match(book, /href="https:\/\/www\.amazon\.com\/dp\/B0HFQ2ZNJN"/i);

@@ -440,6 +440,9 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
 .paperback { --format-accent: var(--paperback-accent); }
 .kindle { --format-accent: var(--kindle-accent); }
 .directPdf { --format-accent: var(--direct-pdf-accent); }
+.googlePlay { --format-accent: var(--google-play-accent); }
+/* Formats without a manifold port have no hose, so they carry no brass fitting. */
+.bookFormats a[data-hose="none"]::after { display: none; }
 
 .hvacRig {
   position: absolute;
@@ -486,11 +489,12 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
   .bookAuthor { margin-block: 8px 13px; }
   .bookFormats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: min(100%, 330px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: min(100%, 390px);
     margin-inline: auto;
   }
-  .bookFormats a { min-width: 0; padding-inline: 5px; font-size: clamp(.76rem, 3.3vw, .94rem); }
+  /* Four across on phones; a long label such as "Google Play" may wrap to two lines. */
+  .bookFormats a { min-width: 0; padding-inline: 4px; font-size: clamp(.74rem, 3.2vw, .94rem); white-space: normal; text-align: center; line-height: 1.15; }
 }
 @media (max-width: 380px) {
   .kneelingHvac { height: calc(100% - 34px); }
@@ -529,6 +533,7 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
   --paperback-accent: #ff6469;
   --kindle-accent: #ffd05c;
   --direct-pdf-accent: #55d8ff;
+  --google-play-accent: #4fdc8c;
   --hub-divider: #f3c36770;
   --hub-accent: #5ab9e6;
 }
