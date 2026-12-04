@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 
+:root { --brand-red: #e51b23; --brand-red-on-dark: #ff3038; }
 :root { --site-header-gradient: linear-gradient(108deg, rgba(255,255,255,.10) 0%, transparent 38%), linear-gradient(112deg, #061827 0%, #0b2c49 62%, #174f7e 100%); --site-header-border: rgba(241,195,87,.42); --site-header-cta: #f1c357; --site-header-cta-ink: #071a2b; --red: #d71920; --gold: #f5b942; --ink: #102f76; --panel: #2456a8; --panel-deep: #081e50; --steel: #c5d7f5; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -295,17 +296,20 @@ footer .footer-social { grid-column: 1 / -1; display: flex; flex-direction: colu
 @media (max-width: 560px) { .resume-process { grid-template-columns: 1fr; gap: 18px; }.resume-process li { display: grid; grid-template-columns: 90px 1fr; padding: 0 0 18px; border-right: 0; border-bottom: 1px solid #8fc1ff38; text-align: left; }.resume-process li:last-child { border-bottom: 0; }.resume-process li:not(:last-child)::after { display: none; }.process-visual { grid-row: 1 / span 2; }.resume-process h4 { align-self: end; margin-top: 0; }.resume-process p { margin: 0; }.resume-service-points { grid-template-columns: 1fr; gap: 8px; }.resume-service-points > span { justify-content: flex-start; border-right: 0; }.resume-process-heading b { display: none; }}
 @media (max-width: 480px) { .guide-card > p { max-width: 100%; }.guide-skyline { inset: 60px 0 300px 8%; opacity: .4; }.guide-mark { min-height: 200px; padding-right: 30px; }.guide-mark strong { font-size: 132px; }.guide-number-lockup span { margin-left: 18px; font-size: 11px; }.guide-mark small { right: 4px; }.guide-signup { width: 100%; margin-bottom: 28px; }.guide-benefits { grid-template-columns: 1fr 1fr; }.guide-benefits div { min-height: 100px; }.guide-benefits div:nth-child(2) { border-right: 0; }.guide-tool-art { height: 168px; }}
 
-/* Brand typography: the whole word is red, not just the numeral.
-   A lighter red is used on dark surfaces to preserve legibility. */
+/* Solid book red, with a saturated red for legibility on navy. */
 .brand-hustl3 {
-  color: var(--brand-text-red, #d71920) !important;
+  color: var(--brand-text-red, var(--brand-red)) !important;
   font-style: inherit;
-  -webkit-text-fill-color: currentColor;
+  background: none;
+  -webkit-text-fill-color: currentColor !important;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  filter: none;
 }
-footer, .founder-section { --brand-text-red: #ff646b; }
+footer, .founder-section { --brand-text-red: var(--brand-red-on-dark); }
 .founder-section::after { color: #d719200d; }
 @media (forced-colors: active) {
   .brand-hustl3 { color: CanvasText !important; }
 }
-#trade-guides, #join-the-movement, .book-mindset, .hero { --brand-text-red: #ff646b; }
-#built-by-a-tradesman, #hub-mission { --brand-text-red: #ff646b; }
+#trade-guides, #join-the-movement, .book-mindset, .hero { --brand-text-red: var(--brand-red-on-dark); }
+#built-by-a-tradesman, #hub-mission { --brand-text-red: var(--brand-red-on-dark); }
