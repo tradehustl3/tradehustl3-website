@@ -9,7 +9,7 @@ export function HomeNewsletter() {
       <span id="hub-mission" />
       <div className={styles.sectionHeading}>
         <p className={styles.kicker}><span>TRADE <i className="brand-hustl3">HUSTL3</i> UPDATES</span></p>
-        <h2 id="movement-title">Join the <i className="brand-hustl3">HUSTL3</i>.</h2>
+        <h2 id="movement-title">Join the <i className="brand-hustl3">HUSTL3</i></h2>
       </div>
       <div className={styles.split}>
         <div>
