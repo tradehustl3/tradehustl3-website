@@ -376,7 +376,7 @@ export default function BookPage() {
           <h1>TRADE<br /><i className="brand-hustl3">HUSTL3</i></h1>
           <p className="book-subtitle">Built by Hustle, Backed by Trades.</p>
           <p className="book-byline">By Zachary Ellis <span aria-hidden="true">·</span> Mr. <i className="brand-hustl3">HUSTL3</i></p>
-          <h2 className={promotion.bookPromise}>Find your trade.<br /><span>Plan your first move.</span></h2>
+          <h2 className={promotion.bookPromise}>Find your trade<br /><span>Plan your first move</span></h2>
           <p className={promotion.bookLead}>Starting with no experience? Explore trade careers, understand training and credentials, and work toward a practical 90-day plan.</p>
           <div className="book-hero-proof" aria-label="Book highlights">
             <span><strong>200</strong><small>Trades</small></span>
