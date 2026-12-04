@@ -317,7 +317,7 @@ test("the book hero features the approved cover, preview and format selection", 
   assert.match(storefront, /Read the Free Book Sample/);
   assert.match(storefront, /id="homepage-book-email"[^>]*hidden/);
   assert.doesNotMatch(storefront, /Read 7 Pages FREE|Explore the Book|More Than a Book/);
-  for (const cta of ["amazon-paperback", "amazon-kindle", "direct-ebook"]) assert.match(storefront, new RegExp(`data-cta="${cta}"`));
+  for (const cta of ["amazon-paperback", "amazon-kindle", "direct-ebook", "google-play-ebook"]) assert.match(storefront, new RegExp(`data-cta="${cta}"`));
   assert.match(storefront, /data-cta-location="homepage_book_preview"/);
   assert.equal((storefront.match(/<form\b/g) ?? []).length, 1);
   assert.doesNotMatch(storefront, /name="firstName"|name="careerInterest"|pre-order|coming soon/i);

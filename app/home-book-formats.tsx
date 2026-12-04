@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef } from 'react';
-import { AMAZON_KINDLE, AMAZON_PAPERBACK, DIRECT_EBOOK } from './book/editions';
+import { AMAZON_KINDLE, AMAZON_PAPERBACK, DIRECT_EBOOK, GOOGLE_PLAY_EBOOK } from './book/editions';
 import { ConversionCta } from './conversion-cta';
 import styles from './home-storefront.module.css';
 
@@ -10,12 +10,15 @@ const FORMATS = [
   ['Paperback', AMAZON_PAPERBACK.url, 'amazon-paperback', styles.paperback, AMAZON_PAPERBACK.price],
   ['Kindle', AMAZON_KINDLE.url, 'amazon-kindle', styles.kindle, AMAZON_KINDLE.price],
   ['Direct PDF', DIRECT_EBOOK.url, 'direct-ebook', styles.directPdf, DIRECT_EBOOK.price],
+  ['Google Play', GOOGLE_PLAY_EBOOK.url, 'google-play-ebook', styles.googlePlay, GOOGLE_PLAY_EBOOK.price],
 ] as const;
 
 // Fitting tips on the worker image, normalized to the trimmed image bounds.
 // The tech reads the gauge face, so the viewer sees the case back: a standard
 // blue/yellow/red manifold appears red, yellow, blue from left to right.
 // Keep FORMATS in that order so each hose matches the port it leaves.
+// The gauge has three ports, so only the first three formats get a hose;
+// any later format sits in the same row without one.
 const MANIFOLD_PORTS = [[.813, .453], [.854, .452], [.896, .452]] as const;
 
 export function HomeBookFormats() {
@@ -30,7 +33,7 @@ export function HomeBookFormats() {
     const context = canvas?.getContext('2d');
     if (!row || !image || !canvas || !context) return;
 
-    const links = Array.from(row.querySelectorAll('a'));
+    const links = Array.from(row.querySelectorAll('a')).slice(0, MANIFOLD_PORTS.length);
     let frame = 0;
 
     const draw = () => {
@@ -104,9 +107,9 @@ export function HomeBookFormats() {
   return (
     <div className={styles.bookFormatDisplay}>
       <div ref={formatRow} className={styles.bookFormats} role="group" aria-label="Buy the book">
-        {FORMATS.map(([label, href, cta, className, price]) => (
+        {FORMATS.map(([label, href, cta, className, price], index) => (
           <ConversionCta key={cta} variant="format" className={className} href={href} rel="noopener"
-            data-cta={cta} data-item={cta} data-cta-location="homepage_book_formats"><span>{label}<small className={styles.formatPrice}>${price}</small></span></ConversionCta>
+            data-hose={index < MANIFOLD_PORTS.length ? undefined : 'none'} data-cta={cta} data-item={cta} data-cta-location="homepage_book_formats"><span>{label}<small className={styles.formatPrice}>${price}</small></span></ConversionCta>
         ))}
       </div>
       <div className={styles.hvacRig} aria-hidden="true">
