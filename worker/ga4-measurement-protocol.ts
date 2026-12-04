@@ -259,7 +259,8 @@ export function sendGa4Event(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ client_id: identity.clientId, events: [{ name: event.name, params }] }),
           signal: AbortSignal.timeout(5_000),
-          redirect: "error",
+          // workerd rejects redirect "error"; "manual" keeps redirects unfollowed and a 3xx is not ok.
+          redirect: "manual",
         });
         httpStatus = response.status;
         result = response.ok ? "accepted" : "rejected";

@@ -18,12 +18,12 @@ const API_SECRET = "mp-test-secret";
 const GA_COOKIES = "_ga=GA1.1.1234567890.1700000000; _ga_PHLN0C7BWF=GS2.1.s1760650000$o4$g1$t1760650100$j0$l0$h0";
 const WEBHOOK_SECRET = "whsec_test_ga4";
 
-type Captured = { url: string; body: { client_id: string; events: Array<{ name: string; params: Record<string, unknown> }> } };
+type Captured = { url: string; redirect: RequestRedirect | undefined; body: { client_id: string; events: Array<{ name: string; params: Record<string, unknown> }> } };
 
 function captureFetch(): { calls: Captured[]; fetchImpl: typeof fetch } {
   const calls: Captured[] = [];
   const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
-    calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    calls.push({ url: String(url), redirect: init?.redirect, body: JSON.parse(String(init?.body)) });
     return new Response(null, { status: 204 });
   }) as typeof fetch;
   return { calls, fetchImpl };
@@ -99,6 +99,7 @@ test("a consented funnel event is stored and forwarded to GA4 without identifier
   assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM funnel_events").get() as { n: number }).n, 1);
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /measurement_id=G-PHLN0C7BWF/);
+  assert.equal(calls[0].redirect, "manual", "Cloudflare Workers throw on redirect: \"error\"");
   assert.equal(calls[0].body.client_id, "1234567890.1700000000");
   const [event] = calls[0].body.events;
   assert.equal(event.name, "resume_preview_generated");

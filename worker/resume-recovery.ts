@@ -43,7 +43,8 @@ export function notifyResumeRecovery(payload: RecoveryPayload, context?: Recover
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
           body: JSON.stringify({ resumeId, email, emailEligible }),
           signal: AbortSignal.timeout(5_000),
-          redirect: "error",
+          // workerd rejects redirect "error"; "manual" keeps redirects unfollowed and a 3xx is not ok.
+          redirect: "manual",
         });
         if (!response.ok) console.warn("Resume recovery webhook rejected", response.status);
         await response.body?.cancel();
