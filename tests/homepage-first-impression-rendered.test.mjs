@@ -307,10 +307,14 @@ test("campaign visits for trades without a quick-pick card keep the resume-first
   }
 });
 
-test("the book hero features the approved cover, preview and format selection", async () => {
+test("the book hero features both products, preview and format selection", async () => {
   const html = await renderHome();
   const storefront = between(html, 'id="top"', 'id="opportunity"');
   assert.match(storefront, /optimized\/book-cover-v4\.webp/);
+  assert.match(storefront, /optimized\/teachers-guide-cover-v1\.webp/);
+  const teacherLink = storefront.match(/<a\b[^>]*data-cta="amazon-teachers-guide"[^>]*>/)?.[0] ?? "";
+  assert.match(teacherLink, /href="https:\/\/www\.amazon\.com\/dp\/B0HT7LZHTP"/);
+  assert.ok(storefront.indexOf('optimized/teachers-guide-cover-v1.webp') < storefront.indexOf('Find Your Trade'), "both covers appear before the career headline in reading order");
   assert.match(storefront, /THE BOOK/);
   assert.match(storefront, /By Zachary Ellis/);
   assert.match(storefront.replace(/<[^>]*>/g, ""), /Find Your Trade Plan Your First Move/);
