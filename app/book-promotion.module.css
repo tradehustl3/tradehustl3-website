@@ -21,8 +21,8 @@
 .home .homeCopy { text-align: center; }
 .home .homeCopy .homeEyebrow { color: #385b7c; font-size: .875rem; letter-spacing: .15em; margin-bottom: 14px; }
 .home .homeCopy .homeTitle { font-size: clamp(4.5rem, 8.2vw, 7.25rem); font-family: var(--font-home-display), 'Arial Narrow', sans-serif; }
-.home .homeCopy .homeAuthor { margin: 14px 0 24px; color: #9f7108; font-family: var(--font-home-body), Arial, sans-serif; font-size: 1.1875rem; font-weight: 700; letter-spacing: 0; }
-.homeAuthor span { display: block; margin-top: 5px; color: #4b5e6e; font-size: .875rem; font-weight: 400; line-height: 1.45; }
+.home .homeCopy .homeAuthor { margin: 14px 0 24px; color: #f1c357; font-family: var(--font-home-body), Arial, sans-serif; font-size: 1.1875rem; font-weight: 700; letter-spacing: 0; -webkit-text-stroke: 1px #122b43; paint-order: stroke fill; }
+.homeAuthor span { display: block; margin-top: 5px; color: #4b5e6e; font-size: .875rem; font-weight: 400; line-height: 1.45; -webkit-text-stroke: 0; }
 .home .homeCopy .homeMessage { color: #122b43; font-size: clamp(2rem, 3.1vw, 3.1rem); line-height: 1.02; letter-spacing: -.01em; text-shadow: none; }
 .home .homeCopy .homeMessage strong { color: #122b43; }
 .homeLead { max-width: 45ch; margin: 18px auto; color: #3b5062; font-size: 1.0625rem; line-height: 1.6; text-wrap: pretty; }
@@ -195,7 +195,8 @@
 }
 @media (forced-colors: active) {
   .home .homeCopy .homeTitle,
-  .home .homeCopy .homeTitle :global(.brand-hustl3) {
+  .home .homeCopy .homeTitle :global(.brand-hustl3),
+  .home .homeCopy .homeAuthor {
     color: CanvasText;
     -webkit-text-stroke: 0;
     text-shadow: none;
