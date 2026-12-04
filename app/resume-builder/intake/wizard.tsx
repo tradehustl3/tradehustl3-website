@@ -19,7 +19,6 @@ import {
   clearIntakeTrade,
   recallIntakeTrade,
   resolveTradeParam,
-  slugForTradeTrack,
 } from "../trade-preselect";
 import { ChipField } from "./chip-field";
 import {
@@ -48,6 +47,9 @@ import {
 } from "./resume-upload";
 
 import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
+import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft } from "./guest-draft";
+import { EmailCodeSignIn } from "../email-code-sign-in";
+import { trackResumeGuestIntakeStarted, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
 
 type User = { email: string; fullName: string | null };
@@ -61,6 +63,8 @@ type ResumeStatus = {
 };
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+/** Why a guest is being asked to save: to continue past the guest steps, or to upload a resume. */
+type SavePrompt = "continue" | "upload" | null;
 type ImportState = "idle" | "reading" | "analyzing" | "done" | "building" | "build-error" | "error";
 
 const LAST_STEP = WIZARD_STEPS.length - 1;
@@ -71,6 +75,12 @@ function classSet(...parts: Array<string | false | undefined>): string {
 
 export function ResumeWizard() {
   const [user, setUser] = useState<User | null>(null);
+  const userRef = useRef<User | null>(null);
+  // Signed-out visitor working the first steps before saving with an email code.
+  const [guest, setGuest] = useState(false);
+  const [savePrompt, setSavePrompt] = useState<SavePrompt>(null);
+  const [savingGuest, setSavingGuest] = useState(false);
+  const savePromptRef = useRef<HTMLHeadingElement | null>(null);
   const [, setResumeId] = useState("");
   const [paid, setPaid] = useState(false);
   const [data, setData] = useState<WizardData>(emptyWizardData);
@@ -118,24 +128,42 @@ export function ResumeWizard() {
         const requestedTrade = resolveTradeParam(params.get("trade"));
         const meResponse = await fetch("/api/resume-builder/me", { credentials: "same-origin", cache: "no-store" });
         if (meResponse.status === 401) {
-          // Send unverified visitors to the account step, keeping the trade they picked.
-          const handoff = requestedTrade ? `?trade=${slugForTradeTrack(requestedTrade)}` : "";
-          window.location.assign(`/resume-builder${handoff}`);
+          // Guest start: work the trade and experience steps in this browser,
+          // then save with the email code. Nothing reaches the server until then.
+          if (!active) return;
+          const saved = loadGuestDraft();
+          const guestData = emptyWizardData();
+          const guestTrade = requestedTrade ?? (saved?.trade || null) ?? recallIntakeTrade();
+          if (guestTrade) guestData.trade = guestTrade;
+          if (saved?.experienceLevel) guestData.experienceLevel = saved.experienceLevel;
+          setGuest(true);
+          setData(guestData);
+          setStep(saved && isTradeTrack(guestData.trade) ? saved.step : 0);
+          trackResumeGuestIntakeStarted();
           return;
         }
         const account = (await meResponse.json()) as { user?: User; message?: string };
         if (!meResponse.ok || !account.user) throw new Error(account.message || "We could not verify your account.");
         if (!active) return;
+        userRef.current = account.user;
         setUser(account.user);
+        trackResumeIntakeStarted();
 
         let nextData = emptyWizardData();
         nextData.contact.fullName = account.user.fullName ?? "";
+        // Answers from a guest start (for example, signed in through the email link instead of the code).
+        const guestDraft = existingId ? null : loadGuestDraft();
+        if (guestDraft) {
+          if (guestDraft.trade) nextData.trade = guestDraft.trade;
+          if (guestDraft.experienceLevel) nextData.experienceLevel = guestDraft.experienceLevel;
+        }
         // Preselect the trade from a trade landing page (?trade=) or the magic-link bridge.
-        const preselectTrade = requestedTrade ?? recallIntakeTrade();
+        const preselectTrade = requestedTrade ?? (guestDraft?.trade || null) ?? recallIntakeTrade();
         if (preselectTrade) {
           nextData.trade = preselectTrade;
           clearIntakeTrade();
         }
+        clearGuestDraft();
 
         if (existingId) {
           const resumeResponse = await fetch(
@@ -191,6 +219,7 @@ export function ResumeWizard() {
 
   // One serialized writer owns the draft ID; callers await their own snapshot.
   const persist = useCallback(async (next: WizardData): Promise<string | null> => {
+    const user = userRef.current;
     if (!user) return null;
     if (!isTradeTrack(next.trade) && next.sourceProvenance !== "upload") return null;
     const sequence = ++saveSequence.current;
@@ -204,7 +233,7 @@ export function ResumeWizard() {
       setError(saveError instanceof Error ? saveError.message : "We could not save your progress.");
       return null;
     }
-  }, [draftSaver, user]);
+  }, [draftSaver]);
 
   async function persistLatest(lastStep: number): Promise<string | null> {
     let snapshot: WizardData;
@@ -218,12 +247,17 @@ export function ResumeWizard() {
   }
 
   useEffect(() => {
+    // Guests keep only the trade and experience level, in this browser.
+    if (!initializing && guest) {
+      saveGuestDraft({ trade: isTradeTrack(data.trade) ? data.trade : "", experienceLevel: data.experienceLevel, step });
+      return;
+    }
     if (initializing || !user || importState === "reading" || importState === "analyzing" || importState === "building") return;
     // Imported edits save after a short pause (not per keystroke); Continue and
     // navigation still flush and await the latest snapshot via persistLatest.
     const timer = setTimeout(() => void persist({ ...dataRef.current, lastStep: step }), data.sourceProvenance === "upload" ? UPLOAD_SAVE_DEBOUNCE_MS : 1500);
     return () => clearTimeout(timer);
-  }, [data, step, importState, initializing, user, persist]);
+  }, [data, step, importState, initializing, user, guest, persist]);
 
   useEffect(() => {
     if (saveState !== "saving" && saveState !== "error") return;
@@ -245,9 +279,70 @@ export function ResumeWizard() {
     setError("");
   }
 
+  function openSavePrompt(reason: Exclude<SavePrompt, null>) {
+    setSavePrompt(reason);
+    trackResumeSavePromptShown();
+  }
+
+  useEffect(() => {
+    if (savePrompt) savePromptRef.current?.focus();
+  }, [savePrompt]);
+
+  /**
+   * The guest verified the email code: load the account, carry the answers
+   * over and create the server draft (which is what makes the visitor
+   * reachable by the resume recovery emails), then continue.
+   */
+  async function completeGuestSave() {
+    setSavingGuest(true);
+    setError("");
+    try {
+      const meResponse = await fetch("/api/resume-builder/me", { credentials: "same-origin", cache: "no-store" });
+      const account = (await meResponse.json()) as { user?: User; message?: string };
+      if (!meResponse.ok || !account.user) throw new Error(account.message || "We could not verify your account.");
+      userRef.current = account.user;
+      setUser(account.user);
+      setGuest(false);
+      clearGuestDraft();
+      clearIntakeTrade();
+      trackResumeIntakeStarted();
+      const reason = savePrompt;
+      const snapshot = dataRef.current;
+      const next: WizardData = snapshot.contact.fullName.trim() || !account.user.fullName
+        ? snapshot
+        : { ...snapshot, contact: { ...snapshot.contact, fullName: account.user.fullName } };
+      dataRef.current = next;
+      setData(next);
+      setSavePrompt(null);
+      if (reason === "continue") {
+        const target = Math.min(GUEST_STEP_LIMIT, LAST_STEP);
+        if (!await persistLatest(target)) return;
+        resetStepUi();
+        setStep(target);
+        return;
+      }
+      // Upload: the account is ready and the normal upload box replaces the
+      // guest one. Save a draft now if a trade is already chosen.
+      if (isTradeTrack(next.trade)) await persistLatest(step);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "We could not save your progress.");
+    } finally {
+      setSavingGuest(false);
+    }
+  }
+
   async function goNext() {
     if (stepErrors.length) {
       setAttemptedNext(true);
+      return;
+    }
+    if (guest) {
+      if (step + 1 >= GUEST_STEP_LIMIT) {
+        openSavePrompt("continue");
+        return;
+      }
+      resetStepUi();
+      setStep((value) => Math.min(value + 1, GUEST_STEP_LIMIT - 1));
       return;
     }
     if (!await persistLatest(Math.min(step + 1, LAST_STEP))) return;
@@ -261,6 +356,10 @@ export function ResumeWizard() {
   }
 
   function editStep(target: number) {
+    if (guest && target >= GUEST_STEP_LIMIT) {
+      openSavePrompt("continue");
+      return;
+    }
     resetStepUi();
     setStep(target);
   }
@@ -295,6 +394,11 @@ export function ResumeWizard() {
 
   async function importResume(file: File | null) {
     if (!file || importState === "reading" || importState === "analyzing" || importState === "building") return;
+    // Reading a resume needs an account (the facts are saved and may use AI).
+    if (guest) {
+      openSavePrompt("upload");
+      return;
+    }
     if (dataRef.current.sourceProvenance === "upload" && !window.confirm("Replace the uploaded resume with this file? Your explicitly corrected or confirmed values will be kept.")) return;
     setImportMessage("");
     const kind = resumeUploadKind(file);
@@ -430,6 +534,8 @@ export function ResumeWizard() {
 
           {error ? <p className="rb-inline-error" role="alert">{error}</p> : null}
 
+          {savePrompt ? renderSavePrompt() : null}
+
           {showConsent ? (
             <label className="rb-legal-consent">
               <input
@@ -457,10 +563,11 @@ export function ResumeWizard() {
             >
               <span aria-hidden="true">←</span> Back
             </button>
-            <span className="rb-save-state" data-state={saveState} aria-live="polite">
-              {saveState === "saving" ? "Saving…" : null}
-              {saveState === "saved" ? "Progress saved" : null}
-              {saveState === "error" ? "Save failed — retrying" : null}
+            <span className="rb-save-state" data-state={guest ? "guest" : saveState} aria-live="polite">
+              {guest ? "Not saved to an account yet" : null}
+              {!guest && saveState === "saving" ? "Saving…" : null}
+              {!guest && saveState === "saved" ? "Progress saved" : null}
+              {!guest && saveState === "error" ? "Save failed — retrying" : null}
             </span>
             {step < 5 ? (
               <button type="button" className="rb-button rb-button-primary" onClick={() => void goNext()}>
@@ -498,6 +605,32 @@ export function ResumeWizard() {
       </div>
     </div>
   );
+
+  // ---------------------------------------------------------- guest save ---
+  function renderSavePrompt() {
+    const uploading = savePrompt === "upload";
+    return (
+      <section className="rb-save-progress" aria-labelledby="save-progress-title">
+        <h2 id="save-progress-title" ref={savePromptRef} tabIndex={-1}>Save your progress</h2>
+        <p>
+          {uploading
+            ? "Enter your email and we will send a 6-digit code. Once it is verified, upload your resume and we will save the facts to your account."
+            : "Enter your email and we will send a 6-digit code. Your trade and experience level carry over, and everything after this saves to your account."}{" "}
+          No password. No card.
+        </p>
+        {savingGuest ? (
+          <p className="rb-form-note" role="status">Saving your progress…</p>
+        ) : (
+          <EmailCodeSignIn
+            submitLabel="Email me a code"
+            onVerified={completeGuestSave}
+            emailNote={<p className="rb-form-note">We use this email to save your work and sign you in. If you leave before finishing, we may send a reminder about your unfinished resume, and every reminder lets you opt out.</p>}
+          />
+        )}
+        <button type="button" className="rb-text-button" onClick={() => setSavePrompt(null)} disabled={savingGuest}>Not now</button>
+      </section>
+    );
+  }
 
   // ---------------------------------------------------------------- steps ---
   function renderTrade() {
@@ -763,6 +896,19 @@ export function ResumeWizard() {
         <p className="rb-wiz-lead">Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake.</p>
         <div className="rb-start-grid">
           <section className="rb-start-upload" aria-labelledby="upload-title">
+            {guest ? (
+              <div className="rb-upload-zone rb-guest-upload">
+                <strong id="upload-title">Upload your existing resume</strong>
+                <p>
+                  Save your progress with your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
+                  history, dates, trade direction, skills, certifications, and education, and shows only what needs fixing.
+                </p>
+                <button type="button" className="rb-button rb-button-primary" onClick={() => openSavePrompt("upload")}>
+                  Save and upload resume
+                </button>
+                <small className="rb-upload-rules">PDF or DOCX · 5 MB maximum · original file is not stored</small>
+              </div>
+            ) : (
             <label
               className="rb-upload-zone"
               data-dragging={dragging}
@@ -818,6 +964,7 @@ export function ResumeWizard() {
                 </span>
               ) : null}
             </label>
+            )}
             <p className="rb-or-divider"><span>OR</span></p>
             <button type="button" className="rb-button rb-button-secondary" onClick={startFromScratch} disabled={importBusy}>
               Start from scratch

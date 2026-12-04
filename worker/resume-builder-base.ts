@@ -1055,6 +1055,8 @@ async function getAgent1FunnelSnapshot(
        SUM(CASE WHEN event_name = 'resume_start_click' THEN 1 ELSE 0 END) AS start_clicked,
        SUM(CASE WHEN event_name = 'resume_email_page_view' THEN 1 ELSE 0 END) AS email_page_viewed,
        SUM(CASE WHEN event_name = 'resume_email_entered' THEN 1 ELSE 0 END) AS email_entered,
+       SUM(CASE WHEN event_name = 'resume_guest_intake_started' THEN 1 ELSE 0 END) AS guest_started,
+       SUM(CASE WHEN event_name = 'resume_save_prompt_shown' THEN 1 ELSE 0 END) AS save_prompt_shown,
        SUM(CASE WHEN event_name = 'resume_auth_requested' THEN 1 ELSE 0 END) AS auth_requested,
        SUM(CASE WHEN event_name = 'resume_auth_link_opened' THEN 1 ELSE 0 END) AS auth_link_opened,
        SUM(CASE WHEN event_name = 'sign_up' THEN 1 ELSE 0 END) AS signed_in
@@ -1072,6 +1074,8 @@ async function getAgent1FunnelSnapshot(
       start_clicked: number | null;
       email_page_viewed: number | null;
       email_entered: number | null;
+      guest_started: number | null;
+      save_prompt_shown: number | null;
       auth_requested: number | null;
       auth_link_opened: number | null;
       signed_in: number | null;
@@ -1160,6 +1164,9 @@ async function getAgent1FunnelSnapshot(
       startClicked: Number(behavioral?.start_clicked ?? 0),
       emailPageViewed: Number(behavioral?.email_page_viewed ?? 0),
       emailEntered: Number(behavioral?.email_entered ?? 0),
+      // Guest start, added Dec 4 2026 (see docs/analytics-changes.md).
+      guestStarted: Number(behavioral?.guest_started ?? 0),
+      savePromptShown: Number(behavioral?.save_prompt_shown ?? 0),
     },
 
     // Sign-in steps between `starts` and `intakeStarted`. Kept out of `counts`
@@ -4146,6 +4153,10 @@ const FUNNEL_EVENT_NAMES = new Set([
   "resume_start_click",
   "resume_email_page_view",
   "resume_email_entered",
+  // Guest start (added Dec 4 2026): a signed-out visitor opened the intake, and
+  // later reached the "Save your progress" email step.
+  "resume_guest_intake_started",
+  "resume_save_prompt_shown",
   // Sign-in steps between the email box and the intake (added Oct 29 2026).
   // Before this, nothing between a start and an intake was recorded.
   "resume_auth_requested",

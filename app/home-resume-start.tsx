@@ -29,7 +29,7 @@ export function ResumeStartSection({ compact = false }: { compact?: boolean } = 
       <aside className={`${styles.startPanel} rb-scope ${rbFont.variable}`}>
         <p className={styles.startIndex}>Account · stage 1 of 5</p>
         {!compact && <h3>Build my resume</h3>}
-        {!compact && <p>Create or verify your account. Your work is saved to your account so you can continue across devices.</p>}
+        {!compact && <p>Start with your trade, no email needed yet. Save with your email when you are ready, and pick up on any device.</p>}
         <AccountStart />
       </aside>
     </section>

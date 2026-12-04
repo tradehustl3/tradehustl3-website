@@ -3,6 +3,31 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-04 — guest start: email is asked after the first two intake questions
+
+**Before:** every route into the guided intake went through the email box first.
+A signed-out visit to `/resume-builder/intake` redirected to the email page, and
+`resume_intake_started` fired on page mount, so it also counted signed-out
+visits that were immediately redirected.
+
+**After:** `/resume-builder/start` and the campaign homepage offer "Pick your
+trade and start" next to the email form. A signed-out visitor answers trade and
+experience level in the browser (nothing is sent to the server, no personal
+details are kept), then sees a "Save your progress" step that uses the same
+6-digit email code. Verifying the code creates the server draft, which is what
+calls the resume recovery webhook.
+
+| Event | Fires when | GA4 |
+|---|---|---|
+| `resume_guest_intake_started` | a signed-out visitor opens the intake (once per session) | not forwarded |
+| `resume_save_prompt_shown` | the "Save your progress" step opens (once per session) | not forwarded |
+| `resume_intake_started` | **changed:** fires only once the visitor is signed in (on load, or right after saving with the code) | forwarded, unchanged |
+
+`resume_intake_started` can read lower than before for the same traffic because
+redirected signed-out loads no longer count. The A01 snapshot adds
+`guestStarted` and `savePromptShown` to `entrySteps`; `counts` and
+`signInSteps` keys are unchanged.
+
 ## 2026-11-11 — entry steps between a start and the email box are tracked
 
 **Before:** on the hub homepage, `resume_builder_start` fires when the

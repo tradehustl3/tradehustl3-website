@@ -458,6 +458,11 @@ test("homepage routes to the verified account entry and keeps free guide signups
   // Campaign visits keep the embedded account entry.
   const campaign = await (await renderPath("/?trade=hvac")).text();
   assert.match(campaign, /Continue with email/i);
+  // Guest start: both entry points also offer a no-email first step into the intake.
+  for (const page of [start, campaign]) {
+    assert.match(page, /href="\/resume-builder\/intake"[^>]*data-cta="resume-builder-guest-start"/i);
+    assert.match(page, /No email for the first two questions/i);
+  }
   assert.match(campaign, /ACCOUNT · STAGE 1 OF 5/i);
   assert.match(html, /id="free-guides-title"/i);
   assert.match(html, /Top 10 Trades 2026–2027/i);
@@ -1640,7 +1645,7 @@ test("server-renders scanner-safe confirmation, intake, payment return, and revi
   const intake = await (await renderPath("/resume-builder/intake")).text();
   assert.match(intake, /Loading your secure workspace/i);
   assert.match(intake, /flags only what needs your[\s\S]*attention/i);
-  assert.match(intake, /autosaves to your verified account/i);
+  assert.match(intake, /once you save with your email, your work autosaves to your account/i);
   assert.match(intake, /name="robots" content="noindex, nofollow"/i);
 
   const payment = await (await renderPath("/resume-builder/payment-confirmed?resume_id=test")).text();

@@ -279,7 +279,7 @@ test("the A01 snapshot reports entry steps separately and leaves counts and sign
   const payload = await response!.json() as { counts: Record<string, number>; entrySteps: Record<string, number>; signInSteps: Record<string, number> };
   assert.deepEqual(Object.keys(payload.counts), ["starts", "intakeStarted", "intakeCompleted", "previewsGenerated", "checkoutStarted", "verifiedPurchases"]);
   assert.equal(payload.counts.starts, 2);
-  assert.deepEqual(payload.entrySteps, { startClicked: 1, emailPageViewed: 1, emailEntered: 1 });
+  assert.deepEqual(payload.entrySteps, { startClicked: 1, emailPageViewed: 1, emailEntered: 1, guestStarted: 0, savePromptShown: 0 });
   assert.deepEqual(payload.signInSteps, { codeOrLinkRequested: 1, linkOpened: 0, signedIn: 0 });
 });
 
@@ -294,4 +294,26 @@ test("only same-site links to the email page count as a start click", () => {
   assert.equal(linksToResumeEmailPage("/resume-builder/starter", base), false);
   assert.equal(linksToResumeEmailPage("https://evil.example/resume-builder/start", base), false);
   assert.equal(linksToResumeEmailPage(null, base), false);
+});
+
+// Guest start steps (Dec 4 2026)
+
+test("guest start and save prompt events are stored first-party only and reported as entry steps", async (t) => {
+  const { DB, sqlite, route } = setup(t);
+  for (const name of ["resume_guest_intake_started", "resume_save_prompt_shown"]) {
+    assert.equal((await postEvent(route, name, { email: "someone@example.com" }))?.status, 201);
+    assert.equal(GA4_FUNNEL_EVENTS.has(name), false, `${name} stays first-party`);
+  }
+  const rows = sqlite.prepare("SELECT event_name, metadata FROM funnel_events ORDER BY rowid").all() as Array<{ event_name: string; metadata: string | null }>;
+  assert.deepEqual(rows.map((row) => row.event_name), ["resume_guest_intake_started", "resume_save_prompt_shown"]);
+  assert.ok(rows.every((row) => row.metadata === null));
+  const secret = "agent1-test-secret-abcdefghijklmnopqrstuvwxyz-123456";
+  const response = await handleResumeBuilderRoute(
+    new Request(`${ORIGIN}/api/resume-builder/internal/agent1/funnel-snapshot?window=24h`, { headers: { Authorization: `Bearer ${secret}` } }),
+    { DB, AGENT1_FUNNEL_SECRET: secret },
+  );
+  const payload = await response!.json() as { counts: Record<string, number>; entrySteps: Record<string, number> };
+  assert.deepEqual(Object.keys(payload.counts), ["starts", "intakeStarted", "intakeCompleted", "previewsGenerated", "checkoutStarted", "verifiedPurchases"]);
+  assert.equal(payload.counts.intakeStarted, 0, "a guest start is not counted as a signed-in intake start");
+  assert.deepEqual(payload.entrySteps, { startClicked: 0, emailPageViewed: 0, emailEntered: 0, guestStarted: 1, savePromptShown: 1 });
 });
