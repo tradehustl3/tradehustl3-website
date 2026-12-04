@@ -181,3 +181,12 @@
   .excerpt blockquote, .excerpt figcaption, .benefitList h3, .benefitList p, .benefitsIntro h2 span, .stage, .programStrip p span { color: CanvasText; }
   .insideLink, .programStrip a { color: LinkText; }
 }
+
+.home .homeCopy .homeTitle {
+  color: #122b43;
+  background: none;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  filter: none;
+}
+.benefits { --brand-text-red: #ff646b; }

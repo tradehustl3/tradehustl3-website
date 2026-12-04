@@ -55,14 +55,14 @@ export function HubHero() {
     <section className={styles.hero} id="hub-mission" aria-labelledby="hub-title">
       <div className={styles.storyInner}>
         <div className={styles.storyIntro}>
-          <p className={styles.storyKicker}>THE TRADE HUSTL3 STORY · BUILT BY A TRADESMAN</p>
+          <p className={styles.storyKicker}>THE TRADE <i className="brand-hustl3">HUSTL3</i> STORY · BUILT BY A TRADESMAN</p>
           <p className={styles.storyPromise}>ENTER <span aria-hidden="true">•</span> EARN <span aria-hidden="true">•</span> ELEVATE</p>
           <h2 id="hub-title" className={styles.storyTitle}>
             Your future is built, <span>not handed to you.</span>
           </h2>
           <p className={styles.storyLead}>
             You might be in school, starting your first job, changing careers, or already working
-            in the field. Wherever you&apos;re starting, TRADE HUSTL3 gives you real trade
+            in the field. Wherever you&apos;re starting, TRADE <i className="brand-hustl3">HUSTL3</i> gives you real trade
             information, practical career tools, and a clearer path to your next move.
           </p>
         </div>

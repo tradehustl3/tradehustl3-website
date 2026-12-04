@@ -1,3 +1,4 @@
+import { brandText } from "../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLockup } from "../brand-lockup";
@@ -60,14 +61,14 @@ export default function JoinPage() {
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <div className={styles.eyebrow}>YOUR AMBITION HAS A PLACE HERE</div>
-            <h1 id="join-heading">WELCOME TO THE <span>HUSTL3.</span></h1>
+            <h1 id="join-heading">WELCOME TO THE <span><i className="brand-hustl3">HUSTL3</i>.</span></h1>
             <p className={styles.welcome}>
               <span className={styles.welcomePrompt}>Just getting started? Making a change?</span>{" "}
               <strong className={styles.welcomeEmphasis}>You belong here.</strong>
             </p>
             <p className={styles.lead}><strong className={styles.futureEmphasis}>Your future is worth building.</strong>{" "}Find practical trade resources, clearer credential guidance, and ideas for your next move — wherever you&apos;re starting from.</p>
             <div className={styles.heroActions}>
-              <Link className={styles.heroCta} href="/#join-the-movement">Join the HUSTL3 <span aria-hidden="true">→</span></Link>
+              <Link className={styles.heroCta} href="/#join-the-movement"><span>Join the <i className="brand-hustl3">HUSTL3</i></span> <span aria-hidden="true">→</span></Link>
               <a className={styles.secondaryCta} href="#join-benefits">See what&apos;s inside <span aria-hidden="true">↓</span></a>
             </div>
             <p className={styles.freePill}><span aria-hidden="true">✓</span> Free to join · No purchase required</p>
@@ -100,8 +101,8 @@ export default function JoinPage() {
           {benefits.map((benefit) => (
             <article className={styles.benefit} key={benefit.number}>
               <div className={styles.benefitTop}><span className={styles.benefitIcon}><BenefitIcon number={benefit.number} /></span><span className={styles.benefitNumber} aria-hidden="true">{benefit.number}</span></div>
-              <h3>{benefit.title}</h3>
-              <p>{benefit.body}</p>
+              <h3>{brandText(benefit.title)}</h3>
+              <p>{brandText(benefit.body)}</p>
               <Link href={benefit.href}>{benefit.link} <span aria-hidden="true">→</span></Link>
             </article>
           ))}
@@ -111,14 +112,14 @@ export default function JoinPage() {
         <div className={styles.signupCopy}>
           <p className={styles.kicker}>COME AS YOU ARE. BUILD FROM HERE.</p>
           <h2 id="signup-heading">Your next chapter.<br /><span>Let&apos;s get into it.</span></h2>
-          <p>Sign up for TRADE HUSTL3 email updates about free resources, career guidance, and new tools. We&apos;ll also let you know when THE HUSTL3 NEWS launches.</p>
+          <p>Sign up for TRADE <i className="brand-hustl3">HUSTL3</i> email updates about free resources, career guidance, and new tools. We&apos;ll also let you know when THE <i className="brand-hustl3">HUSTL3</i> NEWS launches.</p>
           <p className={styles.small}>Free to join. Unsubscribe anytime. Your next move is yours.</p>
         </div>
       </section>
       <section className={styles.news} aria-labelledby="news-heading">
         <div>
           <p className={styles.kicker}>COMING TO THE COMMUNITY</p>
-          <h2 id="news-heading">THE HUSTL3 <span>NEWS</span></h2>
+          <h2 id="news-heading">THE <i className="brand-hustl3">HUSTL3</i> <span>NEWS</span></h2>
           <p>Our planned weekly trade news roundup will spotlight industry developments, career resources, and useful credential updates. Join the email list to hear when the first edition goes live.</p>
         </div>
         <Link href="/resources">Explore today&apos;s resources <span aria-hidden="true">→</span></Link>

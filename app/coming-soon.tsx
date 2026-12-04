@@ -32,7 +32,7 @@ export function ComingSoon() {
       <dialog ref={dialogRef} className="coming-soon-dialog" aria-labelledby="coming-soon-title">
         <p className="tool-badge">COMING NEXT</p>
         <p id="coming-soon-title">
-          MORE TRADE HUSTL3 TOOLS ARE ON THE WAY.
+          MORE TRADE <i className="brand-hustl3">HUSTL3</i> TOOLS ARE ON THE WAY.
           <br />
           STAY READY.
         </p>

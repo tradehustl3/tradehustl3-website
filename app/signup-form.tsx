@@ -1,5 +1,6 @@
 "use client";
 
+import { brandText } from "./brand-text";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createMetaLeadTracker } from "./meta-pixel";
@@ -124,7 +125,7 @@ export function SignupForm({ mode = "general" }: { mode?: "general" | "sample" }
         </button>
       </form>
       <p className={`signup-status ${status}`} role={status === "error" ? "alert" : "status"} aria-live="polite">
-        {message}
+        {brandText(message)}
       </p>
       {isSample && status === "success" && sampleUrl && (
         <a className="sample-unlock-link" href={sampleUrl} target="_blank" rel="noreferrer">

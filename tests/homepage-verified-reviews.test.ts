@@ -32,6 +32,6 @@ test("the verified reviews section appears once at least one approved review exi
   assert.match(html, /Sam P\./);
   assert.match(html, /✓ VERIFIED PAID CUSTOMER/);
   assert.match(html, /5 out of 5 stars/);
-  assert.match(html, /TRADE HUSTL3 does not guarantee interviews or employment/);
+  assert.match(html, /TRADE <i class(?:Name)?="brand-hustl3">HUSTL3<\/i> does not guarantee interviews or employment/);
   assert.doesNotMatch(html, /Only customers with a completed purchase/);
 });

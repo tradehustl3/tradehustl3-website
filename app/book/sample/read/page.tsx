@@ -1,3 +1,4 @@
+import { brandText } from "../../../brand-text";
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -173,9 +174,9 @@ function pageLabel(bookPage: number) {
 }
 
 function renderBodyLine(line: string, key: string) {
-  if (line.startsWith('## ')) return <h4 key={key}>{line.slice(3)}</h4>;
-  if (line.startsWith('** ')) return <p key={key}><strong>{line.slice(3)}</strong></p>;
-  return <p key={key}>{line}</p>;
+  if (line.startsWith('## ')) return <h4 key={key}>{brandText(line.slice(3))}</h4>;
+  if (line.startsWith('** ')) return <p key={key}><strong>{brandText(line.slice(3))}</strong></p>;
+  return <p key={key}>{brandText(line)}</p>;
 }
 
 export default function BookSampleReaderPage() {
@@ -231,7 +232,7 @@ export default function BookSampleReaderPage() {
         <article className={`${styles.bookPage} ${styles.titlePage}`} aria-label="Page 1 of 7 — title page">
           <span className={styles.pageNumber}>{pageLabel(1)}</span>
           <div>
-            <h3>TRADE HUSTL3</h3>
+            <h3>TRADE <i className="brand-hustl3">HUSTL3</i></h3>
             <p className={styles.titleSubtitle}>Built by Hustle, Backed by Trades</p>
             <p className={styles.titleMotto}>ENTER • EARN • ELEVATE</p>
             <small>Zachary C. Ellis</small>
@@ -241,7 +242,7 @@ export default function BookSampleReaderPage() {
         <article className={`${styles.bookPage} ${styles.copyrightPage}`} aria-label="Page 2 of 7 — copyright page">
           <span className={styles.pageNumber}>{pageLabel(2)}</span>
           <div>
-            {copyrightLines.map((line) => <p key={line}>{line}</p>)}
+            {copyrightLines.map((line) => <p key={line}>{brandText(line)}</p>)}
           </div>
         </article>
 
@@ -297,7 +298,7 @@ export default function BookSampleReaderPage() {
         <div>
           <p className={styles.eyebrow}>YOU’VE ONLY SEEN THE START</p>
           <h2>KEEP READING. BUILD YOUR NEXT MOVE.</h2>
-          <p>The full TRADE HUSTL3 book runs 21 chapters, each opening with learning objectives, plus a directory of 200 skilled trades, earning leverage, ownership, and a 90-Day Action Plan.</p>
+          <p>The full TRADE <i className="brand-hustl3">HUSTL3</i> book runs 21 chapters, each opening with learning objectives, plus a directory of 200 skilled trades, earning leverage, ownership, and a 90-Day Action Plan.</p>
         </div>
         <Link className={styles.primaryButton} href="/book" data-cta="the-book" data-cta-location="book-sample-reader">
           Explore the full book <span aria-hidden="true">→</span>
@@ -305,8 +306,8 @@ export default function BookSampleReaderPage() {
       </section>
 
       <footer className={styles.footer}>
-        <Link href="/">TRADE HUSTL<span>3</span> LLC</Link>
-        <p>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        <Link href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
+        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

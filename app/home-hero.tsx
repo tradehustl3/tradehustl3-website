@@ -56,7 +56,7 @@ export function HomeHero({
           Build {headline.article} <span className={styles.headlineTrade} data-hero-trade-word>{headline.word}</span> resume that looks ready for the job.
         </Heading>
         <p className={styles.heroLead}>
-          Upload your resume or answer a few questions. HUSTL3 BOT turns your real experience into a clean,
+          Upload your resume or answer a few questions. <i className="brand-hustl3">HUSTL3</i> BOT turns your real experience into a clean,
           ATS-friendly resume. See the whole thing before you pay.
         </p>
 

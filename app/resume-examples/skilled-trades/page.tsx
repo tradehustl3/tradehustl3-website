@@ -1,3 +1,4 @@
+import { brandText } from "../../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaAnalytics } from "../../cta-analytics";
@@ -366,7 +367,7 @@ export default function SkilledTradesResumeExamplesPage() {
         <div className={styles.faqList}>
           {faqItems.map((faq, index) => (
             <details className={styles.faq} key={faq.question} open={index === 0}>
-              <summary>{faq.question}</summary><p>{faq.answer}</p>
+              <summary>{brandText(faq.question)}</summary><p>{brandText(faq.answer)}</p>
             </details>
           ))}
         </div>
@@ -382,7 +383,7 @@ export default function SkilledTradesResumeExamplesPage() {
       </section>
 
       <footer className="rb-footer">
-        <strong>TRADE HUSTL<span>3</span></strong><p>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <div className="rb-footer-links"><Link href="/#resume-start">Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Support</a></div>
       </footer>

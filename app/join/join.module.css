@@ -167,3 +167,8 @@
   .pathCard, .benefit { border-color: CanvasText; box-shadow: none; }
   .benefitNumber { border: 1px solid CanvasText; }
 }
+
+.hero, .signupBand { --brand-text-red: #ff646b; }
+.hero h1 span { background: none; color: #ff646b; }
+.heroCta { --brand-text-red: #d71920; background: #fffaf0; color: #122b43; border: 2px solid #d71920; }
+.heroCta:hover { background: #ffe8e6; }

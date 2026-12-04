@@ -115,7 +115,7 @@ export function ReviewForm() {
         <h2>Thank you for keeping it real.</h2>
         <p className={styles.status}>{message}</p>
         <p className={styles.finePrint}>
-          Publishing permission does not guarantee a review will be featured. TRADE HUSTL3 does not rewrite customer reviews into stronger outcome claims.
+          Publishing permission does not guarantee a review will be featured. TRADE <i className="brand-hustl3">HUSTL3</i> does not rewrite customer reviews into stronger outcome claims.
         </p>
       </section>
     );
@@ -124,7 +124,7 @@ export function ReviewForm() {
   return (
     <form className={styles.card} onSubmit={submit}>
       <div className={styles.verifiedRow}>
-        <span className={styles.verifiedBadge}>✓ Verified TRADE HUSTL3 customer</span>
+        <span className={styles.verifiedBadge}>✓ Verified TRADE <i className="brand-hustl3">HUSTL3</i> customer</span>
         <span>{requestInfo?.trade}</span>
       </div>
 
@@ -152,7 +152,7 @@ export function ReviewForm() {
       </fieldset>
 
       <label className={styles.field}>
-        <span>What was your experience with TRADE HUSTL3?</span>
+        <span>What was your experience with TRADE <i className="brand-hustl3">HUSTL3</i>?</span>
         <small>Use your own words. Positive, negative, and mixed feedback are all welcome.</small>
         <textarea required minLength={20} maxLength={1200} rows={7} value={reviewText} onChange={(event) => setReviewText(event.target.value)} placeholder="What helped? What was confusing? What would you tell another tradesperson?" />
         <b>{reviewText.length}/1200</b>
@@ -166,18 +166,18 @@ export function ReviewForm() {
 
       <label className={styles.checkRow}>
         <input type="checkbox" checked={recommend} onChange={(event) => setRecommend(event.target.checked)} />
-        <span>I would recommend TRADE HUSTL3 to another skilled-trades job seeker.</span>
+        <span>I would recommend TRADE <i className="brand-hustl3">HUSTL3</i> to another skilled-trades job seeker.</span>
       </label>
 
       <div className={styles.consentBox}>
         <strong>Publishing permission</strong>
         <label className={styles.checkRow}>
           <input type="checkbox" checked={consentPublish} onChange={(event) => setConsentPublish(event.target.checked)} />
-          <span>TRADE HUSTL3 may publish my first name + last initial, trade, star rating, review, and any result I wrote above.</span>
+          <span>TRADE <i className="brand-hustl3">HUSTL3</i> may publish my first name + last initial, trade, star rating, review, and any result I wrote above.</span>
         </label>
         <label className={styles.checkRow}>
           <input type="checkbox" checked={consentResumeExample} onChange={(event) => setConsentResumeExample(event.target.checked)} />
-          <span>TRADE HUSTL3 may contact me separately about showing a before/after resume example. This does not automatically publish my resume.</span>
+          <span>TRADE <i className="brand-hustl3">HUSTL3</i> may contact me separately about showing a before/after resume example. This does not automatically publish my resume.</span>
         </label>
       </div>
 

@@ -12,7 +12,7 @@ export default function ReviewAdminPage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>TRADE HUSTL<span>3</span></Link>
+        <Link href="/" className={styles.brand}>TRADE <i className="brand-hustl3">HUSTL3</i></Link>
         <span>Review moderation</span>
       </header>
       <section className={styles.intro}>

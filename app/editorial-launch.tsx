@@ -5,11 +5,11 @@ function BookNextStep({ location }: { location: string }) {
   return (
     <div className={styles.next}>
       <h3>Take your next step</h3>
-      <p>Keep exploring your options with the TRADE HUSTL3 book. When you are ready to present your own experience professionally, the Resume Builder is a separate, optional next step.</p>
+      <p>Keep exploring your options with the TRADE <i className="brand-hustl3">HUSTL3</i> book. When you are ready to present your own experience professionally, the Resume Builder is a separate, optional next step.</p>
       <div className={styles.actions}>
-        <Link className={styles.primary} href="/book" data-cta="buy-the-book" data-cta-location={location}>Explore the TRADE HUSTL3 book</Link>
+        <Link className={styles.primary} href="/book" data-cta="buy-the-book" data-cta-location={location}><span>Explore the TRADE <i className="brand-hustl3">HUSTL3</i> book</span></Link>
         <Link href="/#resume-start" data-cta="resume-builder" data-cta-location={location}>Explore the Resume Builder</Link>
-        <Link href="/join" data-cta="join-the-hustl3" data-cta-location={location}>Join the HUSTL3</Link>
+        <Link href="/join" data-cta="join-the-hustl3" data-cta-location={location}>Join the <i className="brand-hustl3">HUSTL3</i></Link>
       </div>
     </div>
   );
@@ -18,7 +18,7 @@ function BookNextStep({ location }: { location: string }) {
 export function FindYourLaneArticle() {
   return (
     <section className={styles.editorial} aria-labelledby="find-your-lane-heading">
-      <p className={styles.kicker}>TRADE HUSTL3 • CAREER GUIDANCE</p>
+      <p className={styles.kicker}>TRADE <i className="brand-hustl3">HUSTL3</i> • CAREER GUIDANCE</p>
       <h2 id="find-your-lane-heading">Best trades to get into in 2027: how to find your lane</h2>
       <p>Choosing a trade isn’t about chasing somebody else’s idea of success. It’s about finding work you can learn, enjoy and build on. If you’re planning your next move for 2027, start by comparing what you would actually do on the job.</p>
       <h3>Trades worth exploring</h3>
@@ -54,7 +54,7 @@ export function FindYourLaneArticle() {
 export function CredentialPlanningArticle() {
   return (
     <section className={styles.editorial} aria-labelledby="credential-planning-heading">
-      <p className={styles.kicker}>TRADE HUSTL3 • CREDENTIAL GUIDANCE</p>
+      <p className={styles.kicker}>TRADE <i className="brand-hustl3">HUSTL3</i> • CREDENTIAL GUIDANCE</p>
       <h2 id="credential-planning-heading">Construction trade certifications: what exams and coursework do you need?</h2>
       <p>Before paying for a course, identify the exact credential you need. A course completion card, a professional credential and a license are not interchangeable. Your next employer or the authority responsible for the work may ask for something specific.</p>
       <h3>Start with the issuer</h3>

@@ -12,7 +12,7 @@ export function BookBenefits() {
     <section className={styles.benefits} aria-labelledby="book-next-move">
       <div className={styles.benefitsInner}>
         <div className={styles.benefitsIntro}>
-          <p className={styles.eyebrow}>INSIDE TRADE HUSTL3</p>
+          <p className={styles.eyebrow}>INSIDE TRADE <i className="brand-hustl3">HUSTL3</i></p>
           <h2 id="book-next-move">Your future needs<br /><span>a starting point.</span></h2>
           <p>Practical guidance for students, career changers, and people ready to build a skill.</p>
           <Link href="/book#inside" className={styles.insideLink} data-cta="the-book" data-cta-location="homepage_book_inside">See what’s inside the book</Link>
@@ -27,7 +27,7 @@ export function BookBenefits() {
         </ul>
       </div>
       <div className={styles.programStrip}>
-        <p><strong>Bring TRADE HUSTL3 to your program.</strong><span>For classrooms, workforce programs, and apprenticeship groups.</span></p>
+        <p><strong>Bring TRADE <i className="brand-hustl3">HUSTL3</i> to your program.</strong><span>For classrooms, workforce programs, and apprenticeship groups.</span></p>
         <Link href="/book#schools" data-cta="schools-inquiry" data-cta-location="homepage_book_program">Explore program copies</Link>
       </div>
     </section>

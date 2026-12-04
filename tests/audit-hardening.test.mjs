@@ -95,9 +95,9 @@ test("public brand identity and checkout reassurance stay consistent", () => {
   assert.match(layout, /"@type": "WebApplication"/);
   assert.match(layout, /price: "9\.99"/);
 
-  assert.match(book, /BUILT BY HUSTL3\. BACKED BY TRADES\./);
+  assert.match(book, /BUILT BY <i class(?:Name)?="brand-hustl3">HUSTL3<\/i>\. BACKED BY TRADES\./);
   const storefront = read("app/home-storefront.tsx");
-  assert.match(storefront, /BUILT BY HUSTL3\. BACKED BY TRADES\./, "the homepage book section uses the official slogan");
+  assert.match(storefront, /BUILT BY <i class(?:Name)?="brand-hustl3">HUSTL3<\/i>\. BACKED BY TRADES\./, "the homepage book section uses the official slogan");
   assert.doesNotMatch(storefront, /BACKED BY TRADE\./);
   assert.doesNotMatch(book, /href="\/#join"/, "the homepage has no #join section");
   assert.match(book, /Secure checkout powered by Stripe/i);

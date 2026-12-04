@@ -1,3 +1,4 @@
+import { brandText } from "../brand-text";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -372,9 +373,9 @@ export default function BookPage() {
             here reads from the verified sources above (editions.ts, chapterParts). */}
         <div className="book-hero-copy">
           <p className="book-hero-eyebrow">The Official Book</p>
-          <h1>TRADE<br />HUSTL<span>3</span></h1>
+          <h1>TRADE<br /><i className="brand-hustl3">HUSTL3</i></h1>
           <p className="book-subtitle">Built by Hustle, Backed by Trades.</p>
-          <p className="book-byline">By Zachary Ellis <span aria-hidden="true">·</span> Mr. HUSTL3</p>
+          <p className="book-byline">By Zachary Ellis <span aria-hidden="true">·</span> Mr. <i className="brand-hustl3">HUSTL3</i></p>
           <h2 className={promotion.bookPromise}>Find your trade.<br /><span>Plan your first move.</span></h2>
           <p className={promotion.bookLead}>Starting with no experience? Explore trade careers, understand training and credentials, and work toward a practical 90-day plan.</p>
           <div className="book-hero-proof" aria-label="Book highlights">
@@ -430,7 +431,7 @@ export default function BookPage() {
             <p className="sample-card-kicker">Free book sample · 7 pages</p>
             <h3 id="book-sample-card-title">Read the opening of the book.</h3>
             <p>
-              Get the first seven pages of <em>TRADE HUSTL3: Built by Hustle, Backed by Trades</em>: the cover, the full table of contents, and the opening of Chapter 1. Open it here after submitting your email. We&apos;ll also send the link to your inbox.
+              Get the first seven pages of <em>TRADE <i className="brand-hustl3">HUSTL3</i>: Built by Hustle, Backed by Trades</em>: the cover, the full table of contents, and the opening of Chapter 1. Open it here after submitting your email. We&apos;ll also send the link to your inbox.
             </p>
           </div>
           <div className="sample-card-action">
@@ -442,7 +443,7 @@ export default function BookPage() {
               metaLeadContentName="book_sample"
               signupInterest="Book 7-Page Sample"
             />
-            <small className="sample-consent">No purchase required. By requesting the sample, you agree to receive TRADE HUSTL3 book and career updates. Unsubscribe anytime.</small>
+            <small className="sample-consent">No purchase required. By requesting the sample, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.</small>
           </div>
         </article>
         {/* Secondary offer: same guide and signup contract as before, folded so it
@@ -454,12 +455,12 @@ export default function BookPage() {
           </summary>
           <div className="sample-guide-alt-body">
             <p>
-              Enter your email to unlock the six-page preview of <em>TRADE HUSTL3: 10 High-Opportunity Trades — 2026-2027 Edition</em> (cover included). It includes the guide&apos;s source standard, verified power-line and HVAC profiles, national pay context, and practical next steps.
+              Enter your email to unlock the six-page preview of <em>TRADE <i className="brand-hustl3">HUSTL3</i>: 10 High-Opportunity Trades — 2026-2027 Edition</em> (cover included). It includes the guide&apos;s source standard, verified power-line and HVAC profiles, national pay context, and practical next steps.
             </p>
             <ResourceForm resourceName="Top 10 Trades guide preview" buttonLabel="Get the free guide preview"
               ctaId="top-10-trades" ctaLocation="book_page_guide" metaLeadContentName="top_10_trades"
               signupInterest="The TRADE HUSTL3 Book" successLinkLabel="Open the guide PDF" />
-            <small className="sample-consent">By unlocking the free guide, you agree to receive TRADE HUSTL3 book and career updates. Unsubscribe anytime.</small>
+            <small className="sample-consent">By unlocking the free guide, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.</small>
           </div>
         </details>
       </section>
@@ -484,7 +485,7 @@ export default function BookPage() {
             Anything inside the quotation marks must appear in the book word for word. */}
         <figure className="sample-quote">
           <blockquote>
-            “Do not build your future on hype. Build it on ability. Do not chase the image. Build the worker. Do not fake the skill. Earn it. Do not wait for somebody to hand you leverage. Create value.” <span>BUILT BY HUSTL3. BACKED BY TRADES.</span>
+            “Do not build your future on hype. Build it on ability. Do not chase the image. Build the worker. Do not fake the skill. Earn it. Do not wait for somebody to hand you leverage. Create value.” <span>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</span>
           </blockquote>
           <figcaption>From Chapter 21 · Final Word: Build Something That Belongs to You</figcaption>
         </figure>
@@ -523,7 +524,7 @@ export default function BookPage() {
           <p className="section-label">/ FOR SCHOOLS &amp; PROGRAMS</p>
           <h2 id="book-schools-title">BRING IT TO<br /><span>YOUR PROGRAM.</span></h2>
           <p>
-            High schools, trade schools, Job Corps centers, workforce programs, apprenticeship programs, and employers: if you want copies of TRADE HUSTL3 for your students, trainees, or new hires, send a request and we&apos;ll reply with the options available for your order.
+            High schools, trade schools, Job Corps centers, workforce programs, apprenticeship programs, and employers: if you want copies of TRADE <i className="brand-hustl3">HUSTL3</i> for your students, trainees, or new hires, send a request and we&apos;ll reply with the options available for your order.
           </p>
           <h3>What your program gets</h3>
           <ul className="book-schools-highlights">
@@ -543,7 +544,7 @@ export default function BookPage() {
                   data-cta="amazon-teachers-guide"
                   data-cta-location="book-schools"
                 >
-                  {TEACHERS_GUIDE.title}
+                  {brandText(TEACHERS_GUIDE.title)}
                 </a>{" "}
                 ({TEACHERS_GUIDE.pages} pages, ISBN {TEACHERS_GUIDE.isbn}) on Amazon
               </dd>
@@ -580,13 +581,13 @@ export default function BookPage() {
           <p>Official author portrait</p>
         </div>
         <div className="author-copy">
-          <p className="section-label">/ ABOUT THE AUTHOR · MR. HUSTL3</p>
+          <p className="section-label">/ ABOUT THE AUTHOR · MR. <i className="brand-hustl3">HUSTL3</i></p>
           <h2>ZACHARY<br /><span>ELLIS.</span></h2>
           <p>
-            Zachary Ellis, known as Mr. HUSTL3, is an HVAC and facilities maintenance professional with more than a decade of hands-on experience solving real problems in the field. He holds EPA 608 Universal certification, an HVAC certification, NCCER, and OSHA 10. His background includes residential and commercial systems, preventive maintenance, facilities operations, team leadership, vendor coordination, and large-scale equipment.
+            Zachary Ellis, known as Mr. <i className="brand-hustl3">HUSTL3</i>, is an HVAC and facilities maintenance professional with more than a decade of hands-on experience solving real problems in the field. He holds EPA 608 Universal certification, an HVAC certification, NCCER, and OSHA 10. His background includes residential and commercial systems, preventive maintenance, facilities operations, team leadership, vendor coordination, and large-scale equipment.
           </p>
           <p>
-            TRADE HUSTL3 was born from real work, real lessons, and a clear purpose: help the next generation enter skilled trades, earn through useful ability, and elevate into leadership, ownership, and long-term opportunity.
+            TRADE <i className="brand-hustl3">HUSTL3</i> was born from real work, real lessons, and a clear purpose: help the next generation enter skilled trades, earn through useful ability, and elevate into leadership, ownership, and long-term opportunity.
           </p>
         </div>
       </section>
@@ -601,8 +602,8 @@ export default function BookPage() {
         <div className="faq-list">
           {faqs.map((faq) => (
             <details className="faq-item" key={faq.question}>
-              <summary>{faq.question}</summary>
-              <p>{faq.answer}</p>
+              <summary>{brandText(faq.question)}</summary>
+              <p>{brandText(faq.answer)}</p>
             </details>
           ))}
         </div>
@@ -612,7 +613,7 @@ export default function BookPage() {
         <p className="section-label">/ AVAILABILITY</p>
         <h2 id="final-cta-title">PICK YOUR FORMAT.<br /><span>AVAILABLE NOW.</span></h2>
         <p>
-          The paperback, hardcover, and Kindle editions are sold and delivered by Amazon. The direct eBook is a PDF from TRADE HUSTL3, delivered by email after secure checkout.
+          The paperback, hardcover, and Kindle editions are sold and delivered by Amazon. The direct eBook is a PDF from TRADE <i className="brand-hustl3">HUSTL3</i>, delivered by email after secure checkout.
         </p>
         <div className="availability-grid">
           <article className="availability-featured">
@@ -686,10 +687,10 @@ export default function BookPage() {
       </div>
 
       <footer>
-        <div className="footer-brand"><div className="wordmark">TRADE HUSTL<span>3</span></div><p>BUILT BY HUSTL3. BACKED BY TRADES.</p><SocialLinks /></div>
+        <div className="footer-brand"><div className="wordmark">TRADE <i className="brand-hustl3">HUSTL3</i></div><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p><SocialLinks /></div>
         <div className="footer-links"><Link href="/">Home</Link><a href="#sample">Free sample</a><Link href="/book/sample">Sample page</Link><a href="#author">Author</a><a href="#faq">FAQ</a><a href="#availability">Buy the Book</a><a href="#schools">Schools &amp; programs</a><a href={`mailto:${BOOK_PARTNERSHIPS_EMAIL}`}>Partnerships</a></div>
         <div className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/book/refund-policy">eBook policy</Link><Link href="/data-deletion">Data requests</Link><Link href="/contact">Support</Link></div>
-        <p className="copyright">© 2026 TRADE HUSTL3. ALL GRIT RESERVED.</p>
+        <p className="copyright">© 2026 TRADE <i className="brand-hustl3">HUSTL3</i>. ALL GRIT RESERVED.</p>
       </footer>
     </main>
   );

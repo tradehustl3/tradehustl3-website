@@ -85,7 +85,7 @@ export default function ResourceCenterPage() {
 
       <section className={styles.hero} aria-labelledby="page-title">
         <div className={styles.heroInner}>
-          <p className={styles.kicker}>TRADE HUSTL3 RESOURCE CENTER · FREE TO USE</p>
+          <p className={styles.kicker}>TRADE <i className="brand-hustl3">HUSTL3</i> RESOURCE CENTER · FREE TO USE</p>
           <h1 id="page-title" className={styles.h1}>Know your trade. <span>Build your future.</span></h1>
           <p className={styles.lead}>
             Career paths, credentials, and job-outlook data for {TRADE_CAREER_FAMILIES.length} skilled-trades families.

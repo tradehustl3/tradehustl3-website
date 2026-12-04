@@ -1,5 +1,6 @@
 "use client";
 
+import { brandText } from "../../brand-text";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Hustl3Bot } from "../hustl3-bot";
 import { TradeIcon } from "../resume-hero-texture";
@@ -562,8 +563,8 @@ export function ResumeWizard() {
           <h1 ref={headingRef} tabIndex={-1}>We read your resume. <span>{issues.length ? "Now let’s fix a few things." : "No need to re-type it."}</span></h1>
           <p className="rb-wiz-lead">
             {issues.length
-              ? "HUSTL3 BOT pulled the information from your uploaded resume. A few details need your confirmation before you continue. Everything else is already filled in."
-              : "HUSTL3 BOT pulled the information from your uploaded resume. Review the details below, then continue to your resume style options."}
+              ? <><i className="brand-hustl3">HUSTL3</i> BOT pulled the information from your uploaded resume. A few details need your confirmation before you continue. Everything else is already filled in.</>
+              : <><i className="brand-hustl3">HUSTL3</i> BOT pulled the information from your uploaded resume. Review the details below, then continue to your resume style options.</>}
           </p>
 
           <section className="rb-upload-result" aria-labelledby="upload-result-title">
@@ -588,7 +589,7 @@ export function ResumeWizard() {
 
             {importMessage && (!issues.length || importState === "build-error") ? (
               <p className={issues.length ? "rb-resume-import-error" : "rb-resume-import-success"} role="status">
-                {importMessage}
+                {brandText(importMessage)}
               </p>
             ) : null}
 
@@ -607,7 +608,7 @@ export function ResumeWizard() {
                     <h3>Choose your target trade or job title</h3>
                     <Text label="Target job title" value={data.targetJob.title} onChange={(title) => update((prev) => ({ ...prev, targetJob: { ...prev.targetJob, title } }))} />
                     <p>Your resume shows experience across more than one area. Choose the trade direction you want this resume to target.</p>
-                    <p>This helps HUSTL3 BOT build the strongest version of your resume.</p>
+                    <p>This helps <i className="brand-hustl3">HUSTL3</i> BOT build the strongest version of your resume.</p>
                     <div className="rb-trade-grid" role="radiogroup" aria-label="Trade track">
                       {TRADE_TRACKS.map((trade) => {
                         const selected = data.trade === trade;
@@ -798,14 +799,14 @@ export function ResumeWizard() {
               </span>
               <strong id="upload-title">Upload your existing resume</strong>
               <p>
-                Drag and drop your file here, or choose it from your device. HUSTL3 BOT reads your contact details, work
+                Drag and drop your file here, or choose it from your device. <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
                 history, dates, trade direction, skills, certifications, and education, then shows only what needs fixing.
               </p>
               <span className={classSet("rb-button", "rb-button-primary", importBusy && "rb-resume-import-busy")}>
                 {importState === "reading"
                   ? "Reading file…"
                   : importState === "analyzing"
-                    ? "HUSTL3 BOT is reading your resume…"
+                    ? <><i className="brand-hustl3">HUSTL3</i> BOT is reading your resume…</>
                     : imported
                       ? "Upload a different resume"
                       : "Upload resume"}
@@ -813,7 +814,7 @@ export function ResumeWizard() {
               <small className="rb-upload-rules">PDF or DOCX · 5 MB maximum · original file is not stored</small>
               {importMessage ? (
                 <span className={importState === "done" ? "rb-resume-import-success" : "rb-resume-import-error"} role="status">
-                  {importMessage}
+                  {brandText(importMessage)}
                 </span>
               ) : null}
             </label>
@@ -826,7 +827,7 @@ export function ResumeWizard() {
 
           <section className="rb-start-trades" aria-labelledby="trade-select-title">
             <h2 className="rb-section-title" id="trade-select-title">Choose the trade you want to target</h2>
-            <p className="rb-section-hint">Required to start from scratch. Optional for uploads — HUSTL3 BOT detects your trade from the resume and uses this choice only if it can’t.</p>
+            <p className="rb-section-hint">Required to start from scratch. Optional for uploads — <i className="brand-hustl3">HUSTL3</i> BOT detects your trade from the resume and uses this choice only if it can’t.</p>
             <div className="rb-trade-grid" role="radiogroup" aria-labelledby="trade-select-title" ref={tradeGroupRef}>
               {TRADE_TRACKS.map((trade) => {
                 const selected = data.trade === trade;
@@ -1047,7 +1048,7 @@ export function ResumeWizard() {
       <>
         <h1 ref={headingRef} tabIndex={-1}>What job are we chasing?</h1>
         <p className="rb-wiz-lead">
-          Paste the posting and TRADE HUSTL3 prioritizes relevant language from your real experience.
+          Paste the posting and TRADE <i className="brand-hustl3">HUSTL3</i> prioritizes relevant language from your real experience.
           We match language. We do not manufacture experience.
         </p>
         <div className="rb-field-grid rb-field-grid-3">

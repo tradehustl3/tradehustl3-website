@@ -148,7 +148,7 @@ export default function CertificationsPage() {
         </div>
 
         <div className={styles.advice}>
-          <span className={styles.adviceLabel}>ON YOUR RESUME · TRADE HUSTL3 CAREER ADVICE</span>
+          <span className={styles.adviceLabel}>ON YOUR RESUME · TRADE <i className="brand-hustl3">HUSTL3</i> CAREER ADVICE</span>
           <div className={styles.adviceRow}><b className={styles.adviceGood}>WRITE</b><code>{record.resumeTip.write}</code></div>
           <div className={styles.adviceRow}><b className={styles.adviceBad}>AVOID</b><code>{record.resumeTip.avoid}</code></div>
           <p>{record.resumeTip.why}</p>
@@ -200,7 +200,7 @@ export default function CertificationsPage() {
               <p className={`${styles.kicker} ${art.goldKicker}`}>CREDENTIAL LIBRARY</p>
               <h1 id="page-title" className={styles.h1}>Certifications, licenses <span>&amp; training cards</span></h1>
               <div className={art.welcome}>
-                <p className={art.welcomeLabel}>Welcome to the TRADE HUSTL3 Credential Library</p>
+                <p className={art.welcomeLabel}>Welcome to the TRADE <i className="brand-hustl3">HUSTL3</i> Credential Library</p>
                 <p className={art.welcomeQuestion}>Curious about the trades or trying to find your lane?</p>
                 <p className={art.welcomeCopy}>See what the work looks like, which credentials you might need, and how to get started or take the next step.</p>
               </div>

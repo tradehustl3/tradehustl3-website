@@ -17,11 +17,11 @@ export default function SubscribedPage() {
   return (
     <PolicyPage eyebrow="ENTER. EARN. ELEVATE." title="YOU'RE CONFIRMED" summary={PAGE_DESCRIPTION} showUpdated={false}>
       <PolicySection title="What happens next">
-        <p>Watch your inbox for practical skilled-trades guidance from TRADE HUSTL3. You can unsubscribe from any email at any time.</p>
+        <p>Watch your inbox for practical skilled-trades guidance from TRADE <i className="brand-hustl3">HUSTL3</i>. You can unsubscribe from any email at any time.</p>
       </PolicySection>
       <PolicySection title="Keep moving">
         <ul>
-          <li><Link href="/book">TRADE HUSTL3: the book</Link></li>
+          <li><Link href="/book">TRADE <i className="brand-hustl3">HUSTL3</i>: the book</Link></li>
           <li><Link href="/resume-builder">Build your skilled-trades resume</Link></li>
           <li><Link href="/resources">Free skilled-trades resource center</Link></li>
         </ul>

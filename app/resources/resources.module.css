@@ -225,3 +225,5 @@
  .footerMotto {letter-spacing:.02em;}
  .footerDisclosure {padding:14px;}
 }
+
+.footerMovement { --brand-text-red: #d71920; background: #fff5e7; color: #122b43; }

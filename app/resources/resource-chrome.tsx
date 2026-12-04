@@ -42,9 +42,9 @@ export function ResourceFooter({
     <footer className={styles.footer}>
       <div className={styles.footerInner}>
         <div className={styles.footerBrand}>
-          <Link href="/" className={styles.footerLogo}>TRADE HUSTL<span>3</span></Link>
+          <Link href="/" className={styles.footerLogo}>TRADE <i className="brand-hustl3">HUSTL3</i></Link>
           <div className={styles.footerMotto}>ENTER <b>•</b> EARN <b>•</b> ELEVATE</div>
-          <p className={styles.footerTag}>BUILT BY HUSTL3. BACKED BY TRADE.</p>
+          <p className={styles.footerTag}>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADE.</p>
           <p className={styles.footerIntro}>Real trades. Real credentials. Real opportunities.</p>
         </div>
         <div className={styles.footerSectionTitle}>EXPLORE RESOURCES</div>
@@ -54,8 +54,8 @@ export function ResourceFooter({
           <Link href="/resume-examples"><span aria-hidden="true">⚒</span>Career Paths</Link>
           <Link href="/#resume-start"><span aria-hidden="true">▦</span>Resume Builder</Link>
         </nav>
-        <Link className={styles.footerMovement} href={joinHref} data-analytics-event="cta_click" data-location={ctaLocation} data-destination={joinHref} data-item="join_the_hustl3">JOIN THE HUSTL3 <span aria-hidden="true">→</span></Link>
-        <p className={styles.footerContact}>Have a question? <a href="mailto:support@tradehustl3.com">Email TRADE HUSTL3</a></p>
+        <Link className={styles.footerMovement} href={joinHref} data-analytics-event="cta_click" data-location={ctaLocation} data-destination={joinHref} data-item="join_the_hustl3">JOIN THE <i className="brand-hustl3">HUSTL3</i> <span aria-hidden="true">→</span></Link>
+        <p className={styles.footerContact}>Have a question? <a href="mailto:support@tradehustl3.com">Email TRADE <i className="brand-hustl3">HUSTL3</i></a></p>
         <div className={styles.footerDisclosure}>
           <span aria-hidden="true">✓</span>
           <p>Our guides cite official sources and show when they were last checked. Partners and sponsors never edit guide content.</p>
@@ -66,7 +66,7 @@ export function ResourceFooter({
           <Link href="/terms">Terms</Link>
           <Link href="/contact">Support</Link>
         </nav>
-        <p className={styles.footerCopyright}>© {new Date().getFullYear()} TRADE HUSTL3 LLC · Atlanta, Georgia</p>
+        <p className={styles.footerCopyright}>© {new Date().getFullYear()} TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia</p>
       </div>
     </footer>
   );

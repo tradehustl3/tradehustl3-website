@@ -41,7 +41,7 @@ export function PolicyPage({
       <article className="policy-content">{children}</article>
 
       <footer className="policy-footer">
-        <div><strong>TRADE HUSTL3 LLC</strong><p>Atlanta, Georgia · BUILT BY HUSTL3. BACKED BY TRADES.</p></div>
+        <div><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong><p>Atlanta, Georgia · BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p></div>
         <div className="policy-footer-links">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
@@ -51,7 +51,7 @@ export function PolicyPage({
           <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
           <Link href="/contact">Support</Link>
         </div>
-        <small>© 2026 TRADE HUSTL3 LLC. All grit reserved.</small>
+        <small>© 2026 TRADE <i className="brand-hustl3">HUSTL3</i> LLC. All grit reserved.</small>
       </footer>
     </main>
   );

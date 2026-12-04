@@ -88,7 +88,7 @@ export default function BookSamplePage() {
           <p className={styles.eyebrow}>FREE 7-PAGE BOOK SAMPLE</p>
           <h1>READ BEFORE<br /><span>YOU BUY.</span></h1>
           <p className={styles.lede}>
-            Get the opening seven pages of TRADE HUSTL3, including the cover, opening pages, table of contents, and the beginning of Chapter 1. No purchase required.
+            Get the opening seven pages of TRADE <i className="brand-hustl3">HUSTL3</i>, including the cover, opening pages, table of contents, and the beginning of Chapter 1. No purchase required.
           </p>
 
           <div className={styles.formCard} id="get-sample">
@@ -103,7 +103,7 @@ export default function BookSamplePage() {
               signupInterest="Book 7-Page Sample"
             />
             <p className={styles.consent}>
-              No purchase required. By requesting the sample, you agree to receive TRADE HUSTL3 book and career updates. Unsubscribe anytime.
+              No purchase required. By requesting the sample, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.
             </p>
           </div>
         </div>
@@ -123,8 +123,8 @@ export default function BookSamplePage() {
       </section>
 
       <footer className={styles.footer}>
-        <Link href="/">TRADE HUSTL<span>3</span> LLC</Link>
-        <p>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        <Link href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
+        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

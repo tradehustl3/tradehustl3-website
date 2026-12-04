@@ -18,7 +18,7 @@ export default function IntakePage() {
       <section className="rb-flow-intro rb-wiz-intro">
         <h1>Upload your resume once. <span>We handle the rest.</span></h1>
         <p>
-          HUSTL3 BOT reads your resume, flags only what needs your attention, and builds a professional,
+          <i className="brand-hustl3">HUSTL3</i> BOT reads your resume, flags only what needs your attention, and builds a professional,
           ATS-focused version for the trade you want to target. Starting from scratch uses the same guided trade intake.
           Your work autosaves to your verified account.
         </p>

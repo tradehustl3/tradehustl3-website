@@ -20,7 +20,7 @@ export function FindYourLane() {
     <section className={`${styles.section} ${styles.dark}`} id="trade-guides" aria-labelledby="find-your-lane-title">
       <div className={styles.inner}>
         <header className={styles.head}>
-          <p className={styles.kicker}>TRADE HUSTL3 <span aria-hidden="true">·</span> EXPLORE YOUR FUTURE</p>
+          <p className={styles.kicker}>TRADE <i className="brand-hustl3">HUSTL3</i> <span aria-hidden="true">·</span> EXPLORE YOUR FUTURE</p>
           <h2 id="find-your-lane-title" className={styles.title}>
             Find your lane. <span className={styles.gold}>Explore the trades.</span>
           </h2>

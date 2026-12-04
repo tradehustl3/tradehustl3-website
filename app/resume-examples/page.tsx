@@ -112,7 +112,7 @@ export default function ResumeExamplesCatalogPage() {
           <p className={styles.kicker}>THE SKILLED-TRADES RESUME CATALOG</p>
           <h1 id="page-title">Built for the trades. Counted by what is actually here.</h1>
           <p className={styles.heroLead}>
-            TRADE HUSTL3 now covers commercial driving, warehouse and industrial maintenance, landscaping,
+            TRADE <i className="brand-hustl3">HUSTL3</i> now covers commercial driving, warehouse and industrial maintenance, landscaping,
             roadwork and paving, roofing, automotive and diesel, plus the original HVAC, electrical,
             plumbing, construction, facilities, welding, and general-labor tracks.
           </p>
@@ -177,7 +177,7 @@ export default function ResumeExamplesCatalogPage() {
       <section className={styles.closingCta} aria-labelledby="closing-title">
         <p className={styles.kicker}>YOUR EXPERIENCE IS THE SOURCE</p>
         <h2 id="closing-title">Choose the lane. Show the work. Preview before you pay.</h2>
-        <p>HUSTL3 BOT organizes the tools, systems, licenses, scope, and results you actually provide. It does not give you a borrowed story or made-up numbers.</p>
+        <p><i className="brand-hustl3">HUSTL3</i> BOT organizes the tools, systems, licenses, scope, and results you actually provide. It does not give you a borrowed story or made-up numbers.</p>
         <Link
           className={styles.primaryCta}
           href="/#resume-start"
@@ -191,8 +191,8 @@ export default function ResumeExamplesCatalogPage() {
       </section>
 
       <footer className={styles.footer}>
-        <div><Image src="/optimized/trade-hustl3-logo.webp" alt="TRADE HUSTL3" width={48} height={48} /><strong>TRADE HUSTL3 LLC</strong></div>
-        <p>BUILT BY HUSTL3. BACKED BY TRADES.<br />Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
+        <div><Image src="/optimized/trade-hustl3-logo.webp" alt="TRADE HUSTL3" width={48} height={48} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>
+        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
           <Link href="/">Home</Link>
           <Link href="/#resume-start">Resume Builder</Link>

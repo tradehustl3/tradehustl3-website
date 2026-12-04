@@ -80,7 +80,7 @@ test("homepage header promotes the book preview while campaign navigation stays 
 test("the hub homepage has the five approved sections in order", async () => {
   const html = await renderHome();
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(html, /<h1[^>]*id="storefront-heading"[^>]*>TRADE HUSTL3<\/h1>/);
+  assert.match(html, /<h1[^>]*id="storefront-heading"[^>]*>TRADE <i class="brand-hustl3">HUSTL3<\/i><\/h1>/);
   const order = ["storefront-heading", "opportunity-title", "lane-title", "free-guides-title", "movement-title"]
     .map((id) => html.indexOf(`id="${id}"`));
   order.forEach((index, i) => assert.ok(index > (order[i - 1] ?? -1), `hub section ${i + 1} out of order`));
