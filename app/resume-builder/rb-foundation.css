@@ -253,6 +253,21 @@
 
 /* Account entry (homepage panel + magic-link states) */
 .rb-account-form { margin-top: 24px; }
+/* Entry choices: start without an email, or save first (guest start, Dec 2026). */
+.rb-entry-choices { margin-top: 24px; }
+.rb-entry-choices .rb-account-form { margin-top: 0; }
+.rb-guest-start .rb-button-full { margin-top: 0; min-height: 48px; }
+.rb-entry-choices .rb-or-divider { display: flex; align-items: center; gap: 14px; margin: 20px 0 4px; color: var(--rb-text-2); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.rb-entry-choices .rb-or-divider::before, .rb-entry-choices .rb-or-divider::after { content: ""; flex: 1; height: 1px; background: var(--rb-border); }
+.rb-entry-choices .rb-account-form[data-step="email"] .rb-button-primary { border-color: var(--rb-border-strong); background: var(--rb-surface); color: var(--rb-navy); box-shadow: none; }
+.rb-entry-choices .rb-account-form[data-step="email"] .rb-button-primary:hover:not(:disabled) { border-color: var(--rb-navy); background: var(--rb-soft); }
+/* Intake "Save your progress" step for guests. */
+.rb-save-progress { margin-top: 24px; padding: 20px; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm); background: var(--rb-surface); }
+.rb-save-progress h2 { margin: 0 0 6px; font-size: 20px; }
+.rb-save-progress > p { margin: 0; color: var(--rb-text-2); line-height: 1.5; }
+.rb-save-progress .rb-account-form { margin-top: 16px; }
+.rb-guest-upload { display: grid; gap: 10px; justify-items: start; }
+
 .rb-account-ready {
   display: grid;
   grid-template-columns: auto 1fr;

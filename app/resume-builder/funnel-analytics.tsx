@@ -227,17 +227,35 @@ export function trackResumeEmailEntered(value: string): void {
   if (value.trim()) trackResumeFunnelEvent("resume_email_entered");
 }
 
+/**
+ * `resume_intake_started` = a signed-in visitor has the intake open. The wizard
+ * calls this once the account is known (on load, or right after a guest saves
+ * with the email code), so the event keeps its meaning: it still comes after
+ * the sign-in steps. Guests are counted by `resume_guest_intake_started`.
+ */
+export function trackResumeIntakeStarted(): void {
+  const intakeKey = "tradehustl3_ga4_resume_intake_started";
+  try {
+    if (window.sessionStorage.getItem(intakeKey) !== "1") {
+      if (trackResumeFunnelEvent("resume_intake_started")) window.sessionStorage.setItem(intakeKey, "1");
+    }
+  } catch {
+    trackResumeFunnelEvent("resume_intake_started");
+  }
+}
+
+/** `resume_guest_intake_started` = a signed-out visitor opened the intake (added Dec 4 2026). */
+export function trackResumeGuestIntakeStarted(): void {
+  trackResumeFunnelEvent("resume_guest_intake_started");
+}
+
+/** `resume_save_prompt_shown` = a guest reached the "Save your progress" email step (added Dec 4 2026). */
+export function trackResumeSavePromptShown(): void {
+  trackResumeFunnelEvent("resume_save_prompt_shown");
+}
+
 export function ResumeIntakeAnalytics() {
   useEffect(() => {
-    const intakeKey = "tradehustl3_ga4_resume_intake_started";
-    try {
-      if (window.sessionStorage.getItem(intakeKey) !== "1") {
-        if (trackResumeFunnelEvent("resume_intake_started")) window.sessionStorage.setItem(intakeKey, "1");
-      }
-    } catch {
-      trackResumeFunnelEvent("resume_intake_started");
-    }
-
     const originalFetch = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const response = await originalFetch(input, init);

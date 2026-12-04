@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { notifyResumeRecovery } from "../worker/resume-recovery";
 import { handleResumeBuilderRoute } from "../worker/resume-builder-monitored";
 
@@ -38,6 +40,7 @@ test("recovery POST contains exactly the normalized payload", async (t) => {
     resumeId: "resume-1", email: "member@example.com", emailEligible: true,
   });
   assert.ok(init?.signal instanceof AbortSignal);
+  assert.equal(init?.redirect, "manual", "Cloudflare Workers throw on redirect: \"error\"");
 });
 
 test("recovery never calls the webhook without a 32+ character secret", async (t) => {
@@ -179,4 +182,26 @@ test("scheduling failure cannot escape into the resume response", async (t) => {
     recoveryContext: { waitUntil() { throw new Error("context unavailable"); } },
   });
   assert.equal(response?.status, 201);
+});
+
+test("recovery treats a redirect from the webhook as a rejection, not a delivery", async (t) => {
+  const { jobs, context } = configure(t);
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example.test/" } }));
+  const warn = t.mock.method(console, "warn", () => {});
+  notifyResumeRecovery({ resumeId: "resume-1", email: "member@example.com", emailEligible: true }, context);
+  await Promise.all(jobs);
+  assert.deepEqual(warn.mock.calls.map((call) => call.arguments), [["Resume recovery webhook rejected", 302]]);
+});
+
+test("no Worker fetch uses redirect \"error\", which workerd rejects before sending", () => {
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|tsx|js|mjs)$/.test(entry.name) && /redirect:\s*["']error["']/.test(readFileSync(path, "utf8"))) offenders.push(path);
+    }
+  };
+  walk(join(import.meta.dirname, "..", "worker"));
+  assert.deepEqual(offenders, []);
 });

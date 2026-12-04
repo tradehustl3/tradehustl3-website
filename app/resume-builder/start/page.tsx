@@ -29,8 +29,8 @@ function StartPageValue() {
         <div>
           <h2 className="rb-start-next-title" id="start-next-title">What happens next</h2>
           <ol className="rb-start-next">
-            <li><strong>Verify your email.</strong> We send a 6-digit code.</li>
-            <li><strong>Add your experience.</strong> Upload a resume or answer guided questions.</li>
+            <li><strong>Pick your trade.</strong> Two quick questions, no email needed yet.</li>
+            <li><strong>Save with your email.</strong> We send a 6-digit code. Upload a resume or answer guided questions.</li>
             <li><strong>Review your free preview.</strong> Pay $9.99 once only if you want the clean resume and cover letter files.</li>
           </ol>
         </div>
@@ -40,7 +40,7 @@ function StartPageValue() {
   );
 }
 
-/** Dedicated account entry; the same verified-account process used by campaigns. */
+/** Dedicated Resume Builder entry: start as a guest, or verify the email first. */
 export default function ResumeStartPage() {
   return (
     <main className="rb-page rb-flow-page">
@@ -51,7 +51,7 @@ export default function ResumeStartPage() {
       <section className="rb-centered-stage" aria-labelledby="account-entry-title">
         <div className="rb-confirm-card">
           <h1 id="account-entry-title">Start your free resume preview</h1>
-          <p>Verify your email so your work is saved. No card needed.</p>
+          <p>Start with your trade. Save with your email when there is work to keep. No card needed.</p>
           <StartPageValue />
           <AccountStart />
         </div>
