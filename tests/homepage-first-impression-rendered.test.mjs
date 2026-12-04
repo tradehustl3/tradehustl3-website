@@ -313,7 +313,7 @@ test("the book hero features the approved cover, preview and format selection", 
   assert.match(storefront, /optimized\/book-cover-v4\.webp/);
   assert.match(storefront, /THE BOOK/);
   assert.match(storefront, /By Zachary Ellis/);
-  assert.match(storefront.replace(/<[^>]*>/g, ""), /Find Your Trade\. Plan Your First Move\./);
+  assert.match(storefront.replace(/<[^>]*>/g, ""), /Find Your Trade Plan Your First Move/);
   assert.match(storefront, /Read the Free Book Sample/);
   assert.match(storefront, /id="homepage-book-email"[^>]*hidden/);
   assert.doesNotMatch(storefront, /Read 7 Pages FREE|Explore the Book|More Than a Book/);

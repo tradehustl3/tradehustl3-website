@@ -1,10 +1,10 @@
 /* Book-first presentation, using the existing artwork, colors, and trade silhouettes. */
-.home.home { --brand-text-red: var(--brand-red); color: #122b43; background: linear-gradient(110deg, #deecfc, #f5f9ff 34%, #ffffff 62%, #e2efff); }
+.home.home { --brand-text-red: var(--brand-red); color: #122b43; background: linear-gradient(110deg, #c5def6, #dcecff 34%, #e3f1ff 62%, #c9e2f8); }
 .home.home::before {
   inset: 0;
   height: auto;
   z-index: 1;
-  background: linear-gradient(90deg, transparent, #ffffffb3 30%, #ffffffb3 62%, transparent);
+  background: linear-gradient(90deg, transparent, #e5f2ff55 30%, #e5f2ff55 62%, transparent);
   mask-image: linear-gradient(#000 0%, #000 84%, transparent 100%);
 }
 .home.home::after { display: none; }
@@ -20,8 +20,8 @@
 }
 .home .homeCopy { text-align: center; }
 .home .homeCopy .homeEyebrow { color: #385b7c; font-size: .875rem; letter-spacing: .15em; margin-bottom: 14px; }
-.home .homeCopy .homeTitle { font-size: clamp(3.2rem, 5.7vw, 5.6rem); font-family: var(--font-home-display), 'Arial Narrow', sans-serif; }
-.home .homeCopy .homeAuthor { margin: 14px 0 24px; color: #253e54; font-family: var(--font-home-body), Arial, sans-serif; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+.home .homeCopy .homeTitle { font-size: clamp(4.5rem, 8.2vw, 7.25rem); font-family: var(--font-home-display), 'Arial Narrow', sans-serif; }
+.home .homeCopy .homeAuthor { margin: 14px 0 24px; color: #9f7108; font-family: var(--font-home-body), Arial, sans-serif; font-size: 1.1875rem; font-weight: 700; letter-spacing: 0; }
 .homeAuthor span { display: block; margin-top: 5px; color: #4b5e6e; font-size: .875rem; font-weight: 400; line-height: 1.45; }
 .home .homeCopy .homeMessage { color: #122b43; font-size: clamp(2rem, 3.1vw, 3.1rem); line-height: 1.02; letter-spacing: -.01em; text-shadow: none; }
 .home .homeCopy .homeMessage strong { color: #122b43; }
@@ -112,7 +112,7 @@
 
 @media (max-width: 1100px) and (min-width: 721px) {
   .home .homeHero { --hero-start: 8vw; padding-right: 13vw; gap: 32px; }
-  .home .homeCopy .homeTitle { font-size: 5.5vw; }
+  .home .homeCopy .homeTitle { font-size: clamp(4rem, 8.2vw, 6rem); }
   .home .homeCopy .homeMessage { font-size: 3.4vw; }
   .home .homeCover { width: 25vw; }
   .excerpt { margin-inline: -8px; padding: 18px; }
@@ -123,8 +123,8 @@
   .home .homeHero { --hero-start: 24px; grid-template-columns: minmax(0, 1fr) minmax(88px, 32%); align-items: center; column-gap: 16px; row-gap: 0; padding: 26px 36px 42px var(--hero-start); }
   .home .homeCopy { display: contents; }
   .home .homeCopy .homeEyebrow { grid-column: 1 / -1; margin-bottom: 10px; font-size: .875rem; letter-spacing: .1em; }
-  .home .homeCopy .homeTitle { grid-column: 1 / -1; text-align: center; font-size: clamp(3.25rem, 16vw, 5rem); }
-  .home .homeCopy .homeAuthor { grid-column: 1 / -1; text-align: center; margin: 10px 0 22px; font-size: .9375rem; }
+  .home .homeCopy .homeTitle { grid-column: 1 / -1; text-align: center; font-size: clamp(4rem, 20.5vw, 6.75rem); }
+  .home .homeCopy .homeAuthor { grid-column: 1 / -1; text-align: center; margin: 10px 0 22px; font-size: 1.1875rem; }
   .homeAuthor span { font-size: .875rem; }
   .home .homeCopy .homeMessage { grid-column: 1; grid-row: 4; font-size: clamp(1.5rem, 6.5vw, 2.5rem); text-align: left; text-wrap: balance; }
   .home .homeCopy .homeMessage strong { margin-top: 6px; }
