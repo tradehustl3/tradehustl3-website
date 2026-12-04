@@ -144,7 +144,7 @@ export function CoverLetterPanel({
       <p className="rb-kicker">MATCHING COVER LETTER</p>
       <h2 id="cover-letter-title">{paid ? "Ready to send." : "Preview ready."}</h2>
       <p>{paid
-        ? "Your cover letter is unlocked and uses the same Classic Black or TRADE HUSTL3 Red Accent style as your resume."
+        ? <>Your cover letter is unlocked and uses the same Classic Black or TRADE <i className="brand-hustl3">HUSTL3</i> Red Accent style as your resume.</>
         : "Review the watermarked cover-letter tab above. Your clean PDF and editable DOCX unlock with the same $9.99 one-time purchase."}</p>
 
       {paid && coverLetter.downloads ? (

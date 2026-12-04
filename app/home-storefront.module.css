@@ -1134,3 +1134,5 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
   }
   .bookFormats a { border-color: LinkText; color: LinkText; }
 }
+
+.newsletter { --brand-text-red: #ff646b; }

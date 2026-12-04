@@ -1,5 +1,6 @@
 "use client";
 
+import { brandText } from "../brand-text";
 import Image from "next/image";
 import { useId, useState } from "react";
 import type { TradeTrack, WizardStepKey } from "./trade-content";
@@ -67,7 +68,7 @@ export function Hustl3Bot({
           <Image src="/optimized/hustl3-bot-v1.webp" alt="" width={44} height={72} />
         </span>
         <span className="rb-bot-toggle-text">
-          <strong>HUSTL3 BOT</strong>
+          <strong><i className="brand-hustl3">HUSTL3</i> BOT</strong>
           <small>{open ? "Hide jobsite tips" : "Jobsite tips for this step"}</small>
         </span>
         <span className="rb-bot-chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
@@ -77,10 +78,10 @@ export function Hustl3Bot({
         <div className="rb-bot-avatar rb-bot-avatar-lg" aria-hidden="true">
           <Image src="/optimized/hustl3-bot-v1.webp" alt="" width={1122} height={1402} priority />
         </div>
-        <p className="rb-bot-name">HUSTL3 BOT<span>Jobsite tips for this step</span></p>
+        <p className="rb-bot-name"><i className="brand-hustl3">HUSTL3</i> BOT<span>Jobsite tips for this step</span></p>
         <ul className="rb-bot-tips">
           {tips.map((tip) => (
-            <li key={tip}>{tip}</li>
+            <li key={tip}>{brandText(tip)}</li>
           ))}
         </ul>
         {trade && (step === "work-history" || step === "field-value") ? (

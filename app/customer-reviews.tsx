@@ -123,7 +123,7 @@ export function VerifiedReviews({ reviews, className }: { reviews: PublicReview[
 
       <p className={styles.disclaimer}>
         Reviews and job-search outcomes are self-reported and vary by person, trade, market,
-        qualifications, and employer. TRADE HUSTL3 does not guarantee interviews or employment.
+        qualifications, and employer. TRADE <i className="brand-hustl3">HUSTL3</i> does not guarantee interviews or employment.
       </p>
     </section>
   );

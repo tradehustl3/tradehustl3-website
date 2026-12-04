@@ -17,14 +17,14 @@ export function HomeStorefront() {
       <div className={`${styles.hero} ${promotion.homeHero}`}>
         <div className={`${styles.bookCopy} ${promotion.homeCopy}`}>
           <p className={`${styles.kicker} ${styles.bookEyebrow} ${promotion.homeEyebrow}`}>THE BOOK · YOUR NEXT CHAPTER</p>
-          <h1 className={`${styles.bookTitle} ${promotion.homeTitle}`} id="storefront-heading">TRADE HUSTL3</h1>
+          <h1 className={`${styles.bookTitle} ${promotion.homeTitle}`} id="storefront-heading">TRADE <i className="brand-hustl3">HUSTL3</i></h1>
           <p className={`${styles.bookAuthor} ${promotion.homeAuthor}`}>By Zachary Ellis<span>10+ years in HVAC &amp; facilities maintenance</span></p>
           <h2 className={`${styles.bookMessage} ${promotion.homeMessage}`}>
             <span>Find Your Trade.</span>{' '}
             <strong>Plan Your First Move.</strong>
           </h2>
           <p className={promotion.homeLead}>Starting with no experience? Explore trade careers, understand training and credentials, and work toward a practical 90-day plan.</p>
-          <p className={`${styles.slogan} ${promotion.homeSlogan}`}>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+          <p className={`${styles.slogan} ${promotion.homeSlogan}`}>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
           <HomeBookPreview />
         </div>
         <div className={`${styles.coverFrame} ${promotion.homeCover}`}>

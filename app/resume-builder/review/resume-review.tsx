@@ -361,7 +361,7 @@ export function ResumeReview() {
         <div className="rb-track-choice" ref={trackChoiceRef} role="group" aria-labelledby="track-choice-title" aria-live="polite">
           <p className="rb-kicker">Switching to {focusLabel(pendingTrack)}</p>
           <h3 id="track-choice-title">Rewrite your wording?</h3>
-          <p>Your resume was written for <strong>{focusLabel(resume.generationTrack)}</strong>. HUSTL3 BOT can rewrite your resume and matching cover letter for <strong>{focusLabel(pendingTrack)}</strong> using only your verified facts. Your look stays the same.</p>
+          <p>Your resume was written for <strong>{focusLabel(resume.generationTrack)}</strong>. <i className="brand-hustl3">HUSTL3</i> BOT can rewrite your resume and matching cover letter for <strong>{focusLabel(pendingTrack)}</strong> using only your verified facts. Your look stays the same.</p>
           <div className="rb-track-choice-actions">
             <button className="rb-button rb-button-primary" type="button" disabled={working || themeSaving || styleSaving} onClick={async () => { const track = pendingTrack; if (await runGeneration(undefined, track)) setPendingTrack(null); }}>Rewrite for {focusLabel(pendingTrack)} <span aria-hidden="true">· 1 correction</span></button>
             <button className="rb-button rb-button-secondary-dark" type="button" disabled={working || themeSaving || styleSaving} onClick={() => setPendingTrack(null)}>Keep my wording <span aria-hidden="true">· free</span></button>
@@ -481,7 +481,7 @@ export function ResumeReview() {
             {renderStyleCarousel()}
             <small>{themeLabel(resume.theme)} layout · your watermarked preview is built next</small>
           </div>
-          <div><p className="rb-kicker">Preview before you pay</p><h2>Pick your look. Then build.</h2><p>Swipe through the styles on the left and stop on the one you like. Switching styles is always free. HUSTL3 BOT writes your resume from the facts you provided—no invented licenses, employers, duties, or results.</p>
+          <div><p className="rb-kicker">Preview before you pay</p><h2>Pick your look. Then build.</h2><p>Swipe through the styles on the left and stop on the one you like. Switching styles is always free. <i className="brand-hustl3">HUSTL3</i> BOT writes your resume from the facts you provided—no invented licenses, employers, duties, or results.</p>
           <span className="rb-theme-label">Writing focus</span>
           {renderWritingFocus()}
           <button className="rb-button rb-button-primary" type="button" disabled={working} onClick={() => void runGeneration()}>{working ? "Building your resume…" : "Build my watermarked preview"} <span aria-hidden="true">→</span></button>
@@ -577,7 +577,7 @@ export function ResumeReview() {
                 </ul>
                 <button className="rb-button rb-button-primary rb-button-full" type="button" disabled={checkingOut} onClick={() => void startCheckout()}>{checkoutLabel} <span aria-hidden="true">↗</span></button>
                 {checkoutError ? <p className="rb-unpaid-error" role="alert">{checkoutError} Nothing was charged.</p> : null}
-                <small>Secure checkout powered by Stripe · one-time $9.99 · no subscription. TRADE HUSTL3 does not receive or store your full card number. Need help? <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></small>
+                <small>Secure checkout powered by Stripe · one-time $9.99 · no subscription. TRADE <i className="brand-hustl3">HUSTL3</i> does not receive or store your full card number. Need help? <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></small>
               </div>
             )}
 
@@ -605,7 +605,7 @@ export function ResumeReview() {
 
           {resume.bulletEditor.length ? (
             <section className="rb-bullet-editor" aria-labelledby="bullet-editor-title">
-              <p className="rb-kicker">HUSTL3 BOT bullet workshop</p>
+              <p className="rb-kicker"><i className="brand-hustl3">HUSTL3</i> BOT bullet workshop</p>
               <h2 id="bullet-editor-title">Improve one bullet at a time.</h2>
               <p>We strengthen what you actually did. We never make up numbers, licenses, equipment experience, or certifications.</p>
               {resume.bulletEditor.map((job) => (
@@ -617,7 +617,7 @@ export function ResumeReview() {
                       return (
                         <article className="rb-bullet-card rb-bullet-card-locked" key={key}>
                           {bullet.original ? <div className="rb-bullet-version"><strong>Your original</strong><p>{bullet.original}</p></div> : null}
-                          <p className="rb-bullet-locked"><LockIcon /><span>HUSTL3 BOT&apos;s rewrite of this bullet unlocks with your package.</span></p>
+                          <p className="rb-bullet-locked"><LockIcon /><span><i className="brand-hustl3">HUSTL3</i> BOT&apos;s rewrite of this bullet unlocks with your package.</span></p>
                         </article>
                       );
                     }
@@ -626,7 +626,7 @@ export function ResumeReview() {
                     return (
                       <article className="rb-bullet-card" key={key}>
                         <div className="rb-bullet-version"><strong>Original</strong><p>{bullet.original}</p></div>
-                        <label htmlFor={`bullet-${job.jobIndex}-${bullet.bulletIndex}`}>HUSTL3 BOT suggestion</label>
+                        <label htmlFor={`bullet-${job.jobIndex}-${bullet.bulletIndex}`}><i className="brand-hustl3">HUSTL3</i> BOT suggestion</label>
                         <textarea
                           id={`bullet-${job.jobIndex}-${bullet.bulletIndex}`}
                           rows={4}
@@ -665,7 +665,7 @@ export function ResumeReview() {
           <button className="rb-button rb-button-primary" type="button" disabled={checkingOut} onClick={() => void startCheckout()}>{checkingOut ? "Opening checkout…" : "Unlock & download"} <span aria-hidden="true">→</span></button>
         </div>
       ) : null}
-      {working ? <div className="rb-working-overlay" role="status"><span /><strong>HUSTL3 BOT is building</strong><small>This can take a minute. Keep this page open.</small></div> : null}
+      {working ? <div className="rb-working-overlay" role="status"><span /><strong><i className="brand-hustl3">HUSTL3</i> BOT is building</strong><small>This can take a minute. Keep this page open.</small></div> : null}
     </div>
   );
 }

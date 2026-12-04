@@ -133,7 +133,7 @@ export function ProgramInquiryForm({ fallbackEmail }: { fallbackEmail: string })
         {message}
       </p>
       <small className="program-inquiry-consent">
-        By sending, you agree to receive TRADE HUSTL3 book and program updates. Unsubscribe anytime.
+        By sending, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and program updates. Unsubscribe anytime.
       </small>
     </form>
   );

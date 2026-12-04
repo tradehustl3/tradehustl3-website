@@ -8,8 +8,8 @@ export function HomeNewsletter() {
       <span id="built-by-a-tradesman" />
       <span id="hub-mission" />
       <div className={styles.sectionHeading}>
-        <p className={styles.kicker}><span>TRADE HUSTL3 UPDATES</span></p>
-        <h2 id="movement-title">Join the HUSTL3.</h2>
+        <p className={styles.kicker}><span>TRADE <i className="brand-hustl3">HUSTL3</i> UPDATES</span></p>
+        <h2 id="movement-title">Join the <i className="brand-hustl3">HUSTL3</i>.</h2>
       </div>
       <div className={styles.split}>
         <div>
@@ -21,7 +21,7 @@ export function HomeNewsletter() {
           <ResourceForm resourceName="TRADE HUSTL3 updates" buttonLabel="Subscribe" conversion marketingConsent={true}
             ctaId="newsletter" ctaLocation="homepage_newsletter" metaLeadContentName="newsletter"
             signupInterest="General TRADE HUSTL3 Updates" />
-          <p className={styles.finePrint}>By subscribing, you agree to receive TRADE HUSTL3 updates. Unsubscribe anytime.</p>
+          <p className={styles.finePrint}>By subscribing, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> updates. Unsubscribe anytime.</p>
         </div>
       </div>
     </section>

@@ -88,7 +88,7 @@ test("server-renders the corrected TRADE HUSTL3 brand and metadata", async () =>
   assert.match(html, /optimized\/th3-logo-header\.webp/i);
   assert.match(html, /favicon\.svg/i);
   assert.match(html, /alt="TRADE HUSTL3 logo"/i);
-  assert.match(html, /BUILT BY HUSTL3\. BACKED BY TRADES\./);
+  assert.match(html, /BUILT BY <i class(?:Name)?="brand-hustl3">HUSTL3<\/i>\. BACKED BY TRADES\./);
   assert.doesNotMatch(html, /BACKED BY TRADE\./, "no retired slogan anywhere on the page");
   assert.match(html, /Skilled-Trades[\s\S]*Resume Builder/i);
 });
@@ -222,7 +222,7 @@ test("publishes the customer protection pages with TRADE HUSTL3 LLC contact deta
     assert.equal(response.status, 200, pathname);
     const html = await response.text();
     assert.match(html, expected, pathname);
-    assert.match(html, /TRADE HUSTL3 LLC/i, pathname);
+    assert.match(html, /TRADE <i class="brand-hustl3">HUSTL3<\/i> LLC/i, pathname);
     assert.match(html, /support@tradehustl3\.com/i, pathname);
     assert.match(html, /Atlanta, Georgia/i, pathname);
   }
@@ -283,7 +283,7 @@ test("server-renders the official book page, cover, portrait, and current editio
   assert.match(html, /From Chapter 21 · Final Word: Build Something That Belongs to You/);
   assert.doesNotMatch(html, /Earn your own|hand you a future|nobody can take from you|generational wealth/i);
   assert.match(html, /How skill can create income, leverage, leadership, and ownership/);
-  assert.match(html, /BUILT BY HUSTL3\. BACKED BY TRADES\./);
+  assert.match(html, /BUILT BY <i class(?:Name)?="brand-hustl3">HUSTL3<\/i>\. BACKED BY TRADES\./);
   assert.equal(html.includes("fell through an attic"), false);
 });
 
@@ -335,9 +335,9 @@ test("book hero follows the approved mockup and keeps its figures tied to verifi
   assert.ok(hero.length > 0, "hero renders");
 
   assert.match(hero, /<p class="book-hero-eyebrow">The Official Book<\/p>/);
-  assert.match(hero, /<h1>TRADE<br\/>HUSTL<span>3<\/span><\/h1>/);
+  assert.match(hero, /<h1>TRADE<br\/><i class="brand-hustl3">HUSTL3<\/i><\/h1>/);
   assert.match(hero, /Built by Hustle, Backed by Trades\./);
-  assert.match(hero, /By Zachary Ellis <span aria-hidden="true">·<\/span> Mr\. HUSTL3/);
+  assert.match(hero, /By Zachary Ellis <span aria-hidden="true">·<\/span> Mr\. <i class="brand-hustl3">HUSTL3<\/i>/);
   // Proof row: 200 trades (Appendix A), the computed chapter count, the 90-Day Action Plan chapter.
   assert.match(hero, /<strong>200<\/strong><small>Trades<\/small>/);
   assert.match(hero, /<strong>21<\/strong><small>Chapters<\/small>/);
@@ -359,8 +359,8 @@ test("book sample reader matches the final 486-page interior", async () => {
   assert.equal(response.status, 200);
   const text = (await response.text()).replace(/<!-- -->/g, "");
 
-  assert.match(text, /BEFORE I BECAME MR\. HUSTL3/);
-  assert.match(text, /suddenly I became Mr\. HUSTL3\./);
+  assert.match(text, /BEFORE I BECAME MR\. <i class="brand-hustl3">HUSTL3<\/i>/);
+  assert.match(text, /suddenly I became Mr\. <i class="brand-hustl3">HUSTL3<\/i>\./);
   assert.match(text, /WHAT YOU WILL LEARN/);
   assert.match(text, /PART II — KNOW THE TRADESCAPE/);
   assert.match(text, /About the Author<\/span><b>486<\/b>/);
@@ -1578,8 +1578,8 @@ test("server-renders offer placements on the hub and keeps campaigns resume-firs
     assert.match(hub, new RegExp(`data-cta-location="${placement}"`));
   }
   const html = await (await renderPath("/?trade=hvac")).text();
-  assert.doesNotMatch(html, /TRADE HUSTL3 Gear/i);
-  assert.doesNotMatch(html, /TRADE HUSTL3 Resources/i);
+  assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), /TRADE HUSTL3 Gear/i);
+  assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), /TRADE HUSTL3 Resources/i);
   for (const title of ["Resume Builder", "Top 10 Trades for 2026–2027"]) assert.match(html, new RegExp(title, "i"));
   assert.doesNotMatch(html, /Read 7 Pages Free/i);
   assert.match(html, /href="#resume-start"/i);

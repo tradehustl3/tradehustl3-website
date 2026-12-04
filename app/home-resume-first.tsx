@@ -142,7 +142,7 @@ export function ResumeFirstBody() {
         <div className={styles.coverCopy}>
           <p className={styles.eyebrow}>INCLUDED WITH YOUR RESUME PURCHASE</p>
           <h2 id="cover-letter-title">A matching cover letter. Built for the same job.</h2>
-          <p className={styles.coverLead}>Your $9.99 one-time purchase includes more than the resume. HUSTL3 BOT uses your verified experience and target job to build a professional cover letter that sounds direct, capable, and ready to send.</p>
+          <p className={styles.coverLead}>Your $9.99 one-time purchase includes more than the resume. <i className="brand-hustl3">HUSTL3</i> BOT uses your verified experience and target job to build a professional cover letter that sounds direct, capable, and ready to send.</p>
 
           <div className={styles.includedOffer} aria-label="Cover letter package details">
             <strong>INCLUDED AT NO EXTRA COST</strong>
@@ -183,7 +183,7 @@ export function ResumeFirstBody() {
             <p>I would welcome the opportunity to bring that field experience and dependable approach to your maintenance team. Thank you for your time and consideration.</p>
             <p>Sincerely,<br /><strong>Jordan Taylor</strong></p>
           </div>
-          <div className={styles.coverSheetFooter}>TRADE HUSTL3 APPLICATION PACKAGE <b aria-hidden="true">✓</b></div>
+          <div className={styles.coverSheetFooter}>TRADE <i className="brand-hustl3">HUSTL3</i> APPLICATION PACKAGE <b aria-hidden="true">✓</b></div>
         </article>
       </section>
 
@@ -191,7 +191,7 @@ export function ResumeFirstBody() {
         <div className={styles.differenceIntro}>
           <p className={styles.eyebrow}>BUILT FOR THE TRADES</p>
           <h2 id="difference-title">Your work is not generic. Your resume should not be either.</h2>
-          <p>TRADE HUSTL3 is built around the way skilled-trades people actually work: equipment, tools, troubleshooting, PMs, installs, safety, certifications, emergency response, production, and measurable results.</p>
+          <p>TRADE <i className="brand-hustl3">HUSTL3</i> is built around the way skilled-trades people actually work: equipment, tools, troubleshooting, PMs, installs, safety, certifications, emergency response, production, and measurable results.</p>
           <Image src="/optimized/hustl3-bot-v1.webp" alt="Full-body HUSTL3 BOT in branded skilled-trades safety gear" width={1122} height={1402} sizes="(max-width: 760px) 85vw, 360px" />
         </div>
         <div className={styles.proofGrid}>{proofPoints.map(([title, copy], index) => <article key={title}><span>0{index + 1}</span><h3>{title}</h3><p>{copy}</p></article>)}</div>

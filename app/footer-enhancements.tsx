@@ -102,7 +102,7 @@ export function FooterEnhancements() {
 
       <div className={styles.socialBlock}>
         <div>
-          <span className={styles.kicker}>FOLLOW TRADE HUSTL3</span>
+          <span className={styles.kicker}>FOLLOW TRADE <i className="brand-hustl3">HUSTL3</i></span>
           <p>Stay connected for skilled-trades career, resume, and field content.</p>
         </div>
         <SocialLinks />

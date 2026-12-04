@@ -62,7 +62,7 @@ test("/resources/certifications renders every guide with sources, dates, and the
   assert.match(html, /OSHA states the card is not a certification or license/);
   assert.match(html, /Last checked October 21, 2026/);
   assert.match(html, /Reviewed by Zachary Ellis/);
-  assert.match(html, /TRADE HUSTL3 CAREER ADVICE/);
+  assert.match(html, /TRADE <i class(?:Name)?="brand-hustl3">HUSTL3<\/i> CAREER ADVICE/);
   assert.match(html, /href="https:\/\/www\.epa\.gov\/section608\/section-608-technician-certification-requirements"/);
 });
 

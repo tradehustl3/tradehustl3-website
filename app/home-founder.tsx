@@ -24,10 +24,10 @@ export function BuiltByATradesman() {
             Built by a tradesman. <span className={styles.gold}>Built from the field.</span>
           </h2>
           <p>
-            TRADE HUSTL3 was founded by Zachary Ellis, an HVAC and facilities maintenance professional with more than a decade of hands-on experience solving real problems in the field: residential and commercial systems, preventive maintenance, facilities operations, team leadership, vendor coordination, and large-scale equipment.
+            TRADE <i className="brand-hustl3">HUSTL3</i> was founded by Zachary Ellis, an HVAC and facilities maintenance professional with more than a decade of hands-on experience solving real problems in the field: residential and commercial systems, preventive maintenance, facilities operations, team leadership, vendor coordination, and large-scale equipment.
           </p>
           <p>
-            He built TRADE HUSTL3 to help young adults and career changers get into the skilled trades, earn more, and build long-term careers or businesses of their own.
+            He built TRADE <i className="brand-hustl3">HUSTL3</i> to help young adults and career changers get into the skilled trades, earn more, and build long-term careers or businesses of their own.
           </p>
           <ul className={styles.founderCreds} aria-label="Zachary Ellis's credentials">
             {FOUNDER_QUALIFICATIONS.map((item) => <li key={item}>{item}</li>)}

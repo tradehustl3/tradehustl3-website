@@ -1,3 +1,4 @@
+import { brandText } from "../brand-text";
 import Image from "next/image";
 import { CtaAnalytics } from "../cta-analytics";
 import { ResumeBuilderHeader } from "./resume-builder-header";
@@ -136,7 +137,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
           <ResumeHeroTexture trade={content.trade} />
           <p className="rb-kicker">{content.hero.kicker}</p>
           <h1>{content.hero.heading} <span>{content.hero.headingAccent}</span></h1>
-          <p className={styles.heroLead}>{content.hero.lead}</p>
+          <p className={styles.heroLead}>{brandText(content.hero.lead)}</p>
           <div className={styles.heroActions}>
             <BuildCta content={content} location={content.ctaLocations.hero} label={content.hero.ctaLabel}
               className={`rb-button rb-button-primary ${styles.primaryCta}`} />
@@ -201,14 +202,14 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
             <Image src="/optimized/hustl3-bot-v1.webp" alt="HUSTL3 BOT Resume Builder guide"
               width={1122} height={1402} />
           </div>
-          <div><p className="rb-kicker">HUSTL3 BOT FIELD GUIDANCE</p>
-            <h2>TURN THE WORK YOU DID INTO PROOF.</h2><p>{content.accomplishments.intro}</p></div>
+          <div><p className="rb-kicker"><i className="brand-hustl3">HUSTL3</i> BOT FIELD GUIDANCE</p>
+            <h2>TURN THE WORK YOU DID INTO PROOF.</h2><p>{brandText(content.accomplishments.intro)}</p></div>
         </div>
         <div>
           <p className={styles.eyebrow}>{content.accomplishments.kicker}</p>
           <h2 id="examples-title">{content.accomplishments.heading}</h2>
           <ul className={styles.exampleList}>{content.accomplishments.examples.map((example) => <li key={example}>{example}</li>)}</ul>
-          <p className={styles.disclaimer}>{content.accomplishments.disclaimer}</p>
+          <p className={styles.disclaimer}>{brandText(content.accomplishments.disclaimer)}</p>
         </div>
       </section>
 
@@ -244,7 +245,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </header>
         <ol className={styles.steps}>{content.howItWorks.map((step, index) => (
           <li key={step.title}><span>{String(index + 1).padStart(2, "0")}</span>
-            <h3>{step.title}</h3><p>{step.body}</p></li>
+            <h3>{step.title}</h3><p>{brandText(step.body)}</p></li>
         ))}</ol>
         <BuildCta content={content} location={`${content.ctaLocations.hero}_how_it_works`}
           label="Start my free preview" className={`rb-button rb-button-primary ${styles.midCta}`} />
@@ -254,7 +255,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         <div><p className="rb-kicker">{content.whoItIsFor.kicker}</p><h2 id="who-title">{content.whoItIsFor.heading}</h2>
           <ul className={styles.fitList}>{content.whoItIsFor.items.map((item) => <li key={item}>{item}</li>)}</ul></div>
         <div className={styles.atsCard}><p className={styles.eyebrow}>ATS + JOB KEYWORDS</p><h2>{content.ats.heading}</h2>
-          {content.ats.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div>
+          {content.ats.body.map((paragraph) => <p key={paragraph}>{brandText(paragraph)}</p>)}</div>
       </section>
 
       <section className={`${styles.section} ${styles.faqSection}`} aria-labelledby="faq-title">
@@ -262,13 +263,13 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
           <h2 id="faq-title">{content.faq.heading}</h2></header>
         <div className={styles.faqList}>{content.faq.items.map((faq, index) => (
           <details key={faq.question} className={styles.faq} open={index === 0}>
-            <summary>{faq.question}</summary><p>{faq.answer}</p></details>
+            <summary>{brandText(faq.question)}</summary><p>{brandText(faq.answer)}</p></details>
         ))}</div>
       </section>
 
       <section className={`rb-package ${styles.closingSection}`} aria-labelledby="closing-title">
         <div><p className="rb-kicker">{content.closingCta.kicker}</p><h2 id="closing-title">{content.closingCta.heading}</h2>
-          <p>{content.closingCta.body}</p></div>
+          <p>{brandText(content.closingCta.body)}</p></div>
         <div className={styles.closingCard}>
           <p><strong>$0</strong><span>Build and preview</span></p>
           <p><strong>$9.99</strong><span>Unlock once · no subscription</span></p>
@@ -281,7 +282,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
 
       <SiblingGuides content={content} />
       <footer className="rb-footer">
-        <strong>TRADE HUSTL<span>3</span></strong><p>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <div className="rb-footer-links"><a href={HUB_HREF}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a>
           <a href="/resume-builder/refund-policy">Refunds</a><a href="/contact">Support</a></div>

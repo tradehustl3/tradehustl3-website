@@ -1,5 +1,6 @@
 'use client';
 
+import { brandText } from "./brand-text";
 import { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { createFormStartTracker, createMetaLeadTracker, type MetaLeadContentName } from './meta-pixel';
 import { submitSignup } from './signup-request';
@@ -153,7 +154,7 @@ export function ResourceForm({
         role="status"
         aria-live="polite"
       >
-        {message}
+        {brandText(message)}
       </p>
       {status === 'success' && resourceUrl ? (
         <div className="resource-access">

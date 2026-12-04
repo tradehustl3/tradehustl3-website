@@ -47,7 +47,7 @@ test("homepage reviews come only from the verified paid-customer review API", ()
   assert.match(reviews, /VERIFIED PAID CUSTOMER/);
   assert.match(reviews, /Customer-reported result/);
   assert.match(reviews, /job-search outcomes are self-reported/i);
-  assert.match(reviews, /TRADE HUSTL3 does not guarantee interviews or employment/i);
+  assert.match(reviews, /TRADE <i class(?:Name)?="brand-hustl3">HUSTL3<\/i> does not guarantee interviews or employment/i);
 });
 
 test("homepage customer proof avoids unsupported aggregate claims", () => {

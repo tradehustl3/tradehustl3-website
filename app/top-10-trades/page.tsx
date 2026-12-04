@@ -96,7 +96,7 @@ export default function TopTenTradesPage() {
             <span> TRADE PATH.</span>
           </h1>
           <p className={styles.lede}>
-            Get the free <strong>TRADE HUSTL3: 10 High-Opportunity Trades — 2026–2027 Edition</strong> as a free six-page preview with two trade profiles, power-line work and HVAC, plus national pay context and practical next steps.
+            Get the free <strong>TRADE <i className="brand-hustl3">HUSTL3</i>: 10 High-Opportunity Trades — 2026–2027 Edition</strong> as a free six-page preview with two trade profiles, power-line work and HVAC, plus national pay context and practical next steps.
           </p>
 
           <div className={styles.formCard} id="get-guide">
@@ -152,8 +152,8 @@ export default function TopTenTradesPage() {
       <FindYourLaneArticle />
 
       <footer className={styles.footer}>
-        <Link className={styles.footerBrand} href="/">TRADE HUSTL<span>3</span> LLC</Link>
-        <p>BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        <Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
+        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
