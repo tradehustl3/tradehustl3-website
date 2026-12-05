@@ -297,7 +297,21 @@
 .book-audience ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid #d6a52a55; }
 .book-audience li { padding: 22px 10px 22px 45px; border-bottom: 1px solid #d6a52a55; font-size: 18px; font-weight: 700; position: relative; }
 .book-audience li:before { content: "↗"; color: var(--red); position: absolute; left: 5px; }
-.book-author { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(32px, 6vw, 90px); background: linear-gradient(130deg, #061522, #0b2b42); }
+/* Author feature: original steel and mechanical drafting overlay, with a quiet reading area. */
+.book-author {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 90px);
+  background-color: #061522;
+  background-image:
+    linear-gradient(90deg, #0615220d 0%, #06152240 35%, #061522bf 52%, #061522ba 85%, #0615224d 100%),
+    url("/optimized/author-blueprint.svg"),
+    radial-gradient(ellipse at 18% 38%, #174b70 0%, #0b2b42 47%, #061522 100%);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
 .author-photo-frame { width: min(100%, 380px); justify-self: center; padding: 8px; border: 1px solid #d6a52a88; border-radius: 4px; box-shadow: 12px 16px 24px #0003; }
 .author-photo-frame img { display: block; width: 100%; height: auto; border-radius: 2px; }
 .author-copy { min-width: 0; width: 100%; max-width: 900px; margin-inline: auto; }
@@ -427,6 +441,14 @@
   .availability-grid article:nth-child(2n) { border-right: 0; }
   .availability-grid article:nth-child(-n + 2) { border-bottom: 1px solid #071a2b33; }
   .book-structure, .book-audience, .book-author, .book-schools { grid-template-columns: 1fr; gap: 55px; }
+  .book-author {
+    background-image:
+      linear-gradient(180deg, #06152212 0%, #06152233 28%, #061522bd 52%, #061522f5 80%),
+      url("/optimized/author-blueprint.svg"),
+      radial-gradient(ellipse at 28% 15%, #174b70 0%, #0b2b42 48%, #061522 100%);
+    background-position: center, 14% top, center;
+    background-size: cover, auto 62%, cover;
+  }
   .sample-card-grid { grid-template-columns: 1fr; }
   .book-sample > .sample-card-book { grid-template-columns: 1fr; align-items: start; }
   .book-section-heading { display: block; }
