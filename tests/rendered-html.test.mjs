@@ -1660,7 +1660,10 @@ test("server-renders scanner-safe confirmation, intake, payment return, and revi
 test("uses the official navy, red, and gold palette", async () => {
   const css = await readFile(new URL("../app/page-shell.css", import.meta.url), "utf8");
   assert.match(css, /--navy:\s*#071A2B/i);
-  assert.match(css, /--red:\s*#D9361E/i);
+  const globalCss = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(globalCss, /--brand-red:\s*#E51B23/i);
+  assert.match(css, /--red:\s*var\(--brand-red\)/i);
+  assert.doesNotMatch(css, /#(?:d9361e|ef4a30|e8422a|b8230f|f2563c|c92a14)/i, "no legacy orange-red palette");
   assert.match(css, /--gold:\s*#D6A52A/i);
   assert.match(css, /background:\s*var\(--navy\)/i);
   assert.match(css, /background:\s*var\(--red\)/i);
