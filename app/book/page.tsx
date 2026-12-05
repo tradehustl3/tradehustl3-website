@@ -241,6 +241,12 @@ const faqs: Array<{ question: string; answer: ReactNode }> = [
     ),
   },
   {
+    question: "Is there a Teacher's Guide?",
+    answer: <>
+      Yes. The {TEACHERS_GUIDE.pages}-page TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide is a separate printed companion for educators and programs. <a href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-faq">Buy the Teacher&apos;s Guide on Amazon</a>.
+    </>,
+  },
+  {
     question: "Who ships the print editions?",
     answer: <>Amazon sells, prints, and ships the paperback and hardcover and delivers the Kindle edition. Orders, shipping, and returns for those formats are handled by Amazon under Amazon&apos;s terms.</>,
   },
@@ -358,21 +364,36 @@ export default function BookPage() {
 
       <section className="book-hero" id="top">
         <div className={promotion.bookFigures} aria-hidden="true"><span /><span /></div>
-        <div className="book-cover-stage">
-          <div className="book-cover-glow" aria-hidden="true" />
-          <Image
-            className="book-cover-image"
-            src="/optimized/book-cover-v4.webp"
-            alt="Official front cover of TRADE HUSTL3"
-            width={1000}
-            height={1600}
-            priority
-          />
+        <div className={promotion.bookProducts} role="group" aria-label="The book and Teacher's Guide">
+          <a className={promotion.productLink} href={AMAZON_PAPERBACK.url} rel="noopener" data-cta="amazon-paperback" data-cta-location="book-hero-covers">
+            <Image
+              className={promotion.productCover}
+              src="/optimized/book-cover-v4.webp"
+              alt="Official front cover of TRADE HUSTL3"
+              width={1000}
+              height={1600}
+              sizes="(max-width: 900px) 43vw, 230px"
+              priority
+            />
+            <span className={promotion.productLabel}>The Book</span>
+          </a>
+          <a className={promotion.productLink} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-hero-covers">
+            <Image
+              className={promotion.productCover}
+              src="/optimized/teachers-guide-cover-v1.webp"
+              alt="Official cover of the TRADE HUSTL3 Teacher's Guide"
+              width={850}
+              height={1100}
+              sizes="(max-width: 900px) 50vw, 285px"
+              priority
+            />
+            <span className={promotion.productLabel}>Teacher&apos;s Guide</span>
+          </a>
         </div>
         {/* Layout follows the approved Nov 2026 book hero mockup. Every figure
             here reads from the verified sources above (editions.ts, chapterParts). */}
         <div className="book-hero-copy">
-          <p className="book-hero-eyebrow">The Official Book</p>
+          <p className="book-hero-eyebrow">The Book + Teacher&apos;s Guide</p>
           <h1>TRADE<br /><i className="brand-hustl3">HUSTL3</i></h1>
           <p className="book-subtitle">Built by Hustle, Backed by Trades.</p>
           <p className="book-byline">By Zachary Ellis <span aria-hidden="true">·</span> Mr. <i className="brand-hustl3">HUSTL3</i></p>
@@ -396,6 +417,9 @@ export default function BookPage() {
             </a>
             <a className="button button-secondary" href="#book-sample" data-cta="book-sample" data-cta-location="book-hero">
               Read 7 Pages Free
+            </a>
+            <a className="button button-secondary" href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-hero">
+              Buy the Teacher&apos;s Guide
             </a>
           </div>
           <p className={promotion.deliveryNote}>Paperback ${AMAZON_PAPERBACK.price} · Digital editions ${DIRECT_EBOOK.price}<br />Free sample opens here after email signup.</p>
@@ -655,6 +679,25 @@ export default function BookPage() {
             <LaunchPurchaseButton />
           </article>
         </div>
+        <article className={promotion.teacherOffer} id="teachers-guide" aria-labelledby="teachers-guide-title">
+          <Image
+            className={promotion.productCover}
+            src="/optimized/teachers-guide-cover-v1.webp"
+            alt="TRADE HUSTL3 Teacher's Guide paperback cover"
+            width={850}
+            height={1100}
+            sizes="(max-width: 600px) 45vw, 160px"
+          />
+          <div>
+            <p className={promotion.eyebrow}>FOR EDUCATORS &amp; PROGRAMS</p>
+            <h3 id="teachers-guide-title">TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide</h3>
+            <p>A separate printed companion for teachers, schools, and workforce programs.</p>
+            <p>{TEACHERS_GUIDE.pages} pages · Paperback · Available on Amazon</p>
+            <a className="button button-primary" href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-availability">
+              Buy the Teacher&apos;s Guide
+            </a>
+          </div>
+        </article>
         <p className="purchase-terms"><strong>Direct eBook: Secure checkout powered by Stripe · One-time purchase · No subscription.</strong></p>
         <p className="purchase-terms">By purchasing the direct eBook, you agree to the <Link href="/terms">Terms of Service</Link>, <Link href="/privacy">Privacy Policy</Link>, and <Link href="/book/refund-policy">eBook Delivery and Refund Policy</Link>. Amazon purchases are covered by Amazon&apos;s terms.</p>
       </section>
