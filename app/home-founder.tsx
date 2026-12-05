@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import styles from "./home-pathway.module.css";
 import hub from "./home-storefront.module.css";
@@ -15,7 +14,6 @@ export function BuiltByATradesman() {
     <section className={`${styles.section} ${styles.founder} ${hub.founder}`} id="built-by-a-tradesman" aria-labelledby="founder-title">
       <div className={`${styles.inner} ${styles.founderInner}`}>
         <div className={styles.founderMark}>
-          <Image className={hub.portrait} src="/optimized/author-portrait-v2.webp" alt="Zachary Ellis, founder of TRADE HUSTL3" width={800} height={800} sizes="(max-width: 720px) 72vw, 380px" />
           <p>ENTER <span aria-hidden="true">•</span> EARN <span aria-hidden="true">•</span> ELEVATE</p>
         </div>
         <div className={styles.founderCopy} id="hub-mission">
