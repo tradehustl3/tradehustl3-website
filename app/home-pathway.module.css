@@ -304,8 +304,9 @@
     linear-gradient(125deg, #060b12 0%, #0f1c2a 55%, #060c13 100%);
   border-top: 2px solid var(--gold-deep);
 }
-.founderInner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.founderInner { display: grid; grid-template-columns: minmax(200px, .65fr) minmax(0, 1.35fr); align-items: center; gap: clamp(28px, 5vw, 72px); }
 .founderMark { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.founderMark img { display: block; width: min(100%, 340px); height: auto; border: 1px solid #d6a52a88; border-radius: 4px; }
 .founderMark p { margin: 0; color: var(--gold); font-weight: 900; letter-spacing: .2em; font-size: .9rem; }
 .founderMark p span { color: #f07852; }
 .founderCopy { width: 100%; max-width: 900px; margin-inline: auto; }
@@ -321,6 +322,7 @@
 }
 @media (max-width: 900px) {
   .guideGrid, .offerGrid { grid-template-columns: 1fr; }
+  .founderInner { grid-template-columns: 1fr; }
   .founderCopy .title { text-align: center; }
 }
 @media (max-width: 640px) {

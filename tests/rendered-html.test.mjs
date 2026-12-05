@@ -248,7 +248,8 @@ test("server-renders the official book page, cover, author bio, and current edit
   assert.match(html, /<title>TRADE HUSTL3 Book by Zachary Ellis \(Mr\. HUSTL3\)<\/title>/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/tradehustl3\.com\/book"/i);
   assert.match(html, /optimized\/book-cover-v4\.webp/i);
-  assert.doesNotMatch(html, /author-portrait|zachary-ellis(?:-author|\.(?:png|webp))|Official author portrait/i);
+  assert.match(html, /id="author"[\s\S]*?<img[^>]+src="\/optimized\/zachary-ellis-author-olive-v1\.webp"/i);
+  assert.doesNotMatch(html, /author-portrait-v[12]\.webp|zachary-ellis-author\.jpg|zachary-ellis\.(?:png|webp)/i);
   assert.match(html.replace(/<[^>]+>/g, ""), /By Zachary Ellis · Mr\. HUSTL3/);
   assert.match(html, /ZACHARY[\s\S]*ELLIS\./);
   assert.equal(html.includes("Da Maintenance Mane is an HVAC"), false);

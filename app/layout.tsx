@@ -6,6 +6,7 @@ import "./proof-section-enhance.css";
 import { GoogleAnalytics } from "./google-analytics";
 import { MarketingPixels } from "./marketing-pixels";
 import { MetaCampaignViewTracker } from "./meta-view-content";
+import { AUTHOR_PORTRAIT } from "./author-portrait";
 import { FooterEnhancements } from "./footer-enhancements";
 import { BRAND_DESCRIPTION, BRAND_LOGO_512, HOME_DESCRIPTION, HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./site";
 
@@ -129,6 +130,7 @@ const structuredData = {
       "@id": `${SITE_URL}/#zachary-ellis`,
       name: "Da Maintenance Mane",
       alternateName: "Zachary Ellis",
+      image: `${SITE_URL}${AUTHOR_PORTRAIT.src}`,
       jobTitle: "Founder of TRADE HUSTL3 and HVAC/facilities maintenance professional",
       url: SITE_URL,
       sameAs: ["https://www.linkedin.com/in/zachary-ellis-a797193ab"],
