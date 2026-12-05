@@ -329,12 +329,12 @@ test("book page roadmap uses the printed part titles, offers both free previews,
   assert.match(text, /data-cta-location="book-mobile-sticky"/);
 });
 
-test("book hero follows the approved mockup and keeps its figures tied to verified data", async () => {
+test("book hero promotes both books and keeps its figures tied to verified data", async () => {
   const html = (await (await renderPath("/book")).text()).replace(/<!-- -->/g, "");
   const hero = html.match(/<section class="book-hero" id="top">[\s\S]*?<\/section>/)?.[0] ?? "";
   assert.ok(hero.length > 0, "hero renders");
 
-  assert.match(hero, /<p class="book-hero-eyebrow">The Official Book<\/p>/);
+  assert.match(hero, /<p class="book-hero-eyebrow">The Book \+ Teacher(?:&#x27;|&#39;|')s Guide<\/p>/);
   assert.match(hero, /<h1>TRADE<br\/><i class="brand-hustl3">HUSTL3<\/i><\/h1>/);
   assert.match(hero, /Built by Hustle, Backed by Trades\./);
   assert.match(hero, /By Zachary Ellis <span aria-hidden="true">·<\/span> Mr\. <i class="brand-hustl3">HUSTL3<\/i>/);
