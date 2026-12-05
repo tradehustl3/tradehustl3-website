@@ -1,4 +1,5 @@
 import { brandText } from "../brand-text";
+import { AUTHOR_PORTRAIT } from "../author-portrait";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -594,6 +595,15 @@ export default function BookPage() {
       </section>
 
       <section className="book-author" id="author">
+        <div className="author-photo-frame">
+          <Image
+            src={AUTHOR_PORTRAIT.src}
+            width={AUTHOR_PORTRAIT.width}
+            height={AUTHOR_PORTRAIT.height}
+            alt="Zachary Ellis, author of TRADE HUSTL3"
+            sizes="(max-width: 440px) 86vw, 380px"
+          />
+        </div>
         <div className="author-copy">
           <p className="section-label">/ ABOUT THE AUTHOR · MR. <i className="brand-hustl3">HUSTL3</i></p>
           <h2>ZACHARY<br /><span>ELLIS.</span></h2>
