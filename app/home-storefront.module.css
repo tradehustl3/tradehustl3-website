@@ -217,11 +217,6 @@
 .discovery[open] summary { border-bottom: 1px solid #c3ced5; }
 .discovery :global(section[id]), .founder :global(#hub-mission) { scroll-margin-top: 116px; }
 
-.founder img.portrait {
-  width: min(100%, 380px);
-  border: 1px solid #f3c3677a;
-  border-radius: 4px;
-}
 .newsletter {
   padding-block: clamp(38px, 6vw, 70px);
   background: var(--hub-navy);

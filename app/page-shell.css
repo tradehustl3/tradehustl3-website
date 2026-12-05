@@ -297,10 +297,8 @@
 .book-audience ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid #d6a52a55; }
 .book-audience li { padding: 22px 10px 22px 45px; border-bottom: 1px solid #d6a52a55; font-size: 18px; font-weight: 700; position: relative; }
 .book-audience li:before { content: "↗"; color: var(--red); position: absolute; left: 5px; }
-.book-author { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(55px, 9vw, 145px); background: linear-gradient(130deg, #061522, #0b2b42); }
-.author-portrait-frame { max-width: 510px; position: relative; border: 1px solid #d6a52a88; padding: 12px; box-shadow: 20px 20px 0 #d9361e22; }
-.author-portrait { display: block; width: 100%; height: auto; }
-.author-portrait-frame p { position: absolute; right: -1px; bottom: -40px; margin: 0; padding: 9px 12px; background: var(--gold); color: var(--navy); text-transform: uppercase; font-size: 9px; font-weight: 900; letter-spacing: 0.14em; }
+.book-author { background: linear-gradient(130deg, #061522, #0b2b42); }
+.author-copy { max-width: 900px; margin-inline: auto; }
 .author-copy h2 { font-size: clamp(65px, 7.5vw, 118px); line-height: 0.83; margin: 24px 0 38px; }
 .author-copy > p:not(.section-label) { max-width: 700px; color: #c2ccd3; font-size: 17px; line-height: 1.7; }
 .author-copy > p:last-child { border-left: 3px solid var(--red); padding-left: 22px; }
@@ -426,7 +424,7 @@
   .availability-grid { grid-template-columns: repeat(2, 1fr); }
   .availability-grid article:nth-child(2n) { border-right: 0; }
   .availability-grid article:nth-child(-n + 2) { border-bottom: 1px solid #071a2b33; }
-  .book-structure, .book-audience, .book-author, .book-schools { grid-template-columns: 1fr; gap: 55px; }
+  .book-structure, .book-audience, .book-schools { grid-template-columns: 1fr; gap: 55px; }
   .sample-card-grid { grid-template-columns: 1fr; }
   .book-sample > .sample-card-book { grid-template-columns: 1fr; align-items: start; }
   .book-section-heading { display: block; }

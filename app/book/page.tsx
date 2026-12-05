@@ -570,16 +570,6 @@ export default function BookPage() {
       </section>
 
       <section className="book-author" id="author">
-        <div className="author-portrait-frame">
-          <Image
-            className="author-portrait"
-            src="/optimized/author-portrait-v2.webp"
-            alt="Zachary Ellis, known as Mr. HUSTL3, author of TRADE HUSTL3"
-            width={800}
-            height={800}
-          />
-          <p>Official author portrait</p>
-        </div>
         <div className="author-copy">
           <p className="section-label">/ ABOUT THE AUTHOR · MR. <i className="brand-hustl3">HUSTL3</i></p>
           <h2>ZACHARY<br /><span>ELLIS.</span></h2>
