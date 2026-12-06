@@ -91,7 +91,9 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     const finalCta = document.querySelector<HTMLElement>('[aria-labelledby="final-cta-title"]');
     const stickyBoundary = stickyLayout === "hub" ? document.getElementById("book-preview") : hero;
     const stickyExclusions = stickyLayout === "hub"
-      ? document.querySelectorAll<HTMLElement>("#free-guides form, #opportunity, #resume-start, #join-the-movement")
+      // Book offers (#book-preview is the boundary above; the book benefits strip is
+      // excluded here) and every other offer section keep the sticky button out of the way.
+      ? document.querySelectorAll<HTMLElement>('#free-guides form, #resume-quick-start, [aria-labelledby="book-next-move"], #opportunity, #resume-start, #join-the-movement')
       : [];
     const visibleExclusions = new Set<Element>();
     const mobileQuery = window.matchMedia("(max-width: 720px)");
@@ -105,6 +107,8 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       const shouldShow = mobileQuery.matches && heroPassed && !finalCtaVisible && visibleExclusions.size === 0 && !editing;
       stickyCta.style.display = shouldShow ? "flex" : "none";
       stickyCta.setAttribute("aria-hidden", shouldShow ? "false" : "true");
+      // A hidden control must not take keyboard focus.
+      stickyCta.tabIndex = shouldShow ? 0 : -1;
     };
 
     syncStickyCta();

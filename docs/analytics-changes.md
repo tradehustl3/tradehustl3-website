@@ -3,6 +3,31 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12 — more hub entry points to the Resume Builder (no event definitions change)
+
+**Before:** on the hub homepage the only links to `/resume-builder/start` were the
+"Start Your Free Resume Preview" button in the resume section (several phone
+screens down) and the in-page `#resume-start` links.
+
+**After:** three more hub links go to `/resume-builder/start`, each tagged for
+`cta_click`:
+
+| Placement | `data-location` | Shown |
+|---|---|---|
+| "Resume Builder" header link | `header_nav` | all widths |
+| Free-preview strip below the book hero | `homepage_resume_quick_start` (also a `cta_view` primary CTA) | all widths |
+| Sticky "Free Resume Preview" button | `mobile_sticky` | phones, only between offer sections |
+
+No event changes meaning. `resume_builder_start` still fires only when
+`#resume-start` is 40% on screen, so it is unaffected by the new placements.
+
+**Reporting impact:** `resume_start_click` and `resume_email_page_view` should
+rise for the same traffic because the builder is easier to reach, and some
+visitors will now skip the resume section, so `resume_builder_start` can fall.
+That makes `startToIntake` (intake ÷ `resume_builder_start`) look better without
+any change in the intake. Compare hub entry using `entrySteps.startClicked` and
+`cta_click` by `data-location`, and mark the deploy date on charts.
+
 ## 2026-12-04 — guest start: email is asked after the first two intake questions
 
 **Before:** every route into the guided intake went through the email box first.

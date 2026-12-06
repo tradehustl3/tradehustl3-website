@@ -73,11 +73,13 @@ function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function ResumeWizard() {
+export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolean) => void } = {}) {
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
   // Signed-out visitor working the first steps before saving with an email code.
   const [guest, setGuest] = useState(false);
+  // Lets the page's progress bar show Account as not saved while the visitor is a guest.
+  useEffect(() => { onGuestChange?.(guest); }, [guest, onGuestChange]);
   const [savePrompt, setSavePrompt] = useState<SavePrompt>(null);
   const [savingGuest, setSavingGuest] = useState(false);
   const savePromptRef = useRef<HTMLHeadingElement | null>(null);
@@ -890,12 +892,29 @@ export function ResumeWizard() {
       void importResume(file);
     };
 
+    const scratchChoice = (
+      <>
+        <button type="button" className={classSet("rb-button", guest ? "rb-button-primary" : "rb-button-secondary")}
+          onClick={startFromScratch} disabled={importBusy}>
+          Start from scratch
+        </button>
+        <p className="rb-section-hint">Answer a few guided questions about your trade and field experience.</p>
+      </>
+    );
+
     return (
       <>
         <h1 ref={headingRef} tabIndex={-1}>How do you want to start?</h1>
-        <p className="rb-wiz-lead">Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake.</p>
+        <p className="rb-wiz-lead">
+          {guest
+            ? "Start from scratch with the guided intake, no email needed yet. Or save with your email and upload the resume you already have."
+            : "Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake."}
+        </p>
         <div className="rb-start-grid">
           <section className="rb-start-upload" aria-labelledby="upload-title">
+            {/* Guests start from scratch first: it needs no email, while upload does. */}
+            {guest ? scratchChoice : null}
+            {guest ? <p className="rb-or-divider"><span>OR</span></p> : null}
             {guest ? (
               <div className="rb-upload-zone rb-guest-upload">
                 <strong id="upload-title">Upload your existing resume</strong>
@@ -903,7 +922,7 @@ export function ResumeWizard() {
                   Save your progress with your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
                   history, dates, trade direction, skills, certifications, and education, and shows only what needs fixing.
                 </p>
-                <button type="button" className="rb-button rb-button-primary" onClick={() => openSavePrompt("upload")}>
+                <button type="button" className="rb-button rb-button-secondary" onClick={() => openSavePrompt("upload")}>
                   Save and upload resume
                 </button>
                 <small className="rb-upload-rules">PDF or DOCX · 5 MB maximum · original file is not stored</small>
@@ -965,11 +984,8 @@ export function ResumeWizard() {
               ) : null}
             </label>
             )}
-            <p className="rb-or-divider"><span>OR</span></p>
-            <button type="button" className="rb-button rb-button-secondary" onClick={startFromScratch} disabled={importBusy}>
-              Start from scratch
-            </button>
-            <p className="rb-section-hint">Answer a few guided questions about your trade and field experience.</p>
+            {guest ? null : <p className="rb-or-divider"><span>OR</span></p>}
+            {guest ? null : scratchChoice}
           </section>
 
           <section className="rb-start-trades" aria-labelledby="trade-select-title">

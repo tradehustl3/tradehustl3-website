@@ -17,6 +17,7 @@ import hubStyles from './home-storefront.module.css';
 import { FreeGuides } from './home-free-guides';
 import { TurnSkillsIntoOpportunity } from './home-opportunity';
 import { ResumeFirstBody, ResumeFirstTop } from './home-resume-first';
+import { ResumeQuickStart } from './home-resume-quick-start';
 import { KnowYourTrade } from './home-know-your-trade';
 import { knowYourTradeMyths, knowYourTradeTrades } from './home-know-your-trade-data';
 import { heroTradeFromParam } from './home-hero-trades';
@@ -50,6 +51,7 @@ function HubHome() {
   return (
     <>
       <HomeStorefront />
+      <ResumeQuickStart />
       <BookBenefits />
       <TurnSkillsIntoOpportunity />
       <section className={`${hubStyles.lane} ${hubStyles.goldDivider}`} aria-labelledby="lane-title">
@@ -129,14 +131,17 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         </nav>
       </footer>
 
-      {isCampaignVisit && <Link
-        href="#resume-start"
-        className={styles.mobileStickyCta}
+      {/* Phone-only sticky Resume Builder button. On the hub it starts hidden and
+          CtaAnalytics shows it only after the book hero, and never while a book
+          or other offer section is on screen. */}
+      <Link
+        href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}
+        className={isCampaignVisit ? styles.mobileStickyCta : `${styles.mobileStickyCta} ${styles.hubStickyCta}`}
         data-analytics-event="cta_click"
         data-location="mobile_sticky"
         data-item="resume_builder"
         aria-hidden="true"
-      >Build Free Preview <span aria-hidden="true">→</span></Link>}
+      >{isCampaignVisit ? "Build Free Preview" : "Free Resume Preview"} <span aria-hidden="true">→</span></Link>
     </main>
   );
 }
