@@ -54,7 +54,7 @@ try {
     return result.result.value;
   };
   const waitFor = async (expression) => {
-    for (let attempt = 0; attempt < 120; attempt++) { if (await evaluate(expression)) return; await sleep(100); }
+    for (let attempt = 0; attempt < 120; attempt++) { if (await evaluate(`Boolean(${expression})`)) return; await sleep(100); }
     throw new Error(`UI did not become ready: ${expression}`);
   };
   const navigate = async (path) => {
