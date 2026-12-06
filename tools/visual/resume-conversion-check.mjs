@@ -14,6 +14,7 @@ const profile = await mkdtemp(join(tmpdir(), "th3-conversion-"));
 const port = 9400 + Math.floor(Math.random() * 400);
 const chrome = spawn(process.env.CHROME_BIN || "google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "inherit"] });
 let socket;
+let captureFailure;
 const checks = [];
 try {
   let target;
@@ -68,6 +69,10 @@ try {
     await writeFile(join(outDir, `${name}.png`), Buffer.from(data, "base64"));
   };
   const check = (name, value) => { assert.ok(value, name); checks.push(name); console.log(`PASS ${name}`); };
+  captureFailure = async () => {
+    await screenshot("failure");
+    await writeFile(join(outDir, "failure.json"), JSON.stringify({ url: await evaluate("location.href"), text: await evaluate("document.body.innerText"), exceptions, checks }, null, 2));
+  };
   await mkdir(outDir, { recursive: true });
   await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -97,7 +102,8 @@ try {
       }
     }
     await navigate("/resume-builder/start");
-    await waitFor("document.querySelector('.rb-account-form button')?.disabled === false");
+    // The submit button correctly stays disabled while the email is empty.
+    await waitFor("document.querySelector('.rb-account-form input[type=email]')");
     await screenshot(`start-${width}`);
     if (!before) {
       check(`${width}px start page has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
@@ -147,6 +153,9 @@ try {
     await screenshot("guest-intake-mobile");
   }
   await writeFile(join(outDir, "results.json"), JSON.stringify({ before, checks: checks.length, passed: true, writes: writes.map(request => new URL(request.url).pathname), exceptions }, null, 2));
+} catch (error) {
+  await captureFailure?.().catch(() => {});
+  throw error;
 } finally {
   socket?.close(); chrome.kill();
   await sleep(200);

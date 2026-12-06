@@ -70,3 +70,34 @@ There is no new database migration or live database change in this branch.
 
 Readiness: pending successful regression/CI/mobile review, exact historical
 test identifiers, and the user's production approval. Production is untouched.
+
+## Modified files
+
+- `.env.example`
+- `.github/workflows/resume-conversion-review.yml`
+- `app/cta-analytics.tsx`
+- `app/page.tsx`
+- `app/resume-builder/account-start.tsx`
+- `app/resume-builder/intake/intake-shell.tsx`
+- `app/resume-builder/intake/wizard.tsx`
+- `app/resume-builder/resume-builder.css`
+- `app/resume-builder/sample-resume.tsx`
+- `app/resume-builder/start/page.tsx`
+- `docs/analytics-changes.md`
+- `docs/qa/resume-conversion-review.md`
+- `public/resume-templates/plain-sample.pdf`
+- `tests/analytics-health.test.ts`
+- `tests/deployment-discipline.test.mjs`
+- `tests/funnel-reporting-exclusions.test.ts`
+- `tests/operations-health-route.test.ts`
+- `tests/operations-monitoring.test.ts`
+- `tests/resume-guest-auth-boundary.test.ts`
+- `tools/smoke/resume-builder-smoke.mjs`
+- `tools/visual/resume-conversion-check.mjs`
+- `tools/visual/screenshot.mjs`
+- `tools/visual/serve-review.mjs`
+- `worker/analytics-health.ts`
+- `worker/funnel-reporting-exclusions.ts`
+- `worker/index.ts`
+- `worker/operations-monitoring.ts`
+- `worker/resume-builder-base.ts`
