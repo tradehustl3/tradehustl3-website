@@ -1,0 +1,41 @@
+name: Resume conversion browser review
+on:
+  pull_request:
+    paths: ['app/**', 'worker/**', 'tools/visual/**', '.github/workflows/resume-conversion-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build and capture baseline
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add ../conversion-before "$BASE_SHA"
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../conversion-before/node_modules
+          (cd ../conversion-before && npm run build)
+          (cd ../conversion-before && node --import tsx "$GITHUB_WORKSPACE/tools/visual/serve-review.mjs" 5174 > "$RUNNER_TEMP/review-before.log" 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5174/ -o /dev/null && break; sleep 1; done
+          node tools/visual/resume-conversion-check.mjs http://127.0.0.1:5174/ outputs/conversion-review/before --before
+      - name: Build candidate and run mobile browser regression
+        run: |
+          npm run build
+          node --import tsx tools/visual/serve-review.mjs 5175 > "$RUNNER_TEMP/review-after.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5175/ -o /dev/null && break; sleep 1; done
+          node tools/visual/resume-conversion-check.mjs http://127.0.0.1:5175/ outputs/conversion-review/after
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: resume-conversion-review
+          path: outputs/conversion-review
+          retention-days: 14

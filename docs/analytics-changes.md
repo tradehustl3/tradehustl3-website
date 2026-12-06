@@ -215,3 +215,33 @@ optional tracking).
 The hub homepage labels book preview, Top 10 Trades preview, Resume Builder, and newsletter interactions with an offer and placement. Resource forms emit `generate_lead` once per accepted request during the form instance. Acceptance can precede email delivery or Brevo confirmation. The `resource_open` event measures a click on the PDF or browser reader, using a fixed destination label. Form event payloads contain no email address, signup fields, or resource tokens.
 
 The hub's Resume Builder entry moved higher on the page. Its existing `resume_builder_start` event now explicitly checks for at least 40% visibility. Compare hub start rates across this change with the placement and threshold in mind. The campaign page continues to record the builder entry on mount. Amazon and direct eBook CTA clicks remain separate from verified purchases.
+## 2026-12-06 — Resume conversion follow-through (review branch)
+
+The existing organic header link, outlined quick-start offer after the book and
+Teacher's Guide, hub sticky and guest-first intake from PRs #375–#378 remain.
+Sticky visibility additionally checks actual control rectangles in its bottom
+96px safety area, including path links and controls outside the named offers.
+No funnel events or prices change. Account stays pending until `/me` succeeds.
+
+`/api/health` now reads `ga4_delivery_outcomes` and `ga4_delivery_results` for
+the last 24 hours. The analytics component degrades on rejected/network-failed
+deliveries, send decisions without results after 60 seconds, missing telemetry
+tables, a missing secret, or no recent acceptance. No consent and absent GA
+cookies are not transport failures. It does not send a synthetic event, reveal
+identifiers or secrets, or cause a 503 by itself. HTTP acceptance is explicitly
+separate from GA4 report ingestion, which remains unverified. The smoke advisory
+reports this reason instead of incorrectly assuming every degradation means a
+missing secret. Existing 0012/0014 migrations are required; no new migration.
+
+`FUNNEL_REPORTING_EXCLUDED_EVENT_IDS` is a server-only JSON array of exact,
+audited event UUIDs. Agent 1 behavioral totals omit those IDs with bound SQL
+parameters; the raw records, verified order revenue, consent rules and GA4
+transport diagnostics remain intact. The authenticated report exposes only the
+configured exclusion count, not the identifiers. Invalid configuration produces
+a 503 report rather than silently counting the test events. Remove the setting
+to reverse the exclusion. This does not retroactively remove events from GA4.
+
+**Pending:** the three historical test event identifiers were not present in the
+repository or retrieved context. No IDs are guessed or configured in this
+branch, and no production records have been modified. Supply and verify those
+three exact IDs before applying the production reporting configuration.

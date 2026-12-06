@@ -91,7 +91,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
   // Signed-out visitor working the first steps before saving with an email code.
-  const [guest, setGuest] = useState(false);
+  const [guest, setGuest] = useState(true);
   // Lets the page's progress bar show Account as not saved while the visitor is a guest.
   useEffect(() => { onGuestChange?.(guest); }, [guest, onGuestChange]);
   const [savePrompt, setSavePrompt] = useState<SavePrompt>(null);
@@ -162,6 +162,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         if (!active) return;
         userRef.current = account.user;
         setUser(account.user);
+        setGuest(false);
         trackResumeIntakeStarted();
 
         let nextData = emptyWizardData();

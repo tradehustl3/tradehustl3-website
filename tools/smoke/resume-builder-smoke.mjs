@@ -184,17 +184,16 @@ async function main() {
     expect(Array.isArray(body.reviews), "database-backed read did not return a reviews array");
   });
 
-  // Advisory only: a missing GA4 Measurement Protocol secret silently drops every
-  // server-side funnel event, so surface it in the run, but never fail the smoke
+  // Advisory only: inspect actual delivery evidence, but never fail the smoke
   // (analytics must not gate deploys). Reads /api/health's body whatever its HTTP
   // status, since a 503 there is about the email queue, not analytics.
-  await advisory("GA4 server-side delivery configured", async () => {
+  await advisory("GA4 server-side delivery health", async () => {
     const response = await call("/api/health");
     const body = await jsonOf(response, "operations health");
     const analytics = body.components?.analytics;
-    if (analytics === undefined) return "not reported (Worker predates the analytics health field)";
-    expect(analytics === "ok", "GA4_MEASUREMENT_PROTOCOL_API_SECRET is not set in Cloudflare; Resume Builder funnel events are not reaching GA4");
-    return null;
+    expect(analytics !== undefined && body.analytics, "GA4 delivery monitoring is not reported by this Worker");
+    expect(analytics === "ok", `GA4 delivery degraded: ${body.analytics.reason}; rejected=${body.analytics.rejected}, failed=${body.analytics.failed}, missingResults=${body.analytics.missingResults}`);
+    return "Google accepted recent HTTP requests; GA4 report ingestion is unverified";
   });
 
   await step("smoke sign-in", async () => {

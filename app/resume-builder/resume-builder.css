@@ -186,6 +186,21 @@
 .rb-start-sample { margin: 0; }
 .rb-start-sample img { display: block; width: 100%; height: auto; border: 1px solid var(--rb-border-strong); border-radius: 4px; background: var(--rb-surface); box-shadow: var(--rb-shadow-sm); }
 .rb-start-sample figcaption { margin-top: 6px; color: var(--rb-text-2); font-size: 12px; line-height: 1.3; text-align: center; }
+.rb-sample-open { display: block; width: 100%; padding: 0; border: 0; border-radius: 4px; color: var(--rb-text); background: transparent; cursor: zoom-in; }
+.rb-sample-open > span { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 44px; padding: 6px; font-size: 13px; font-weight: 700; text-decoration: underline; }
+.rb-sample-open:focus-visible { outline: 3px solid var(--rb-accent); outline-offset: 4px; }
+.rb-sample-dialog { position: fixed; inset: 0; width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 32px); margin: auto; padding: clamp(16px, 4vw, 28px); overflow: auto; overscroll-behavior: contain; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius); color: var(--rb-text); background: var(--rb-surface); box-shadow: var(--rb-shadow); }
+.rb-sample-dialog::backdrop { background: rgb(7 23 43 / 75%); }
+.rb-sample-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rb-sample-dialog-heading h2 { margin: 0; font-size: 20px; }
+.rb-sample-dialog-heading .rb-button { min-height: 44px; padding: 8px 12px; }
+.rb-sample-dialog > p { margin: 12px 0; color: var(--rb-text-2); font-size: 14px; }
+.rb-sample-dialog .rb-text-link { margin: 12px 0 16px; }
+.rb-sample-readable { padding: clamp(16px, 4vw, 32px); border: 1px solid var(--rb-border); color: #172b3f; background: white; text-align: left; }
+.rb-sample-readable h3 { margin: 0 0 8px; color: #172b3f; font-size: 24px; }
+.rb-sample-readable h4 { margin: 24px 0 8px; border-bottom: 1px solid #b7c3d0; color: #172b3f; font-size: 16px; }
+.rb-sample-readable p, .rb-sample-readable li { font-size: 16px; line-height: 1.6; }
+.rb-sample-readable ul { padding-left: 20px; list-style: disc; }
 .rb-confirm-card .rb-start-next-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; letter-spacing: 0; }
 /* Numbers set explicitly: the site-wide reset removes list markers. */
 .rb-start-next { margin: 0; padding-left: 20px; list-style: decimal outside; color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
@@ -193,6 +208,9 @@
 .rb-start-next li::marker, .rb-start-next strong { color: var(--rb-text); font-weight: 700; }
 .rb-start-price { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rb-border); color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
 .rb-start-price strong { color: var(--rb-text); }
+/* Keep visual and keyboard order the same: guest start, sample, then email. */
+.rb-start-card .rb-entry-choices { display: contents; }
+.rb-start-card .rb-guest-start, .rb-start-card .rb-account-ready { margin-top: 18px; }
 .rb-payment-card { text-align: center; }
 .rb-payment-pulse {
   width: 64px;
@@ -816,8 +834,8 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 /* Start page on phones: "Pick your trade and start" (or a signed-in visitor's
    continue button) sits right under the intro, so it is visible above the fold
    on iPhones with Safari's toolbars; the sample, next steps and price follow at
-   full size. Visual order only: the HTML (and keyboard order, since the value
-   box has no controls) is unchanged. Desktop keeps its layout. */
+   full size. Desktop keeps its layout. The sample opens a native dialog with
+   focus containment, Escape and focus return supplied by the browser. */
 @media (max-width: 720px) {
   .rb-start-card { display: flex; flex-direction: column; }
   .rb-start-card .rb-entry-choices { display: contents; }

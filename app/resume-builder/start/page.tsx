@@ -3,6 +3,7 @@ import { AccountStart } from '../account-start';
 import { FlowSteps } from '../flow-steps';
 import { ResumeBuilderHeader } from '../resume-builder-header';
 import { ResumeBuilderStartAnalytics, ResumeEmailPageAnalytics } from '../funnel-analytics';
+import { SampleResume } from '../sample-resume';
 
 export const metadata: Metadata = {
   title: 'Start your free resume preview',
@@ -20,12 +21,7 @@ function StartPageValue() {
   return (
     <div className="rb-start-value">
       <div className="rb-start-value-row">
-        <figure className="rb-start-sample">
-          {/* Same sample the style picker shows: a fictional person with an example.com contact. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/resume-templates/plain.png" width={371} height={480} alt="Sample resume in the Field Pro style" decoding="async" />
-          <figcaption>Sample resume · Field Pro style</figcaption>
-        </figure>
+        <SampleResume />
         <div>
           <h2 className="rb-start-next-title" id="start-next-title">What happens next</h2>
           <ol className="rb-start-next">
@@ -52,8 +48,7 @@ export default function ResumeStartPage() {
         <div className="rb-confirm-card rb-start-card">
           <h1 id="account-entry-title">Start your free resume preview</h1>
           <p>Start with your trade. Save with your email when there is work to keep. No card needed.</p>
-          <StartPageValue />
-          <AccountStart />
+          <AccountStart value={<StartPageValue />} />
         </div>
       </section>
     </main>

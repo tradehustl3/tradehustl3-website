@@ -125,7 +125,7 @@ test("production smoke runs the signed-in review flow without gating deploys on 
   // The queue-coupled /api/health endpoint must never gate deploys. Its only
   // allowed use is the non-gating GA4 advisory, which can warn but not fail.
   const healthCalls = [...runner.matchAll(/call\("\/api\/health"/g)].map((match) => match.index);
-  const advisoryStart = runner.indexOf('await advisory("GA4 server-side delivery configured"');
+  const advisoryStart = runner.indexOf('await advisory("GA4 server-side delivery health"');
   const advisoryEnd = runner.indexOf("await step(", advisoryStart);
   assert.ok(healthCalls.length <= 1, "the queue-coupled health endpoint must not gate deploys");
   for (const index of healthCalls) {
