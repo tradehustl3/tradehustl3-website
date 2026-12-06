@@ -811,6 +811,15 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-start-next { padding-left: 18px; font-size: 13.5px; line-height: 1.4; }
   .rb-start-next li + li { margin-top: 4px; }
   .rb-start-price { font-size: 13.5px; }
+  /* Start page on phones: "Pick your trade and start" comes right after the intro
+     so it is on the first screen even with Safari's toolbars; the sample, next
+     steps and price follow at full size. Visual order only (DOM and focus order
+     unchanged); desktop keeps the sample above the button. */
+  .rb-confirm-card:has(> .rb-start-value) { display: flex; flex-direction: column; }
+  .rb-confirm-card:has(> .rb-start-value) > .rb-entry-choices { display: contents; }
+  .rb-confirm-card:has(> .rb-start-value) .rb-guest-start { order: 1; margin-top: 20px; }
+  .rb-confirm-card:has(> .rb-start-value) > .rb-start-value { order: 2; margin-bottom: 0; }
+  .rb-confirm-card:has(> .rb-start-value) > .rb-entry-choices > :not(.rb-guest-start) { order: 3; }
 }
 
 @media (max-width: 380px) {
