@@ -26,12 +26,15 @@ const server = createServer(async (incoming, outgoing) => {
     for await (const chunk of incoming) chunks.push(chunk);
     const url = new URL(incoming.url, `http://127.0.0.1:${server.address().port}`);
     const request = new Request(url, { method: incoming.method, headers: incoming.headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
-    let response;
+    // Cloudflare serves built static assets before invoking the Worker. Mirror
+    // that order here; the SSR fetch handler alone does not serve /_next files.
+    let response = incoming.method === "GET" ? await asset(request) : null;
+    if (response?.status === 404) response = null;
     // The review browser can test guest reads and telemetry locally. All other
     // writes are blocked so even an accidental real email cannot leave here.
-    if (url.pathname.startsWith("/api/") && incoming.method !== "GET" && url.pathname !== "/api/resume-builder/funnel-events") {
+    if (!response && url.pathname.startsWith("/api/") && incoming.method !== "GET" && url.pathname !== "/api/resume-builder/funnel-events") {
       response = Response.json({ ok: false, message: "Local review: external actions disabled." }, { status: 401 });
-    } else {
+    } else if (!response) {
       const pending = [];
       response = await worker.fetch(request, { DB, ASSETS: { fetch: asset } }, { waitUntil(promise) { pending.push(promise); }, passThroughOnException() {} });
       await Promise.allSettled(pending);
@@ -43,4 +46,4 @@ const server = createServer(async (incoming, outgoing) => {
     outgoing.writeHead(500).end("Local review error");
   }
 });
-server.listen(Number(process.argv[2] || 5173), "0.0.0.0", () => console.log(`Local review: http://127.0.0.1:${server.address().port}`));
+server.listen(Number(process.argv[2] || 5173), "127.0.0.1", () => console.log(`Local review: http://127.0.0.1:${server.address().port}`));

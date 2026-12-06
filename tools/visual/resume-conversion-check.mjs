@@ -102,8 +102,10 @@ try {
       }
     }
     await navigate("/resume-builder/start");
-    // The submit button correctly stays disabled while the email is empty.
-    await waitFor("document.querySelector('.rb-account-form input[type=email]')");
+    // Require both styles and hydration, including completion of the account
+    // lookup, so an unstyled SSR page can never masquerade as visual evidence.
+    await waitFor("getComputedStyle(document.querySelector('.rb-start-value-row')).display === 'grid'");
+    await waitFor("document.querySelector('.rb-account-form button')?.disabled === false");
     await screenshot(`start-${width}`);
     if (!before) {
       check(`${width}px start page has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
