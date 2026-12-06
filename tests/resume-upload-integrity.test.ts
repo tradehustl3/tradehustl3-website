@@ -12,7 +12,7 @@ import { serverUploadReview } from "../worker/resume-upload-requirements";
 import {
   emptyWizardData,
   fromIntake,
-  INTAKE_SCHEMA_VERSION,
+  INTAKE_SCHEMA_VERSION, WIZARD_VERSION,
   intakeSchemaVersion,
   toIntake,
   type WizardData,
@@ -344,7 +344,7 @@ test("E2E: clean upload -> parse -> toIntake -> D1 -> refresh -> fromIntake keep
   const stored = JSON.parse(row.intake_json) as { experience: Array<Record<string, unknown>>; meta: Record<string, unknown> };
   assert.deepEqual(stored.experience.map((job) => job.jobTitle), FIXTURE_ROLES.map((role) => role.jobTitle));
   assert.equal(stored.meta.schemaVersion, INTAKE_SCHEMA_VERSION);
-  assert.equal(stored.meta.wizardVersion, 4);
+  assert.equal(stored.meta.wizardVersion, WIZARD_VERSION);
   assert.equal(stored.experience[0].endDate, "Present");
   assert.equal(stored.meta.uploadFieldStatesSource, "server");
   const serverStates = stored.meta.uploadFieldStates as Record<string, { status: string }>;
@@ -427,7 +427,7 @@ test("schemaVersion: stamped in meta, unversioned intakes read as 0 and are upgr
   assert.equal(created?.status, 201);
   const stored = JSON.parse((sqlite.prepare("SELECT intake_json FROM resumes").get() as { intake_json: string }).intake_json);
   assert.equal(stored.meta.schemaVersion, INTAKE_SCHEMA_VERSION);
-  assert.equal(stored.meta.wizardVersion, 4);
+  assert.equal(stored.meta.wizardVersion, WIZARD_VERSION);
   // A legacy intake hydrates exactly like a versioned one.
   assert.deepEqual(fromIntake(legacy, { trade: "", title: "", posting: "", fullName: null }).roles, fromIntake(stored, { trade: "", title: "", posting: "", fullName: null }).roles);
 

@@ -3,6 +3,32 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-06 — guests answer four steps before the email code
+
+**Before (from 2026-12-04):** a signed-out visitor answered trade and
+experience level, then met the "Save your progress" email step. Guest answers
+were kept in the browser for 2 hours.
+
+**After:** the intake order is trade, experience, field value (skills, tools,
+certifications), target job, then work history and contact, review, generate.
+A guest works the first four steps in the browser (no contact details) and
+meets "Save your progress" when continuing past target job, or when choosing to
+upload a resume. Guest answers are kept in the browser for 24 hours.
+
+| Event | Change |
+|---|---|
+| `resume_guest_intake_started` | unchanged |
+| `resume_save_prompt_shown` | now fires after four steps instead of two, so fewer guests reach it for the same traffic |
+| `resume_intake_started` (signed in) | unchanged meaning, but for guests it now comes after more questions |
+| `resume_intake_complete` | unchanged (`lastStep` 6 is still the generate step) |
+
+Saved drafts carry `meta.wizardVersion: 5`. Drafts from earlier versions are
+mapped to their first unfinished step in the new order (`currentLastStep`).
+
+**Reporting impact:** compare save-prompt and sign-in rates across 2026-12-06
+only with this change marked; the Phase 1 entry points (above) shipped hours
+earlier, so a before/after read cannot separate the two changes.
+
 ## 2026-12 — more hub entry points to the Resume Builder (no event definitions change)
 
 **Before:** on the hub homepage the only links to `/resume-builder/start` were the

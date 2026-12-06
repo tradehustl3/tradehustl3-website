@@ -334,12 +334,23 @@ export type WizardStepKey =
   | "review"
   | "generate";
 
+/**
+ * Intake order (wizard version 5, Dec 2026). The first four steps hold no contact
+ * details, so a guest works them in the browser before saving with the email
+ * code; work history and contact come after the save. Saved drafts from older
+ * wizard versions are mapped onto this order in `fromIntake`.
+ */
 export const WIZARD_STEPS: { key: WizardStepKey; label: string; short: string }[] = [
   { key: "trade", label: "Trade", short: "Trade" },
   { key: "experience", label: "Experience", short: "Experience" },
-  { key: "work-history", label: "Work History", short: "Work" },
   { key: "field-value", label: "Field Value", short: "Value" },
   { key: "target-job", label: "Target Job", short: "Target" },
+  { key: "work-history", label: "Work History", short: "Work" },
   { key: "review", label: "Review", short: "Review" },
   { key: "generate", label: "Generate", short: "Generate" },
 ];
+
+/** Index of each step in `WIZARD_STEPS`, so code never hard-codes step numbers. */
+export const STEP: Record<WizardStepKey, number> = Object.fromEntries(
+  WIZARD_STEPS.map((step, index) => [step.key, index]),
+) as Record<WizardStepKey, number>;

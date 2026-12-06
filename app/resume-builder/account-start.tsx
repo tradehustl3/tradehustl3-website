@@ -25,7 +25,7 @@ function intakeHref(): string {
 
 /**
  * The Resume Builder entry. Signed-out visitors can start the guided intake
- * without an email (trade and experience level only) and save with the
+ * without an email (trade, experience, skills and target job) and save with the
  * 6-digit email code from there, or verify their email first, as before.
  */
 export function AccountStart() {
@@ -77,7 +77,7 @@ export function AccountStart() {
         <a className="rb-button rb-button-primary rb-button-full" href="/resume-builder/intake" data-cta="resume-builder-guest-start">
           Pick your trade and start <span aria-hidden="true">→</span>
         </a>
-        <p className="rb-form-note">No email for the first two questions. We ask for it when there is work to save.</p>
+        <p className="rb-form-note">No email for the first four steps. We ask for it when there is work to save.</p>
       </div>
       <p className="rb-or-divider"><span>OR SAVE FIRST</span></p>
       <EmailCodeSignIn
