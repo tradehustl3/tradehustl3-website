@@ -68,3 +68,10 @@ test("start page sample resume is larger and shown on the smallest phones", () =
   assert.match(css, /\.rb-start-value-row \{ grid-template-columns: 124px minmax\(0, 1fr\); gap: 12px; \}/);
   assert.doesNotMatch(css, /\.rb-start-sample \{ display: none; \}/);
 });
+
+test("the quick-start button is outlined so the book keeps the only solid red button up top", () => {
+  const quick = read("app/home-resume-quick-start.tsx");
+  assert.match(quick, /<ConversionCta href="\/resume-builder\/start" variant="secondary" className=\{styles\.outlined\}/);
+  const css = read("app/home-resume-quick-start.module.css");
+  assert.match(css, /\.action > \.outlined \{\s*color: #f1c357;\s*background-color: #183558;\s*border-color: #f1c357a6;/);
+});

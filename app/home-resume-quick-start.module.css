@@ -46,6 +46,20 @@
   gap: 8px;
 }
 
+/* Gold outline on navy, the same treatment as the header "Free book sample" link. */
+.action > .outlined {
+  color: #f1c357;
+  background-color: #183558;
+  border-color: #f1c357a6;
+}
+
+.action > .outlined:hover,
+.action > .outlined:focus-visible {
+  color: #ffffff;
+  background-color: #21456b;
+  border-color: #f1c357;
+}
+
 .price {
   margin: 0;
   color: #dbe4eb;

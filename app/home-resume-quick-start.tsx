@@ -17,7 +17,10 @@ export function ResumeQuickStart() {
           <h2 id="resume-quick-start-title">Build your trade resume. <span>See it free before you pay.</span></h2>
         </div>
         <div className={styles.action}>
-          <ConversionCta href="/resume-builder/start" data-primary-cta="true" data-analytics-event="cta_click"
+          {/* Outlined, not solid red: during the book promotion the book keeps the only
+              solid red button in the first screen. Matches the header "Free book sample" style. */}
+          <ConversionCta href="/resume-builder/start" variant="secondary" className={styles.outlined}
+            data-primary-cta="true" data-analytics-event="cta_click"
             data-location="homepage_resume_quick_start" data-item="resume_builder">
             Start My Free Preview
           </ConversionCta>
