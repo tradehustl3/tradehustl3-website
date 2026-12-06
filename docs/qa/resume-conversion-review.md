@@ -47,7 +47,32 @@ reach the isolated local server. Therefore screenshots and browser validation
 run in GitHub's CI runner, using its installed Chrome. These limitations are not
 interpreted as failures of the website or proof of a successful browser run.
 
-Final local and CI results will be appended after completion.
+- Production build: passed locally and in GitHub CI.
+- ESLint and TypeScript: passed locally and in GitHub CI.
+- Full regression: **954 passed, 0 failed** locally (288.4s), and **954 passed,
+  0 failed** in the first CI product-code run (165.3s). Includes authentication,
+  forged/expired sessions, $9.99 purchase gates, Stripe fulfillment, upload
+  integrity, guest draft migration, analytics/consent, A01 contract and book UX.
+- Production dependency audit: **0 vulnerabilities** in CI.
+- Worker size: **2,461,329 gzip bytes in CI**, under the 3,145,728-byte free-plan
+  limit; local build measured 2,461,350 bytes. This is not a deployment.
+- Mobile browser review: **268 assertions passed**, zero uncaught exceptions,
+  at 320/360/390/430px and 1440px desktop. Book and Teacher's Guide placement,
+  navigation, sample expansion/Escape/focus, sticky visibility and obstruction,
+  and the guest-to-email boundary all passed. Only first-party funnel telemetry
+  writes occurred during the guest flow; no draft, upload, AI or checkout writes.
+- Before/after evidence: **29 artifact files**, including results JSON and mobile
+  captures. Reviewed the 390px homepage, start page, expanded sample, target job
+  and verification screens. Homepage product presentation remains unchanged.
+- Browser run: https://github.com/tradehustl3/tradehustl3-website/actions/runs/47620810202
+- Screenshot artifact: https://github.com/tradehustl3/tradehustl3-website/actions/runs/47620810202/artifacts/15975153026
+- Visual snapshot workflow: passed; the screenshots above use the hydrated app,
+  not just static server output. Physical iPhone/Safari testing remains manual.
+
+The local full-suite run used a 4GB Node heap and concurrency 2. GitHub CI
+passed with the repository's normal commands. Local Chromium was unavailable,
+so the browser evidence was generated and reviewed from CI. The review harness
+uses an ephemeral database and blocks external customer actions.
 
 ## Remaining issue and deployment readiness
 
@@ -68,8 +93,10 @@ Existing telemetry migrations 0012 and 0014 must be applied for analytics
 monitoring. Missing tables are reported as degraded instead of a false green.
 There is no new database migration or live database change in this branch.
 
-Readiness: pending successful regression/CI/mobile review, exact historical
-test identifiers, and the user's production approval. Production is untouched.
+Readiness: **ready for code and visual review**. Build, regression, authentication,
+payment gates, analytics and mobile checks passed. Applying the three historical
+reporting exclusions still needs their exact IDs. No merge or production deploy
+has been performed; production approval is still required.
 
 ## Modified files
 
@@ -84,6 +111,7 @@ test identifiers, and the user's production approval. Production is untouched.
 - `app/resume-builder/sample-resume.tsx`
 - `app/resume-builder/start/page.tsx`
 - `docs/analytics-changes.md`
+- `docs/pr186/worker-size.json`
 - `docs/qa/resume-conversion-review.md`
 - `public/resume-templates/plain-sample.pdf`
 - `tests/analytics-health.test.ts`
@@ -94,7 +122,6 @@ test identifiers, and the user's production approval. Production is untouched.
 - `tests/resume-guest-auth-boundary.test.ts`
 - `tools/smoke/resume-builder-smoke.mjs`
 - `tools/visual/resume-conversion-check.mjs`
-- `tools/visual/screenshot.mjs`
 - `tools/visual/serve-review.mjs`
 - `worker/analytics-health.ts`
 - `worker/funnel-reporting-exclusions.ts`

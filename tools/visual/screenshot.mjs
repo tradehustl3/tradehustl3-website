@@ -94,8 +94,7 @@ try {
         format: "png", captureBeyondViewport: true,
         clip: { x: 0, y: 0, width: viewport.width, height, scale: 1 },
       });
-      const name = page === "/" ? "home" : page.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "").replace(/[^a-z0-9_-]+/gi, "-");
-      const file = join(outDir, `${name}-${viewport.name}.png`);
+      const file = join(outDir, `${page.replace(/\.html$/, "")}-${viewport.name}.png`);
       await writeFile(file, Buffer.from(data, "base64"));
       console.log(`${file} (${viewport.width}x${height})`);
     }

@@ -193,7 +193,9 @@ async function main() {
     const analytics = body.components?.analytics;
     expect(analytics !== undefined && body.analytics, "GA4 delivery monitoring is not reported by this Worker");
     expect(analytics === "ok", `GA4 delivery degraded: ${body.analytics.reason}; rejected=${body.analytics.rejected}, failed=${body.analytics.failed}, missingResults=${body.analytics.missingResults}`);
-    return "Google accepted recent HTTP requests; GA4 report ingestion is unverified";
+    // This is transport health. The health payload separately marks report
+    // ingestion as unverified, even after Google accepts the HTTP request.
+    return null;
   });
 
   await step("smoke sign-in", async () => {
