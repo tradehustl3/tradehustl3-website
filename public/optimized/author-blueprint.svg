@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" fill="none">
+  <defs>
+    <pattern id="minor" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" stroke="#82B5D5" stroke-opacity=".075" stroke-width="1"/>
+    </pattern>
+    <pattern id="major" width="140" height="140" patternUnits="userSpaceOnUse">
+      <path d="M140 0H0V140" stroke="#82B5D5" stroke-opacity=".13" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="steel" x1="0" y1="0" x2="760" y2="680" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8AC5E8" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#82B5D5" stop-opacity=".16"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#minor)" d="M0 0h1600v760H0z"/>
+  <path fill="url(#major)" d="M0 0h1600v760H0z"/>
+  <!-- Original decorative isometric structural schematic. -->
+  <g stroke="url(#steel)" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="2.2">
+      <path d="M-100 207 246 18 700 266 355 455-100 207Z"/>
+      <path d="m-100 229 455 248 345-189v-22M355 455v22M246 18v22"/>
+      <path d="M-56 231v478l32 18V249M124 130v478l32 18V148M315 29v478l32 18V47"/>
+      <path d="M355 477v298l30-17V460M525 384v298l30-17V367M700 288v298l30-17V271"/>
+      <path d="m-56 538 371-203 385 210M-24 555l371-203 383 210"/>
+      <path d="m124 608 191-101 210 175M156 626l191-101 208 140"/>
+      <path d="M-56 709 315 507 700 586 355 775M-24 727 347 525 730 569"/>
+      <path d="M12 145 355 332 596 199M12 159 355 346 608 207M355 332v14"/>
+      <path d="M124 84 467 271 514 245M136 78 479 265M246 18 355 78 700 266"/>
+      <path d="M-56 253 124 608M124 155-24 555M156 626 315 52M315 52 156 148M385 460 525 682M525 384 385 758M555 665 700 288"/>
+      <path d="m347 352 178 32m-170 71 170-71m30-17 145-79m-353 237 178 157"/>
+    </g>
+    <g stroke-width="1.2" stroke-dasharray="5 7">
+      <path d="M-90 130 246-54 788 242M-90 782l850-466M88 0v760M246 0v760M355 0v760M700 0v760"/>
+      <path d="M25 52 355 232 619 88M25 685 355 505 619 650"/>
+      <path d="M-50 356H750M-50 622H750"/>
+    </g>
+    <g stroke-width="1.4">
+      <path d="M44 76v86m-9-77 18-18m-18 104 18-18M751 259v329m-10-321 20-20m-20 351 20-20"/>
+      <path d="m26 127 207-113m-7-8 14 16M19 119l14 16M745 281l-32-17M745 586l-32-17"/>
+      <path d="M43 104h36M43 132h23M710 392h51M710 420h37M710 448h51"/>
+      <path d="m-10 640 300 164m-170-267 420 229m-325-278 435 238m-330-292 440 240M-160 749 435 425m-398 364 520-284m-346 311 518-282"/>
+    </g>
+  </g>
+  <!-- Mechanical/HVAC drafting detail at the far-right margin. -->
+  <g stroke="#8AC5E8" stroke-opacity=".34" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="1.8">
+      <path d="M1450 40h112v208h-112zM1460 50h92v188h-92zM1468 62h76v64h-76zM1468 140h76v86h-76z"/>
+      <circle cx="1506" cy="94" r="25"/><circle cx="1506" cy="94" r="7"/>
+      <path d="M1506 69c22 8 24 22 5 25m20 0c-8 22-22 24-25 5m0 20c-22-8-24-22-5-25m-20 0c8-22 22-24 25-5"/>
+      <path d="M1478 151h56m-56 12h56m-56 12h56m-56 12h56m-56 12h56m-56 12h56"/>
+      <path d="M1450 156h-68v136h-114v77h191v-77h-31V40h-46v116m0 136v77m46-77v77m-160-49h191"/>
+      <path d="M1370 277h70v106h-70zM1338 277v106m146-106v106"/>
+      <path d="M1498 248v120h72v163h-141v125h-152"/>
+      <path d="M1514 248v104h72v195h-141v125h-168"/>
+      <circle cx="1428" cy="539" r="13"/><circle cx="1518" cy="403" r="13"/>
+    </g>
+    <g stroke-width="1.1" stroke-dasharray="5 7">
+      <path d="M1408 0v760M1506 0v760M1270 320h330M1270 539h330M1270 666h330"/>
+      <path d="M1303 281v102m-23-102h47m-47 102h47M1448 22h117m-117-8v16m117-16v16"/>
+    </g>
+  </g>
+  <!-- Sparse brass registration marks tie into the TH3 gold trim. -->
+  <g stroke="#D6A52A" stroke-opacity=".42" stroke-width="1.6">
+    <path d="M44 40h65M44 40v65M1556 40h-65m65 0v65M44 720h65m-65 0v-65M1556 720h-65m65 0v-65"/>
+    <path d="M35 198h18m-9-9v18M1556 550h18m-9-9v18M44 615h18m-9-9v18"/>
+  </g>
+</svg>
