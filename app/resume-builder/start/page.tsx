@@ -24,7 +24,7 @@ function StartPageValue() {
           {/* Same sample the style picker shows: a fictional person with an example.com contact. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/resume-templates/plain.png" width={371} height={480} alt="Sample resume in the Field Pro style" decoding="async" />
-          <figcaption>Sample resume</figcaption>
+          <figcaption>Sample resume · Field Pro style</figcaption>
         </figure>
         <div>
           <h2 className="rb-start-next-title" id="start-next-title">What happens next</h2>

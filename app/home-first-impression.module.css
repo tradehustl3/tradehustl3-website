@@ -120,6 +120,7 @@
 }
 
 .hubNav .navLink[href="/book"] { --nav-link-accent: var(--paperback-accent); }
+.hubNav .navLink[href="/resume-builder/start"] { --nav-link-accent: #FFFFFF; }
 .hubNav .navLink[href="#lane-title"] { --nav-link-accent: var(--kindle-accent); }
 .hubNav .navLink[href="/resources"] { --nav-link-accent: var(--direct-pdf-accent); }
 
@@ -696,7 +697,8 @@
     justify-content: space-evenly;
     gap: 6px;
   }
-  .hubNav .navLink { font-size: clamp(.8rem, 3.45vw, .92rem); }
+  /* Four links share one row on phones; the size steps down so 320px screens still fit. */
+  .hubNav .navLink { font-size: clamp(.72rem, 3.15vw, .92rem); white-space: nowrap; }
   .hubNav .hubSampleLink {
     position: absolute;
     inset: 11px 14px auto auto;

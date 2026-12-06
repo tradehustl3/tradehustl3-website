@@ -1,0 +1,81 @@
+/* Compact Resume Builder entry directly below the hub's book hero. */
+.quickStart {
+  border-block: 1px solid #f1c3578c;
+  background: #0b2742;
+  color: #ffffff;
+  font-family: var(--font-home-body), Arial, sans-serif;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 40px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 26px clamp(18px, 5vw, 56px);
+}
+
+.copy { min-width: 0; }
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #f1c357;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.copy h2 {
+  margin: 0;
+  font-family: var(--font-home-display), "Arial Narrow", sans-serif;
+  font-size: clamp(1.45rem, 2.6vw, 2.1rem);
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.copy h2 span {
+  display: block;
+  color: #f1c357;
+}
+
+.action {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: center;
+  gap: 8px;
+}
+
+/* Gold outline on navy, the same treatment as the header "Free book sample" link. */
+.action > .outlined {
+  color: #f1c357;
+  background-color: #183558;
+  border-color: #f1c357a6;
+}
+
+.action > .outlined:hover,
+.action > .outlined:focus-visible {
+  color: #ffffff;
+  background-color: #21456b;
+  border-color: #f1c357;
+}
+
+.price {
+  margin: 0;
+  color: #dbe4eb;
+  font-size: .85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .inner {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px 16px 22px;
+    text-align: center;
+  }
+
+  .action { justify-items: stretch; }
+  .action > a { width: 100%; }
+}

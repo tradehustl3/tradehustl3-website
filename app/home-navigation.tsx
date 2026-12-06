@@ -12,8 +12,11 @@ const CAMPAIGN_LINKS = [
   ["The Book", "/book"],
 ] as const;
 
+// The Resume Builder link goes straight to the builder entry page, so it is
+// reachable from the phone header without scrolling to the resume section.
 const HUB_LINKS = [
   ["The Book", "/book"],
+  ["Resume Builder", "/resume-builder/start"],
   ["Find Your Lane", "#lane-title"],
   ["Resources", "/resources"],
 ] as const;
@@ -46,7 +49,10 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
         onFocus={(event) => follow(event.target)}
         onBlur={(event) => follow(event.relatedTarget)}
       >
-        {(campaign ? CAMPAIGN_LINKS : HUB_LINKS).map(([label, href]) => <Link key={href} className={styles.navLink} href={href}>{label}</Link>)}
+        {(campaign ? CAMPAIGN_LINKS : HUB_LINKS).map(([label, href]) => href === "/resume-builder/start"
+          ? <Link key={href} className={styles.navLink} href={href} data-analytics-event="cta_click"
+              data-location="header_nav" data-item="resume_builder">{label}</Link>
+          : <Link key={href} className={styles.navLink} href={href}>{label}</Link>)}
         <span
           className={styles.navIndicator}
           aria-hidden="true"
