@@ -66,10 +66,16 @@
 .bookPage :global(.book-hero) { --brand-text-red: var(--brand-red); min-height: 0; padding-block: 128px 64px; gap: clamp(32px, 6vw, 90px); color: #122b43; background: linear-gradient(110deg, #deecfc, #ffffff 50%, #e2efff); }
 .bookPage .bookProducts { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, .625fr) minmax(0, .773fr); gap: clamp(16px, 2vw, 28px); width: min(100%, 580px); justify-self: center; }
 .bookPage .productLabel { font-size: 1rem; }
+/* Carry the author's drafting motif into the light book hero without competing with the covers. */
 .bookPage :global(.book-hero)::after {
   z-index: 1;
   opacity: 1;
-  background: linear-gradient(90deg, transparent, #ffffffb3 28%, #ffffffb3 72%, transparent);
+  background-image:
+    linear-gradient(90deg, #ffffff18 0%, #ffffffa6 35%, #ffffffc9 64%, #ffffff30 100%),
+    url("/optimized/author-blueprint.svg");
+  background-position: center, center;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
 }
 .bookFigures { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .bookFigures span { position: absolute; bottom: 28px; width: 120px; aspect-ratio: 218 / 560; background: url('/optimized/atmosphere/book-tradeswoman.webp') center bottom / contain no-repeat; opacity: .45; }
@@ -82,8 +88,13 @@
 .bookPage :global(.book-gift-banner + .book-hero) { padding-top: 36px; }
 .bookPage :global(.book-hero-copy) { z-index: 2; text-align: left; justify-self: start; max-width: 650px; }
 .bookPage :global(.book-hero-eyebrow) { justify-content: flex-start; margin-bottom: 16px; color: #385b7c; font-size: .875rem; letter-spacing: .15em; }
-.bookPage :global(.book-hero-eyebrow)::before { display: none; }
-.bookPage :global(.book-hero-eyebrow)::after { max-width: 64px; }
+.bookPage :global(.book-hero-eyebrow)::before,
+.bookPage :global(.book-hero-eyebrow)::after {
+  display: block;
+  flex: 0 1 64px;
+  min-width: 12px;
+  max-width: 64px;
+}
 .bookPage :global(.book-hero-copy h1) { color: #122b43; font-size: clamp(4.7rem, 7.1vw, 7rem); text-shadow: none; }
 .bookPage :global(.book-hero-copy h1 span) { color: var(--brand-red); text-shadow: none; }
 .bookPage :global(.book-subtitle) { margin-top: 18px; color: #253e54; font-size: 1.25rem; }
@@ -111,6 +122,58 @@
 .bookPage :global(.book-facts > div) { padding: 24px 20px; }
 .bookPage :global(.book-facts span) { font-size: .875rem; letter-spacing: .08em; }
 .bookPage :global(.book-facts strong) { font-size: 1.35rem; line-height: 1.3; }
+/* Decorative credential examples reuse the certification library's own assets.
+   Keep their contrast low and all section copy in front of the artwork. */
+.bookPage :global(.book-discover) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.discoverCredentials {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(90deg, #23578309 1px, transparent 1px),
+    linear-gradient(#23578309 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.discoverCredentials span {
+  position: absolute;
+  display: block;
+  width: clamp(170px, 22vw, 340px);
+  aspect-ratio: 1000 / 667;
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  opacity: .16;
+  filter: saturate(.60);
+}
+.discoverCredentials span:nth-child(1) {
+  left: -3%;
+  top: 9%;
+  transform: rotate(-12deg);
+  background-image: url("/credentials/epa-608.webp");
+}
+.discoverCredentials span:nth-child(2) {
+  left: 35%;
+  bottom: 7%;
+  transform: rotate(9deg);
+  background-image: url("/credentials/cpo.webp");
+  opacity: .11;
+}
+.discoverCredentials span:nth-child(3) {
+  right: -3%;
+  top: 34%;
+  transform: rotate(12deg);
+  background-image: url("/credentials/cdl.webp");
+}
+.bookPage :global(.book-discover > .book-section-heading),
+.bookPage :global(.book-discover > .book-discover-grid) {
+  position: relative;
+  z-index: 1;
+}
 .teacherOffer { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 48px); max-width: 1180px; margin: 0 auto 42px; padding: clamp(24px, 4vw, 40px); border: 1px solid #071a2b33; background: #ffffff99; text-align: left; }
 .teacherOffer .eyebrow { color: #385b7c; }
 .teacherOffer h3 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.1; }
@@ -153,7 +216,16 @@
   .bookPage :global(.book-gift-banner p) { font-size: .875rem; }
   .bookPage :global(.book-gift-banner + .book-hero) { padding-top: 28px; }
   .bookPage :global(.book-hero-copy) { display: contents; }
-  .bookPage :global(.book-hero-eyebrow) { grid-column: 1 / -1; justify-content: center; margin: 0; }
+  .bookPage :global(.book-hero-eyebrow) { grid-column: 1 / -1; justify-content: center; margin: 0; gap: 8px; font-size: .75rem; letter-spacing: .11em; }
+  .bookPage :global(.book-hero)::after {
+    background-image: linear-gradient(180deg, #ffffff45 0%, #ffffff8f 32%, #ffffffd9 67%, #ffffffed 100%), url("/optimized/author-blueprint.svg");
+    background-position: center, 22% top;
+    background-size: cover, auto 57%;
+  }
+  .discoverCredentials span { width: clamp(145px, 42vw, 220px); opacity: .11; }
+  .discoverCredentials span:nth-child(1) { left: -11%; top: 3%; }
+  .discoverCredentials span:nth-child(2) { display: none; }
+  .discoverCredentials span:nth-child(3) { right: -10%; top: 28%; opacity: .10; }
   .bookPage :global(.book-hero-copy h1) { grid-column: 1; grid-row: 2; font-size: clamp(2.75rem, 12.8vw, 4.9rem); text-align: center; }
   .bookPage .bookProducts { grid-column: 1; grid-row: 4; width: min(100%, 520px); margin-block: 8px; }
   .bookPage :global(.book-subtitle) { grid-column: 1; grid-row: 5; margin: 8px 0 0; font-size: 1rem; text-align: center; }
