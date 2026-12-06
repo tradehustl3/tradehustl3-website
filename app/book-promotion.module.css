@@ -63,30 +63,54 @@
 .benefits a:focus-visible { outline: 3px solid #ffd064; outline-offset: 5px; }
 
 /* Keep the standalone book offer consistent with the homepage promotion. */
-.bookPage :global(.book-hero) { --brand-text-red: var(--brand-red); min-height: 0; padding-block: 128px 64px; gap: clamp(32px, 6vw, 90px); color: #122b43; background: linear-gradient(110deg, #deecfc, #ffffff 50%, #e2efff); }
-.bookPage .bookProducts { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, .625fr) minmax(0, .773fr); gap: clamp(16px, 2vw, 28px); width: min(100%, 580px); justify-self: center; }
+.bookPage :global(.book-hero) { --brand-text-red: var(--brand-red); min-height: 0; padding-block: 128px 22px; column-gap: clamp(32px, 6vw, 90px); row-gap: clamp(12px, 2vw, 26px); color: #122b43; background: linear-gradient(110deg, #deecfc, #ffffff 50%, #e2efff); }
+.bookPage .bookProducts { position: relative; z-index: 2; grid-column: 1; grid-row: 1; display: grid; grid-template-columns: minmax(0, .625fr) minmax(0, .773fr); gap: clamp(16px, 2vw, 28px); width: min(100%, 580px); justify-self: center; }
 .bookPage .productLabel { font-size: 1rem; }
-/* Carry the author's drafting motif into the light book hero without competing with the covers. */
+/* Selective blueprint framing: top and side edges only, beneath every figure and product. */
 .bookPage :global(.book-hero)::after {
-  z-index: 1;
-  opacity: 1;
-  background-image:
-    linear-gradient(90deg, #ffffff18 0%, #ffffffa6 35%, #ffffffc9 64%, #ffffff30 100%),
-    url("/optimized/author-blueprint.svg");
-  background-position: center, center;
-  background-size: cover, cover;
-  background-repeat: no-repeat;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .66;
+  background: url("/optimized/author-blueprint.svg") center / cover no-repeat;
+  mask-image: linear-gradient(180deg, #000 0%, #000 8%, transparent 38%),
+    linear-gradient(90deg, #000 0%, transparent 18%, transparent 82%, #000 100%);
+  mask-composite: add;
 }
-.bookFigures { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.bookFigures span { position: absolute; bottom: 28px; width: 120px; aspect-ratio: 218 / 560; background: url('/optimized/atmosphere/book-tradeswoman.webp') center bottom / contain no-repeat; opacity: .45; }
-.bookFigures span:first-child { left: 12px; }
-.bookFigures span:last-child { right: 12px; background-image: url('/optimized/atmosphere/book-plumber-standing.webp'); }
+/* Dedicated bottom row; artwork never sits in front of the covers, copy or CTA buttons. */
+.bookFigures {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  justify-self: center;
+  width: min(100%, 840px);
+  height: clamp(94px, 9vw, 144px);
+  pointer-events: none;
+}
+.bookFigures span {
+  display: block;
+  width: 100%;
+  max-width: 150px;
+  height: 100%;
+  justify-self: center;
+  background-color: #294f70;
+  opacity: .68;
+  -webkit-mask: var(--figure) center bottom / contain no-repeat;
+  mask: var(--figure) center bottom / contain no-repeat;
+}
+.bookFigures span:nth-child(1) { --figure: url("/optimized/atmosphere/book-tradeswoman.webp"); }
+.bookFigures span:nth-child(2) { --figure: url("/optimized/book-clipboard-worker.svg"); }
+.bookFigures span:nth-child(3) { --figure: url("/optimized/atmosphere/worker-kneeling-hvac.webp"); }
+.bookFigures span:nth-child(4) { --figure: url("/optimized/book-welder-mobile-v1.webp"); }
 .bookPage :global(.book-hero-copy > *) { position: relative; z-index: 2; }
 .bookPage :global(.book-gift-banner) { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 24px; padding: 12px 24px; background: #102d46; color: #f5d58b; border-bottom: 1px solid #e4c17159; }
 .bookPage :global(.book-gift-banner p) { margin: 0; font-size: 1rem; line-height: 1.5; }
 .bookPage :global(.book-gift-banner a) { display: inline-flex; flex: none; align-items: center; min-height: 44px; margin: 0; color: #f5d58b; font-size: .875rem; white-space: nowrap; }
 .bookPage :global(.book-gift-banner + .book-hero) { padding-top: 36px; }
-.bookPage :global(.book-hero-copy) { z-index: 2; text-align: left; justify-self: start; max-width: 650px; }
+.bookPage :global(.book-hero-copy) { z-index: 2; grid-column: 2; grid-row: 1; text-align: left; justify-self: start; max-width: 650px; }
 .bookPage :global(.book-hero-eyebrow) { justify-content: flex-start; margin-bottom: 16px; color: #385b7c; font-size: .875rem; letter-spacing: .15em; }
 .bookPage :global(.book-hero-eyebrow)::before,
 .bookPage :global(.book-hero-eyebrow)::after {
@@ -210,17 +234,20 @@
   .programStrip a { width: 100%; }
 }
 @media (max-width: 900px) {
-  .bookPage :global(.book-hero) { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 108px 20px 36px; background-size: auto 100%; }
-  .bookFigures span { width: 46px; bottom: 18px; opacity: .2; }
+  .bookPage :global(.book-hero) { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 108px 20px 20px; background-size: auto 100%; }
+  .bookFigures { grid-row: 12; height: clamp(68px, 22vw, 105px); }
+  .bookFigures span { max-width: 100%; opacity: .64; }
   .bookPage :global(.book-gift-banner) { gap: 12px; justify-content: space-between; padding: 12px 16px; }
   .bookPage :global(.book-gift-banner p) { font-size: .875rem; }
   .bookPage :global(.book-gift-banner + .book-hero) { padding-top: 28px; }
   .bookPage :global(.book-hero-copy) { display: contents; }
   .bookPage :global(.book-hero-eyebrow) { grid-column: 1 / -1; justify-content: center; margin: 0; gap: 8px; font-size: .75rem; letter-spacing: .11em; }
   .bookPage :global(.book-hero)::after {
-    background-image: linear-gradient(180deg, #ffffff45 0%, #ffffff8f 32%, #ffffffd9 67%, #ffffffed 100%), url("/optimized/author-blueprint.svg");
-    background-position: center, 22% top;
-    background-size: cover, auto 57%;
+    opacity: .48;
+    background-position: 22% top;
+    background-size: auto 64%;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 28%),
+      linear-gradient(90deg, #000 0%, transparent 13%, transparent 87%, #000 100%);
   }
   .discoverCredentials span { width: clamp(145px, 42vw, 220px); opacity: .11; }
   .discoverCredentials span:nth-child(1) { left: -11%; top: 3%; }
