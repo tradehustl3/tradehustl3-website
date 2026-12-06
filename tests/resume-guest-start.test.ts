@@ -59,8 +59,8 @@ test("a guest draft keeps only known values from the guest steps and a guest ste
     targetJob: { title: "HVAC Technician", company: "ABC Mechanical", location: "Atlanta, GA", posting: "Seeking a tech" },
     step: 3,
   });
-  assert.deepEqual(kept?.fieldValue.certifications, ["EPA 608 Universal"]);
-  assert.deepEqual(kept?.fieldValue.tools, ["Manifold gauges"]);
+  assert.deepEqual(kept?.fieldValue?.certifications, ["EPA 608 Universal"]);
+  assert.deepEqual(kept?.fieldValue?.tools, ["Manifold gauges"]);
   assert.equal(kept?.targetJob?.title, "HVAC Technician");
   assert.equal(kept?.step, 3);
   // Lengths are bounded so a pasted posting cannot fill the browser's storage.
