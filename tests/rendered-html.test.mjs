@@ -234,7 +234,7 @@ test("requires policy and AI acknowledgement before a new Resume Builder checkou
   // and step validation blocks the build until it is checked.
   assert.match(wizardSource, /rb-legal-consent/);
   assert.match(wizardSource, /checked=\{legalConsent\}/);
-  assert.match(wizardSource, /step === 6 && !paid && !legalConsent/);
+  assert.match(wizardSource, /step === STEP\.generate && !paid && !legalConsent/);
   for (const path of ["/terms", "/privacy", "/resume-builder/refund-policy", "/resume-builder/ai-disclosure"]) {
     assert.match(wizardSource, new RegExp(`href="${path.replaceAll("/", "\\/")}"`, "i"));
   }
@@ -462,7 +462,7 @@ test("homepage routes to the verified account entry and keeps free guide signups
   // Guest start: both entry points also offer a no-email first step into the intake.
   for (const page of [start, campaign]) {
     assert.match(page, /href="\/resume-builder\/intake"[^>]*data-cta="resume-builder-guest-start"/i);
-    assert.match(page, /No email for the first two questions/i);
+    assert.match(page, /No email for the first four steps/i);
   }
   assert.match(campaign, /ACCOUNT · STAGE 1 OF 5/i);
   assert.match(html, /id="free-guides-title"/i);
@@ -490,7 +490,7 @@ test("email page shows the sample, next steps and price above the email box", as
   assert.ok(sample < email && next < email && price < email, "sample, next steps and price render before the email box");
   assert.match(start, /alt="Sample resume in the Field Pro style"/);
   assert.match(start, /We send a 6-digit code\./);
-  assert.match(start, /Upload a resume or answer guided questions\./);
+  assert.match(start, /Then add your work history, or upload a resume instead\./);
   assert.match(start, /Pay \$9\.99 once only if you want the clean resume and cover letter files\./);
   // The email step itself is unchanged: same form, same button, no extra fields.
   assert.match(start, /Continue with email/);

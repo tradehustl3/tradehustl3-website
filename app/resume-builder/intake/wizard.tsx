@@ -12,6 +12,7 @@ import {
   SOFTWARE_EXAMPLES,
   TRADE_GUIDANCE,
   TRADE_TRACKS,
+  STEP,
   WIZARD_STEPS,
   isTradeTrack,
 } from "../trade-content";
@@ -47,7 +48,7 @@ import {
 } from "./resume-upload";
 
 import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
-import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft } from "./guest-draft";
+import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type GuestDraft } from "./guest-draft";
 import { EmailCodeSignIn } from "../email-code-sign-in";
 import { trackResumeGuestIntakeStarted, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
@@ -68,6 +69,19 @@ type SavePrompt = "continue" | "upload" | null;
 type ImportState = "idle" | "reading" | "analyzing" | "done" | "building" | "build-error" | "error";
 
 const LAST_STEP = WIZARD_STEPS.length - 1;
+
+/** Copy a guest draft's answers into wizard state; contact and work history are never in a guest draft. */
+function applyGuestDraft(data: WizardData, draft: GuestDraft | null): WizardData {
+  if (!draft) return data;
+  const next: WizardData = { ...data };
+  if (draft.trade) next.trade = draft.trade;
+  if (draft.experienceLevel) next.experienceLevel = draft.experienceLevel;
+  if (draft.fieldValue) next.fieldValue = { ...draft.fieldValue };
+  if (draft.education) next.education = draft.education;
+  if (draft.additionalDetails) next.additionalDetails = draft.additionalDetails;
+  if (draft.targetJob) next.targetJob = { ...draft.targetJob };
+  return next;
+}
 
 function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -134,10 +148,9 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           // then save with the email code. Nothing reaches the server until then.
           if (!active) return;
           const saved = loadGuestDraft();
-          const guestData = emptyWizardData();
+          const guestData = applyGuestDraft(emptyWizardData(), saved);
           const guestTrade = requestedTrade ?? (saved?.trade || null) ?? recallIntakeTrade();
           if (guestTrade) guestData.trade = guestTrade;
-          if (saved?.experienceLevel) guestData.experienceLevel = saved.experienceLevel;
           setGuest(true);
           setData(guestData);
           setStep(saved && isTradeTrack(guestData.trade) ? saved.step : 0);
@@ -155,10 +168,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         nextData.contact.fullName = account.user.fullName ?? "";
         // Answers from a guest start (for example, signed in through the email link instead of the code).
         const guestDraft = existingId ? null : loadGuestDraft();
-        if (guestDraft) {
-          if (guestDraft.trade) nextData.trade = guestDraft.trade;
-          if (guestDraft.experienceLevel) nextData.experienceLevel = guestDraft.experienceLevel;
-        }
+        if (guestDraft) nextData = applyGuestDraft(nextData, guestDraft);
         // Preselect the trade from a trade landing page (?trade=) or the magic-link bridge.
         const preselectTrade = requestedTrade ?? (guestDraft?.trade || null) ?? recallIntakeTrade();
         if (preselectTrade) {
@@ -191,7 +201,11 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         nextData = recoverImportedResume(nextData);
         const loadedUpload = nextData.sourceProvenance === "upload" && Boolean(nextData.sourceResumeText.trim());
         setData(nextData);
-        setStep(loadedUpload ? 0 : Math.min(nextData.lastStep, LAST_STEP));
+        // A guest who signed in through the email link (not the code) resumes where they stopped.
+        // They move on to work history only if the last guest step (target job) was actually filled in.
+        const guestFinished = guestDraft?.step === GUEST_STEP_LIMIT - 1 && Boolean(guestDraft.targetJob?.title.trim());
+        const resumeStep = !existingId && guestDraft ? (guestFinished ? GUEST_STEP_LIMIT : guestDraft.step) : nextData.lastStep;
+        setStep(loadedUpload ? 0 : Math.min(resumeStep, LAST_STEP));
         if (loadedUpload) {
           setImportState("done");
           const issueCount = uploadedResumeIssues(nextData).length;
@@ -249,9 +263,17 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   }
 
   useEffect(() => {
-    // Guests keep only the trade and experience level, in this browser.
+    // Guests keep only their guest-step answers (no contact details), in this browser.
     if (!initializing && guest) {
-      saveGuestDraft({ trade: isTradeTrack(data.trade) ? data.trade : "", experienceLevel: data.experienceLevel, step });
+      saveGuestDraft({
+        trade: isTradeTrack(data.trade) ? data.trade : "",
+        experienceLevel: data.experienceLevel,
+        fieldValue: data.fieldValue,
+        education: data.education,
+        additionalDetails: data.additionalDetails,
+        targetJob: data.targetJob,
+        step,
+      });
       return;
     }
     if (initializing || !user || importState === "reading" || importState === "analyzing" || importState === "building") return;
@@ -518,13 +540,13 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           <p className="rb-kicker">{uploadVerificationMode ? "Resume upload · fix only what needs attention" : `Step ${step + 1} of ${WIZARD_STEPS.length}`}</p>
 
           <div className="rb-wiz-step" key={activeStep.key}>
-            {step === 0 ? renderTrade() : null}
-            {step === 1 ? renderExperience() : null}
-            {step === 2 ? renderWorkHistory() : null}
-            {step === 3 ? renderFieldValue() : null}
-            {step === 4 ? renderTargetJob() : null}
-            {step === 5 ? renderReview() : null}
-            {step === 6 ? renderGenerate() : null}
+            {step === STEP.trade ? renderTrade() : null}
+            {step === STEP.experience ? renderExperience() : null}
+            {step === STEP["field-value"] ? renderFieldValue() : null}
+            {step === STEP["target-job"] ? renderTargetJob() : null}
+            {step === STEP["work-history"] ? renderWorkHistory() : null}
+            {step === STEP.review ? renderReview() : null}
+            {step === STEP.generate ? renderGenerate() : null}
           </div>
 
           {attemptedNext && stepErrors.length ? (
@@ -571,17 +593,17 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               {!guest && saveState === "saved" ? "Progress saved" : null}
               {!guest && saveState === "error" ? "Save failed — retrying" : null}
             </span>
-            {step < 5 ? (
+            {step < STEP.review ? (
               <button type="button" className="rb-button rb-button-primary" onClick={() => void goNext()}>
                 Continue <span aria-hidden="true">→</span>
               </button>
             ) : null}
-            {step === 5 ? (
+            {step === STEP.review ? (
               <button type="button" className="rb-button rb-button-primary" onClick={() => void goNext()}>
                 Review my info <span aria-hidden="true">→</span>
               </button>
             ) : null}
-            {step === 6 ? (
+            {step === STEP.generate ? (
               <button
                 type="button"
                 className="rb-button rb-button-primary rb-button-build"
@@ -617,7 +639,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         <p>
           {uploading
             ? "Enter your email and we will send a 6-digit code. Once it is verified, upload your resume and we will save the facts to your account."
-            : "Enter your email and we will send a 6-digit code. Your trade and experience level carry over, and everything after this saves to your account."}{" "}
+            : "Enter your email and we will send a 6-digit code. Your answers so far carry over, and everything after this saves to your account."}{" "}
           No password. No card.
         </p>
         {savingGuest ? (
@@ -861,7 +883,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
                 className="rb-button rb-button-ghost"
                 onClick={() => {
                   setEditingImportedDetails(true);
-                  setStep(5);
+                  setStep(STEP.review);
                 }}
                 disabled={importBusy}
               >
@@ -1238,20 +1260,20 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         <h1 ref={headingRef} tabIndex={-1}>Check the facts before we build.</h1>
         <p className="rb-wiz-lead rb-review-note">Nothing is generated yet. Make sure the facts are right first.</p>
         <div className="rb-summary">
-          <SummaryCard title="Trade" onEdit={() => editStep(0)}>
+          <SummaryCard title="Trade" onEdit={() => editStep(STEP.trade)}>
             <p>{data.trade || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Experience level" onEdit={() => editStep(1)}>
+          <SummaryCard title="Experience level" onEdit={() => editStep(STEP.experience)}>
             <p>{data.experienceLevel || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Contact" onEdit={() => editStep(2)}>
+          <SummaryCard title="Contact" onEdit={() => editStep(STEP["work-history"])}>
             <p>{data.contact.fullName || "—"}</p>
             <p>{[data.contact.phone, data.contact.cityState].filter(Boolean).join(" · ") || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="What employers should know" onEdit={() => editStep(2)}>
+          <SummaryCard title="What employers should know" onEdit={() => editStep(STEP["work-history"])}>
             <p className="rb-summary-long">{data.summaryNotes || "—"}</p>
           </SummaryCard>
-          <SummaryCard title={`Work history (${roles.length})`} onEdit={() => editStep(2)}>
+          <SummaryCard title={`Work history (${roles.length})`} onEdit={() => editStep(STEP["work-history"])}>
             {roles.length === 0 ? <p>No roles added — training and skills will carry the resume.</p> : null}
             {roles.map((role, index) => (
               <div className="rb-summary-role" key={index}>
@@ -1260,26 +1282,26 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               </div>
             ))}
           </SummaryCard>
-          <SummaryCard title="Certifications & licenses" onEdit={() => editStep(3)}>
+          <SummaryCard title="Certifications & licenses" onEdit={() => editStep(STEP["field-value"])}>
             <p>{data.fieldValue.certifications.join(", ") || "—"}</p>
             {data.fieldValue.licenses ? <p className="rb-summary-long">{data.fieldValue.licenses}</p> : null}
           </SummaryCard>
-          <SummaryCard title="Tools, equipment & skills" onEdit={() => editStep(3)}>
+          <SummaryCard title="Tools, equipment & skills" onEdit={() => editStep(STEP["field-value"])}>
             <p>{[...data.fieldValue.tools, ...data.fieldValue.equipmentSystems, ...data.fieldValue.technicalSkills].join(", ") || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Software / CMMS" onEdit={() => editStep(3)}>
+          <SummaryCard title="Software / CMMS" onEdit={() => editStep(STEP["field-value"])}>
             <p>{data.fieldValue.software.join(", ") || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Safety training" onEdit={() => editStep(3)}>
+          <SummaryCard title="Safety training" onEdit={() => editStep(STEP["field-value"])}>
             <p>{data.fieldValue.safety.join(", ") || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Education / apprenticeship" onEdit={() => editStep(3)}>
+          <SummaryCard title="Education / apprenticeship" onEdit={() => editStep(STEP["field-value"])}>
             <p className="rb-summary-long">{data.education || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Target role" onEdit={() => editStep(4)}>
+          <SummaryCard title="Target role" onEdit={() => editStep(STEP["target-job"])}>
             <p>{[data.targetJob.title, data.targetJob.company, data.targetJob.location].filter(Boolean).join(" · ") || "—"}</p>
           </SummaryCard>
-          <SummaryCard title="Job description" onEdit={() => editStep(4)}>
+          <SummaryCard title="Job description" onEdit={() => editStep(STEP["target-job"])}>
             <p className="rb-summary-long">{data.targetJob.posting ? `${data.targetJob.posting.slice(0, 280)}${data.targetJob.posting.length > 280 ? "…" : ""}` : "Not pasted"}</p>
           </SummaryCard>
         </div>
@@ -1384,20 +1406,20 @@ function finalSubstanceErrors(data: WizardData): string[] {
 function validateStep(step: number, data: WizardData, paid: boolean, legalConsent: boolean): string[] {
   const errors: string[] = [];
   if (data.sourceProvenance === "upload") return uploadStepErrors(step, data, paid, legalConsent);
-  if (step === 0 && !isTradeTrack(data.trade)) errors.push("Choose the trade you want the resume built for.");
-  if (step === 1 && !data.experienceLevel) errors.push("Pick the field-experience range that matches your real history.");
-  if (step === 2) {
+  if (step === STEP.trade && !isTradeTrack(data.trade)) errors.push("Choose the trade you want the resume built for.");
+  if (step === STEP.experience && !data.experienceLevel) errors.push("Pick the field-experience range that matches your real history.");
+  if (step === STEP["work-history"]) {
     if (!data.contact.fullName.trim()) errors.push("Add your full name.");
     if (!data.contact.phone.trim()) errors.push("Add a phone number employers can reach you at.");
     if (!data.contact.cityState.trim()) errors.push("Add your city and state.");
     if (!data.summaryNotes.trim()) errors.push("Tell us what an employer should know about you.");
   }
-  if (step === 3 && !fieldValueHasContent(data.fieldValue)) {
+  if (step === STEP["field-value"] && !fieldValueHasContent(data.fieldValue)) {
     errors.push("Add at least one certification, tool, skill, or system you can back up.");
   }
-  if (step === 4 && !data.targetJob.title.trim()) errors.push("Add the job title you are targeting.");
-  if (step === 6) errors.push(...finalSubstanceErrors(data));
-  if (step === 6 && !paid && !legalConsent) errors.push(LEGAL_CONSENT_ERROR);
+  if (step === STEP["target-job"] && !data.targetJob.title.trim()) errors.push("Add the job title you are targeting.");
+  if (step === STEP.generate) errors.push(...finalSubstanceErrors(data));
+  if (step === STEP.generate && !paid && !legalConsent) errors.push(LEGAL_CONSENT_ERROR);
   return errors;
 }
 

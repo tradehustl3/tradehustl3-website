@@ -20,7 +20,7 @@ export default function IntakePage() {
             <p>
               <i className="brand-hustl3">HUSTL3</i> BOT reads your resume, flags only what needs your attention, and builds a professional,
               ATS-focused version for the trade you want to target. Starting from scratch uses the same guided trade intake.
-              Pick your trade without an email; once you save with your email, your work autosaves to your account.
+              Your trade, skills and target job need no email; once you save with your email, your work autosaves to your account.
             </p>
           </section>
         )}

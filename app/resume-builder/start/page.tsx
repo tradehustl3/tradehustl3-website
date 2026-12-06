@@ -29,8 +29,8 @@ function StartPageValue() {
         <div>
           <h2 className="rb-start-next-title" id="start-next-title">What happens next</h2>
           <ol className="rb-start-next">
-            <li><strong>Pick your trade.</strong> Two quick questions, no email needed yet.</li>
-            <li><strong>Save with your email.</strong> We send a 6-digit code. Upload a resume or answer guided questions.</li>
+            <li><strong>Pick your trade.</strong> Then your skills and the job you want. No email needed yet.</li>
+            <li><strong>Save with your email.</strong> We send a 6-digit code. Then add your work history, or upload a resume instead.</li>
             <li><strong>Review your free preview.</strong> Pay $9.99 once only if you want the clean resume and cover letter files.</li>
           </ol>
         </div>

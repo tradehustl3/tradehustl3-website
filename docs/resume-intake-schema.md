@@ -70,3 +70,13 @@ original file is never stored. Cleanup runs in the existing scheduled job,
 
 After cleanup, later correction runs check facts against the structured intake only. That
 is stricter than before, not looser.
+
+## Wizard version 5 (Dec 2026)
+
+`meta.wizardVersion` 5 reorders the guided steps to trade, experience, field
+value, target job, work history, review, generate (previously work history came
+third). `meta.lastStep` is saved in the order of the wizard version that wrote
+it; `fromIntake` maps drafts from versions below 5 to their first unfinished
+step (`currentLastStep` in `app/resume-builder/intake/wizard-data.ts`). The
+intake JSON shape (`schemaVersion`) is unchanged.
+

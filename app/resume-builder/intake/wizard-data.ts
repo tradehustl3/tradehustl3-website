@@ -19,6 +19,29 @@ import type { ExperienceLevel, TradeTrack } from "../trade-content";
  */
 export const INTAKE_SCHEMA_VERSION = 1;
 
+/**
+ * Wizard UI revision written to `meta.wizardVersion`. Version 5 (Dec 2026)
+ * reordered the steps to trade, experience, field value, target job, work
+ * history, review, generate. Earlier versions saved `lastStep` in the old order
+ * (trade, experience, work history, field value, target job, review, generate).
+ */
+export const WIZARD_VERSION = 5;
+
+/**
+ * Where a draft saved by an older wizard resumes in the current order: the first
+ * step it had not completed. Old `lastStep` L means steps 0..L-1 were done in the
+ * old order, so a draft that had finished work history but not field value
+ * resumes at field value, and nothing required is skipped.
+ */
+const LEGACY_LAST_STEP_TO_CURRENT = [0, 1, 2, 2, 3, 5, 6] as const;
+
+export function currentLastStep(savedLastStep: unknown, wizardVersion: unknown): number {
+  const lastStep = Number(savedLastStep);
+  if (!Number.isInteger(lastStep) || lastStep < 0 || lastStep > 6) return 0;
+  const version = Number(wizardVersion);
+  return Number.isInteger(version) && version >= WIZARD_VERSION ? lastStep : LEGACY_LAST_STEP_TO_CURRENT[lastStep];
+}
+
 export function intakeSchemaVersion(intake: unknown): number {
   const meta = intake && typeof intake === "object" ? (intake as { meta?: unknown }).meta : undefined;
   const version = meta && typeof meta === "object" ? (meta as { schemaVersion?: unknown }).schemaVersion : undefined;
@@ -235,7 +258,7 @@ export function toIntake(data: WizardData, accountEmail: string): Record<string,
     },
     meta: {
       schemaVersion: INTAKE_SCHEMA_VERSION,
-      wizardVersion: 4,
+      wizardVersion: WIZARD_VERSION,
       // Explicit customer corrections. Field confidence states are computed by the
       // server from the saved intake, never supplied by the browser.
       confirmedFields: rekey(Object.fromEntries(Object.entries(data.confirmedFields ?? {}).map(([path, value]) => [path, typeof value === "string" ? value.trim() : Array.isArray(value) ? value.map((item) => item.trim()) : value]))),
@@ -350,7 +373,6 @@ export function fromIntake(
       })
     : [emptyRole()];
 
-  const lastStep = Number(meta.lastStep);
-  data.lastStep = Number.isInteger(lastStep) && lastStep >= 0 && lastStep <= 6 ? lastStep : 0;
+  data.lastStep = currentLastStep(meta.lastStep, meta.wizardVersion);
   return data;
 }
