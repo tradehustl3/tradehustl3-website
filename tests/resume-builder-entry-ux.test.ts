@@ -75,3 +75,19 @@ test("the quick-start button is outlined so the book keeps the only solid red bu
   const css = read("app/home-resume-quick-start.module.css");
   assert.match(css, /\.action > \.outlined \{\s*color: #f1c357;\s*background-color: #183558;\s*border-color: #f1c357a6;/);
 });
+
+test("on phones the start page puts the guest start above the sample without changing DOM order", () => {
+  const css = read("app/resume-builder/resume-builder.css");
+  // The builder's phone block (max-width: 640px) that holds the start page rules.
+  const phone = css.slice(css.lastIndexOf("@media (max-width: 640px)"), css.lastIndexOf("@media (max-width: 380px)"));
+  assert.match(phone, /\.rb-confirm-card:has\(> \.rb-start-value\) \{ display: flex; flex-direction: column; \}/);
+  assert.match(phone, /\.rb-confirm-card:has\(> \.rb-start-value\) > \.rb-entry-choices \{ display: contents; \}/);
+  assert.match(phone, /\.rb-confirm-card:has\(> \.rb-start-value\) \.rb-guest-start \{ order: 1;/);
+  assert.match(phone, /\.rb-confirm-card:has\(> \.rb-start-value\) > \.rb-start-value \{ order: 2;/);
+  assert.match(phone, /\.rb-confirm-card:has\(> \.rb-start-value\) > \.rb-entry-choices > :not\(\.rb-guest-start\) \{ order: 3; \}/);
+  // Desktop rules do not reorder.
+  const desktop = css.slice(0, css.indexOf("@media"));
+  assert.doesNotMatch(desktop, /rb-guest-start \{ order/);
+  // Sample stays at the enlarged phone size.
+  assert.match(phone, /\.rb-start-value-row \{ grid-template-columns: 124px minmax\(0, 1fr\); gap: 12px; \}/);
+});
