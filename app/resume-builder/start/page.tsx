@@ -49,7 +49,7 @@ export default function ResumeStartPage() {
       <ResumeBuilderHeader />
       <FlowSteps current={1} />
       <section className="rb-centered-stage" aria-labelledby="account-entry-title">
-        <div className="rb-confirm-card">
+        <div className="rb-confirm-card rb-start-card">
           <h1 id="account-entry-title">Start your free resume preview</h1>
           <p>Start with your trade. Save with your email when there is work to keep. No card needed.</p>
           <StartPageValue />
