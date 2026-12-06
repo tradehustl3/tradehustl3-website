@@ -364,7 +364,7 @@ export default function BookPage() {
       {showGiftBanner ? <HolidayGiftBanner /> : null}
 
       <section className="book-hero" id="top">
-        <div className={promotion.bookFigures} aria-hidden="true"><span /><span /></div>
+        <div className={promotion.bookFigures} aria-hidden="true"><span /><span /><span /><span /></div>
         <div className={promotion.bookProducts} role="group" aria-label="The book and Teacher's Guide">
           <a className={promotion.productLink} href={AMAZON_PAPERBACK.url} rel="noopener" data-cta="amazon-paperback" data-cta-location="book-hero-covers">
             <Image
