@@ -53,6 +53,11 @@ test("the hub sticky button stays out of the book hero and every offer section",
   }
   assert.match(cta, /stickyLayout === "hub" \? document\.getElementById\("book-preview"\)/);
   assert.match(cta, /stickyCta\.tabIndex = shouldShow \? 0 : -1;/);
+  // Visibility follows the boundary's real position, so an instant jump back to
+  // the top (no observer callback) still hides the button over the book hero.
+  assert.match(cta, /heroPassed = stickyBoundary \? stickyBoundary\.getBoundingClientRect\(\)\.bottom <= 62 : false;/);
+  assert.match(cta, /window\.addEventListener\("scroll", onScroll, \{ passive: true \}\);/);
+  assert.match(cta, /window\.removeEventListener\("scroll", onScroll\);/);
   // Hidden by default on phones until the script decides, so it never flashes over the book hero.
   assert.match(read("app/home-traffic-director.module.css"), /\.mobileStickyCta\.hubStickyCta\{display:none\}/);
 });

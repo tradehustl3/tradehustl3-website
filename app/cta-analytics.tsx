@@ -119,17 +119,28 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       };
     }
 
+    // Read the boundary's real position rather than trusting the last observer
+    // entry: a jump back to the top (e.g. the #top logo link) can move a boundary
+    // that sits below the first screen from "above" to "below" without ever
+    // intersecting, so no observer callback fires and the button would stay up.
+    const updateHeroPassed = () => {
+      heroPassed = stickyBoundary ? stickyBoundary.getBoundingClientRect().bottom <= 62 : false;
+      syncStickyCta();
+    };
     const heroObserver = stickyBoundary
-      ? new IntersectionObserver(
-          ([entry]) => {
-            heroPassed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 62;
-            syncStickyCta();
-          },
-          { threshold: 0, rootMargin: "-62px 0px 0px 0px" },
-        )
+      ? new IntersectionObserver(updateHeroPassed, { threshold: 0, rootMargin: "-62px 0px 0px 0px" })
       : null;
 
     if (stickyBoundary && heroObserver) heroObserver.observe(stickyBoundary);
+    let scrollFrame = 0;
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        updateHeroPassed();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     const finalCtaObserver = finalCta
       ? new IntersectionObserver(
@@ -161,6 +172,8 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       cleanupViews();
       document.removeEventListener("click", onClick, { capture: true });
       heroObserver?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      if (scrollFrame) cancelAnimationFrame(scrollFrame);
       finalCtaObserver?.disconnect();
       exclusionObserver.disconnect();
       mobileQuery.removeEventListener("change", syncStickyCta);
