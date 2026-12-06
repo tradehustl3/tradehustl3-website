@@ -813,6 +813,21 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-start-price { font-size: 13.5px; }
 }
 
+/* Start page on phones: "Pick your trade and start" (or a signed-in visitor's
+   continue button) sits right under the intro, so it is visible above the fold
+   on iPhones with Safari's toolbars; the sample, next steps and price follow at
+   full size. Visual order only: the HTML (and keyboard order, since the value
+   box has no controls) is unchanged. Desktop keeps its layout. */
+@media (max-width: 720px) {
+  .rb-start-card { display: flex; flex-direction: column; }
+  .rb-start-card .rb-entry-choices { display: contents; }
+  .rb-start-card .rb-guest-start,
+  .rb-start-card .rb-account-ready { order: 1; margin-top: 18px; }
+  .rb-start-card .rb-start-value { order: 2; margin: 18px 0 0; }
+  .rb-start-card .rb-or-divider { order: 3; }
+  .rb-start-card .rb-account-form { order: 4; }
+}
+
 @media (max-width: 380px) {
   .rb-brand-text { display: none; }
   .rb-start-value-row { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }

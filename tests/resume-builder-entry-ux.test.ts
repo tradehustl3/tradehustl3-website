@@ -75,3 +75,16 @@ test("the quick-start button is outlined so the book keeps the only solid red bu
   const css = read("app/home-resume-quick-start.module.css");
   assert.match(css, /\.action > \.outlined \{\s*color: #f1c357;\s*background-color: #183558;\s*border-color: #f1c357a6;/);
 });
+
+test("start page puts the guest start button above the sample on phones only", () => {
+  const page = read("app/resume-builder/start/page.tsx");
+  assert.match(page, /<div className="rb-confirm-card rb-start-card">/);
+  const css = read("app/resume-builder/resume-builder.css");
+  const block = css.slice(css.indexOf(".rb-start-card { display: flex;") - 40, css.indexOf(".rb-start-card .rb-account-form { order: 4; }") + 60);
+  assert.match(block, /@media \(max-width: 720px\)/);
+  assert.match(block, /\.rb-start-card \.rb-entry-choices \{ display: contents; \}/);
+  assert.match(block, /\.rb-start-card \.rb-guest-start,\s*\.rb-start-card \.rb-account-ready \{ order: 1;/);
+  assert.match(block, /\.rb-start-card \.rb-start-value \{ order: 2;/);
+  // Scoped to the start page: the campaign homepage's account entry is untouched.
+  assert.doesNotMatch(read("app/home-resume-start.tsx"), /rb-start-card/);
+});
