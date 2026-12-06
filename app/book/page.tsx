@@ -491,6 +491,7 @@ export default function BookPage() {
       </section>
 
       <section className="book-discover" id="inside">
+        <div className={promotion.discoverCredentials} aria-hidden="true"><span /><span /><span /></div>
         <div className="book-section-heading">
           <p className="section-label">/ WHAT YOU WILL DISCOVER</p>
           <h2>A CAREER GUIDE BUILT FOR<br /><span>REAL MOVES.</span></h2>
