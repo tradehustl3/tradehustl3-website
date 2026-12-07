@@ -1628,7 +1628,7 @@ test("redirects the redundant Resume Builder landing route into the homepage sta
 test("server-renders scanner-safe confirmation, intake, payment return, and review routes", async () => {
   const routes = [
     ["/resume-builder/confirm?token=test", /CONFIRM THIS[\s\S]*SIGN-IN/i],
-    ["/resume-builder/intake", /Upload your resume once\.[\s\S]*We handle the rest\./i],
+    ["/resume-builder/intake", /Build your trade resume[\s\S]*step by step\./i],
     ["/resume-builder/payment-confirmed?resume_id=test", /LOCKING IN YOUR[\s\S]*BUILD/i],
     ["/resume-builder/review?resume_id=test", /Loading your secure workspace/i],
   ];
@@ -1649,8 +1649,10 @@ test("server-renders scanner-safe confirmation, intake, payment return, and revi
 
   const intake = await (await renderPath("/resume-builder/intake")).text();
   assert.match(intake, /Loading your secure workspace/i);
-  assert.match(intake, /flags only what needs your[\s\S]*attention/i);
-  assert.match(intake, /once you save with your email, your work autosaves to your account/i);
+  // Guest-path intro (Dec 7 2026): no email for the first steps; upload comes after the save.
+  assert.match(intake, /No email needed yet\./i);
+  assert.match(intake, /Save with your email to add work history[\s\S]*or upload a resume you already have/i);
+  assert.doesNotMatch(intake, /Upload your resume once/i);
   assert.match(intake, /name="robots" content="noindex, nofollow"/i);
 
   const payment = await (await renderPath("/resume-builder/payment-confirmed?resume_id=test")).text();

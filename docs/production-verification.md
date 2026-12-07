@@ -47,7 +47,7 @@ READ-ONLY. Do not edit files, commit, push, or merge anything.
 Production verification for https://tradehustl3.com after a deploy.
 1. curl -sS -o /dev/null -w '%{http_code}' for: /, /resume-builder/intake, /reviews, /book, /privacy. Each must be 200. Then curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' https://tradehustl3.com/resume-builder must be 308 to https://tradehustl3.com/#resume-start (intentional permanent redirect: the homepage is the builder entry point).
 2. curl -s https://tradehustl3.com/ (Cache-Control: no-cache): page contains "Continue with email" and does NOT contain "Create account &amp; continue".
-3. curl -s https://tradehustl3.com/resume-builder/intake contains "Upload your resume once." (the intake heading).
+3. curl -s https://tradehustl3.com/resume-builder/intake contains "Build your trade resume" (the intake heading).
 4. curl -sI https://tradehustl3.com/ : print connect-src from Content-Security-Policy. It must include https://analytics.google.com, https://*.analytics.google.com and https://*.google-analytics.com.
 5. curl -s https://tradehustl3.com/api/resume-builder/reviews/public : valid JSON with a "reviews" array and none of the strings "email", "user_id", "order_id", "token_hash" as keys.
 6. curl -s -o /dev/null -w '%{http_code}' https://tradehustl3.com/api/resume-builder/reviews/admin must be 401 (logged out).

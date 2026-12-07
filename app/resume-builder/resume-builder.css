@@ -476,6 +476,18 @@ h2.rb-section-title { margin: 0 0 4px; font-size: 20px; }
   font-weight: 600;
 }
 .rb-chip-add-btn:hover { border-color: var(--rb-navy); background: var(--rb-soft); }
+.rb-chip-more { border-style: dashed; color: var(--rb-navy); font-weight: 600; }
+/* Skills & Certs: search across every group, closed groups as full-width rows. */
+.rb-skill-search { margin: 4px 0 22px; }
+.rb-skill-search label { display: block; margin-bottom: 6px; color: var(--rb-text); font-size: 14px; font-weight: 600; }
+.rb-skill-search input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm); background: var(--rb-surface); color: var(--rb-text); font: inherit; font-size: 16px; }
+.rb-skill-search input:focus-visible { border-color: var(--rb-navy); outline: 2px solid var(--rb-navy); outline-offset: 1px; }
+.rb-chipfield[data-collapsed="true"] { margin-bottom: 10px; }
+.rb-chipfield-toggle { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 0 14px; border: 1px solid var(--rb-border); border-radius: var(--rb-radius-sm); background: var(--rb-surface); color: var(--rb-text); cursor: pointer; font: inherit; text-align: left; }
+.rb-chipfield-toggle > span:first-child { font-size: 14px; font-weight: 600; }
+.rb-chipfield-toggle small { color: var(--rb-text-2); font-size: 13px; }
+.rb-chipfield-chevron { margin-left: auto; color: var(--rb-text-2); }
+.rb-chipfield-toggle:disabled { cursor: default; }
 
 /* review summary */
 .rb-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
@@ -537,6 +549,11 @@ h2.rb-section-title { margin: 0 0 4px; font-size: 20px; }
 .rb-bot-trade strong { color: var(--rb-text); }
 .rb-value-rail { padding: 18px 20px; }
 .rb-value-rail p { margin: 0 0 10px; color: var(--rb-text); font-size: 15px; font-weight: 700; }
+.rb-value-rail-toggle { display: none; width: 100%; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: var(--rb-text); cursor: pointer; font: inherit; text-align: left; }
+.rb-value-rail-toggle > span:first-child { font-size: 15px; font-weight: 700; }
+.rb-value-rail-toggle small { color: var(--rb-text-2); font-size: 13px; }
+.rb-value-rail-toggle .rb-bot-chevron { margin-left: auto; }
+.rb-wiz-stage { display: none; }
 .rb-value-rail ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rb-value-rail li { position: relative; padding-left: 28px; color: var(--rb-text-2); font-size: 14px; line-height: 1.45; }
 
@@ -745,8 +762,13 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 @media (max-width: 1040px) {
   .rb-review-details { grid-template-columns: minmax(0, 1fr); }
   .rb-wiz-shell { grid-template-columns: minmax(0, 1fr); }
-  .rb-wiz-side { position: static; order: -1; }
-  .rb-wiz-shell-wide .rb-wiz-side { order: 1; }
+  /* Question first: tips and "What you get" follow the form as closed toggles. */
+  .rb-wiz-side { position: static; order: 1; gap: 10px; }
+  .rb-value-rail { padding: 12px 16px; }
+  .rb-value-rail-title { display: none; }
+  .rb-value-rail-toggle { display: flex; }
+  .rb-value-rail ul { display: none; }
+  .rb-value-rail ul[data-open="true"] { display: grid; margin-top: 12px; }
   .rb-bot-toggle { display: flex; }
   .rb-bot-body { display: none; padding-top: 0; }
   .rb-bot-body[data-open="true"] { display: block; padding-top: 12px; }
@@ -779,6 +801,12 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-step-current strong { font-size: 13px; }
   .rb-flow-intro > p { font-size: 16px; }
   .rb-wiz { margin-top: 16px; }
+  /* One progress bar on phones: the 7-step intake bar, labelled with the stage. */
+  .rb-wiz-page .rb-steps-bar { display: none; }
+  .rb-wiz-stage { display: inline; }
+  .rb-wiz-percent, .rb-wiz-step-count { display: none; }
+  .rb-wiz-page .rb-wiz-intro { margin-top: 16px; }
+  .rb-wiz-page .rb-wiz-intro > p { font-size: 15px; }
   .rb-wiz-progress { padding: 12px 14px; }
   .rb-wiz-dots { gap: 4px; }
   .rb-wiz-dot small { display: none; }
