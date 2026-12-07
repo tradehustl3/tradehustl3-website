@@ -343,7 +343,7 @@ export type WizardStepKey =
 export const WIZARD_STEPS: { key: WizardStepKey; label: string; short: string }[] = [
   { key: "trade", label: "Trade", short: "Trade" },
   { key: "experience", label: "Experience", short: "Experience" },
-  { key: "field-value", label: "Field Value", short: "Value" },
+  { key: "field-value", label: "Skills & Certs", short: "Skills" },
   { key: "target-job", label: "Target Job", short: "Target" },
   { key: "work-history", label: "Work History", short: "Work" },
   { key: "review", label: "Review", short: "Review" },

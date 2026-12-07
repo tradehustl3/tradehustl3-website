@@ -5,11 +5,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNod
 import { Hustl3Bot } from "../hustl3-bot";
 import { TradeIcon } from "../resume-hero-texture";
 import {
-  COMMON_CERTIFICATIONS,
   EMPLOYMENT_TYPES,
   EXPERIENCE_LEVELS,
-  SAFETY_TRAINING_EXAMPLES,
-  SOFTWARE_EXAMPLES,
   TRADE_GUIDANCE,
   TRADE_TRACKS,
   STEP,
@@ -22,6 +19,7 @@ import {
   resolveTradeParam,
 } from "../trade-preselect";
 import { ChipField } from "./chip-field";
+import { skillGroupsFor, type SkillGroupKey } from "./skill-suggestions";
 import {
   emptyRole,
   emptyWizardData,
@@ -96,6 +94,8 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   useEffect(() => { onGuestChange?.(guest); }, [guest, onGuestChange]);
   const [savePrompt, setSavePrompt] = useState<SavePrompt>(null);
   const [savingGuest, setSavingGuest] = useState(false);
+  const [skillQuery, setSkillQuery] = useState("");
+  const skillSearchId = useId();
   const savePromptRef = useRef<HTMLHeadingElement | null>(null);
   const [, setResumeId] = useState("");
   const [paid, setPaid] = useState(false);
@@ -302,6 +302,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   function resetStepUi() {
     setAttemptedNext(false);
     setError("");
+    setSavePrompt(null);
   }
 
   function openSavePrompt(reason: Exclude<SavePrompt, null>) {
@@ -310,7 +311,9 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   }
 
   useEffect(() => {
-    if (savePrompt) savePromptRef.current?.focus();
+    if (!savePrompt) return;
+    savePromptRef.current?.focus({ preventScroll: true });
+    savePromptRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [savePrompt]);
 
   /**
@@ -376,6 +379,11 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   }
 
   function goBack() {
+    // With the save panel open, Back returns to the step the guest was on.
+    if (savePrompt) {
+      setSavePrompt(null);
+      return;
+    }
     resetStepUi();
     setStep((value) => Math.max(value - 1, 0));
   }
@@ -538,9 +546,13 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
 
       <div className={classSet("rb-wiz-shell", getStartedMode && "rb-wiz-shell-wide")}>
         <div className="rb-wiz-main">
-          <p className="rb-kicker">{uploadVerificationMode ? "Resume upload · fix only what needs attention" : `Step ${step + 1} of ${WIZARD_STEPS.length}`}</p>
+          <p className={classSet("rb-kicker", !uploadVerificationMode && "rb-wiz-step-count")}>{uploadVerificationMode ? "Resume upload · fix only what needs attention" : `Step ${step + 1} of ${WIZARD_STEPS.length}`}</p>
 
-          <div className="rb-wiz-step" key={activeStep.key}>
+          {/* The save panel takes the place of the step's questions, so on a phone
+              it is never below a long form or behind the sticky Back/Continue bar. */}
+          {savePrompt ? renderSavePrompt() : null}
+
+          <div className="rb-wiz-step" key={activeStep.key} hidden={Boolean(savePrompt)}>
             {step === STEP.trade ? renderTrade() : null}
             {step === STEP.experience ? renderExperience() : null}
             {step === STEP["field-value"] ? renderFieldValue() : null}
@@ -550,7 +562,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             {step === STEP.generate ? renderGenerate() : null}
           </div>
 
-          {attemptedNext && stepErrors.length ? (
+          {!savePrompt && attemptedNext && stepErrors.length ? (
             <div className="rb-wiz-errors" role="alert">
               <strong>Add a little more before continuing:</strong>
               <ul>{stepErrors.map((message) => <li key={message}>{message}</li>)}</ul>
@@ -558,8 +570,6 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           ) : null}
 
           {error ? <p className="rb-inline-error" role="alert">{error}</p> : null}
-
-          {savePrompt ? renderSavePrompt() : null}
 
           {showConsent ? (
             <label className="rb-legal-consent">
@@ -584,7 +594,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               type="button"
               className="rb-button rb-button-ghost"
               onClick={goBack}
-              disabled={step === 0 || submitting}
+              disabled={(step === 0 && !savePrompt) || submitting || savingGuest}
             >
               <span aria-hidden="true">←</span> Back
             </button>
@@ -594,7 +604,9 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               {!guest && saveState === "saved" ? "Progress saved" : null}
               {!guest && saveState === "error" ? "Save failed — retrying" : null}
             </span>
-            {step < STEP.review ? (
+            {/* While the save panel is open its "Email me a code" is the only way
+                forward, so the bar offers no Continue that suggests otherwise. */}
+            {step < STEP.review && !savePrompt ? (
               <button type="button" className="rb-button rb-button-primary" onClick={() => void goNext()}>
                 Continue <span aria-hidden="true">→</span>
               </button>
@@ -652,7 +664,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             emailNote={<p className="rb-form-note">We use this email to save your work and sign you in. If you leave before finishing, we may send a reminder about your unfinished resume, and every reminder lets you opt out.</p>}
           />
         )}
-        <button type="button" className="rb-text-button" onClick={() => setSavePrompt(null)} disabled={savingGuest}>Not now</button>
+        <button type="button" className="rb-text-button" onClick={() => setSavePrompt(null)} disabled={savingGuest}>Not now, go back to my answers</button>
       </section>
     );
   }
@@ -1167,59 +1179,57 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   }
 
   function renderFieldValue() {
-    const guidance = data.trade ? TRADE_GUIDANCE[data.trade] : null;
+    const groups = new Map(skillGroupsFor(data.trade).map((group) => [group.key, group]));
+    const group = (key: SkillGroupKey) => groups.get(key)!;
+    const chip = (key: SkillGroupKey, label: string, hint?: string) => {
+      const config = group(key);
+      return (
+        <ChipField
+          label={label}
+          hint={hint}
+          suggestions={config.suggestions}
+          visibleCount={config.visibleCount}
+          collapsible={config.collapsed}
+          query={skillQuery}
+          values={data.fieldValue[key]}
+          onChange={(next) => patchFieldValue({ [key]: next } as Partial<WizardData["fieldValue"]>)}
+        />
+      );
+    };
     return (
       <>
         <h1 ref={headingRef} tabIndex={-1}>What can you do that employers care about?</h1>
         <p className="rb-wiz-lead">Select what fits and add your own. Nothing goes on the resume unless you put it here.</p>
 
-        <ChipField
-          label="Certifications & licenses"
-          hint="EPA 608, OSHA 10/30, state licenses, NCCER, welding certs, forklift, confined space, LOTO, CPR, apprenticeship credentials."
-          suggestions={dedupe([...(guidance?.certifications ?? []), ...COMMON_CERTIFICATIONS])}
-          values={data.fieldValue.certifications}
-          onChange={(next) => patchFieldValue({ certifications: next })}
-        />
-        <TextArea
-          label="License numbers & details"
-          hint="Optional. State license numbers, apprenticeship hours, expiration years."
-          rows={2}
-          maxLength={1500}
-          value={data.fieldValue.licenses}
-          onChange={(v) => patchFieldValue({ licenses: v })}
-        />
-        <ChipField
-          label="Tools"
-          suggestions={guidance?.tools ?? []}
-          values={data.fieldValue.tools}
-          onChange={(next) => patchFieldValue({ tools: next })}
-        />
-        <ChipField
-          label="Equipment & systems"
-          suggestions={guidance?.equipmentSystems ?? []}
-          values={data.fieldValue.equipmentSystems}
-          onChange={(next) => patchFieldValue({ equipmentSystems: next })}
-        />
-        <ChipField
-          label="Which of these have you actually performed?"
-          hint="Select only work you have personally performed. Common trade duties are suggestions—not automatic claims."
-          suggestions={dedupe([...(guidance?.dutyCategories ?? []), ...(guidance?.technicalSkills ?? [])])}
-          values={data.fieldValue.technicalSkills}
-          onChange={(next) => patchFieldValue({ technicalSkills: next })}
-        />
-        <ChipField
-          label="Software / CMMS"
-          hint="ServiceTitan, Maximo, Corrigo, Building Engines, Yardi, Salesforce, mobile work-order systems."
-          suggestions={SOFTWARE_EXAMPLES}
-          values={data.fieldValue.software}
-          onChange={(next) => patchFieldValue({ software: next })}
-        />
-        <ChipField
-          label="Safety training"
-          suggestions={SAFETY_TRAINING_EXAMPLES}
-          values={data.fieldValue.safety}
-          onChange={(next) => patchFieldValue({ safety: next })}
-        />
+        <div className="rb-skill-search">
+          <label htmlFor={skillSearchId}>Search skills, tools and certifications</label>
+          <input
+            id={skillSearchId}
+            type="search"
+            value={skillQuery}
+            onChange={(event) => setSkillQuery(event.target.value)}
+            placeholder="Example: brazing, OSHA, forklift"
+            maxLength={60}
+            autoComplete="off"
+          />
+        </div>
+
+        {chip("certifications", "Certifications & licenses", "State licenses, apprenticeship credentials and trade certifications.")}
+        {skillQuery.trim() ? null : (
+          <TextArea
+            label="License numbers & details"
+            hint="Optional. State license numbers, apprenticeship hours, expiration years."
+            rows={2}
+            maxLength={1500}
+            value={data.fieldValue.licenses}
+            onChange={(v) => patchFieldValue({ licenses: v })}
+          />
+        )}
+        {chip("technicalSkills", "Which of these have you actually performed?", "Select only work you have personally performed. Common trade duties are suggestions—not automatic claims.")}
+        {chip("tools", "Tools")}
+        {chip("equipmentSystems", "Equipment & systems")}
+        {chip("software", "Software / CMMS", "ServiceTitan, Maximo, Corrigo, Building Engines, Yardi, Salesforce, mobile work-order systems.")}
+        {chip("safety", "Safety training", "LOTO, confined space, fall protection, arc flash, hot work and other safety training.")}
 
         <div className="rb-field-grid rb-field-grid-2">
           <TextArea label="Education & apprenticeships" rows={3} maxLength={2500} value={data.education} onChange={(v) => update({ education: v })} placeholder="School, union or non-union apprenticeship, graduation year…" />
@@ -1435,25 +1445,14 @@ function uploadFieldLabel(path: string): string {
   return role ? `Job ${Number(role[1]) + 1} ${names[role[2]] ?? role[2]}` : names[path] ?? path;
 }
 
-function dedupe(values: string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const value of values) {
-    const key = value.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(value);
-    }
-  }
-  return out;
-}
-
 function WizardProgress({ step, percent, onJump }: { step: number; percent: number; onJump: (index: number) => void }) {
   return (
     <div className="rb-wiz-progress">
       <div className="rb-wiz-progress-head">
-        <span>{WIZARD_STEPS[step].label}</span>
-        <span>Step {step + 1} of {WIZARD_STEPS.length} · {percent}% complete</span>
+        {/* On phones this is the only progress bar (the Account → Download bar is
+            hidden there), so it names the stage: "Experience · Step 3 of 7". */}
+        <span><span className="rb-wiz-stage">Experience · </span>{WIZARD_STEPS[step].label}</span>
+        <span>Step {step + 1} of {WIZARD_STEPS.length}<span className="rb-wiz-percent"> · {percent}% complete</span></span>
       </div>
       <ol className="rb-wiz-dots">
         {WIZARD_STEPS.map((wizardStep, index) => {
@@ -1477,14 +1476,31 @@ function WizardProgress({ step, percent, onJump }: { step: number; percent: numb
   );
 }
 
+/**
+ * "What you get". Always open beside the form on wide screens; on tablets and
+ * phones it sits after the question as a closed toggle, like the HUSTL3 BOT tips.
+ */
 function ValueRail({ paid }: { paid: boolean }) {
+  const listId = useId();
+  const [open, setOpen] = useState(false);
   const items = paid
     ? ["Built for skilled trades", "Your facts stay attached to your verified account", "Payment and corrections unchanged"]
     : ["Built for skilled trades", "Preview before payment", "$9.99 one-time · no subscription", "Resume + cover letter", "PDF + DOCX", "3 shared corrections"];
   return (
     <div className="rb-value-rail" aria-label="What you get">
-      <p>What you get</p>
-      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+      <p className="rb-value-rail-title">What you get</p>
+      <button
+        type="button"
+        className="rb-value-rail-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>What you get</span>
+        <small>{paid ? "Your purchase" : "$9.99 once · preview free"}</small>
+        <span className="rb-bot-chevron" aria-hidden="true">{open ? "▾" : "▸"}</span>
+      </button>
+      <ul id={listId} data-open={open}>{items.map((item) => <li key={item}>{item}</li>)}</ul>
     </div>
   );
 }

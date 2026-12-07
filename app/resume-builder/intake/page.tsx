@@ -16,11 +16,12 @@ export default function IntakePage() {
       <IntakeShell
         intro={(
           <section className="rb-flow-intro rb-wiz-intro">
-            <h1>Upload your resume once. <span>We handle the rest.</span></h1>
+            {/* Matches the path a guest can take now: the first four steps need no
+                email. Upload needs a saved account, so it is offered after the save. */}
+            <h1>Build your trade resume <span>step by step.</span></h1>
             <p>
-              <i className="brand-hustl3">HUSTL3</i> BOT reads your resume, flags only what needs your attention, and builds a professional,
-              ATS-focused version for the trade you want to target. Starting from scratch uses the same guided trade intake.
-              Your trade, skills and target job need no email; once you save with your email, your work autosaves to your account.
+              Start with your trade, skills and the job you want. No email needed yet. Save with your email to add work history
+              or upload a resume you already have, then see your free preview.
             </p>
           </section>
         )}
