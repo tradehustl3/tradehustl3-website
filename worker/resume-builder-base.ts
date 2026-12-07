@@ -1,5 +1,6 @@
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
+import { reportingExclusions } from './funnel-reporting-exclusions';
 import { storedStyle, defaultStyle, firstBuildTrack, isCareerTrack, isTemplateKey, normalizeTemplate, normalizeTrack, trackForTemplate, type TemplateKey } from './resume-templates';
 import { errorKind } from "./resume-safe-log";
 import { operationalEvent } from "./operations-monitoring";
@@ -67,6 +68,8 @@ export interface ResumeBuilderEnv {
   /** Bearer secret (32+ chars) the recovery webhook requires. Unset disables the webhook call. */
   N8N_RESUME_RECOVERY_WEBHOOK_SECRET?: string;
   AGENT1_FUNNEL_SECRET?: string;
+  /** JSON array of audited test event UUIDs to omit from behavioral reports. Raw rows are retained. */
+  FUNNEL_REPORTING_EXCLUDED_EVENT_IDS?: string;
   /** GA4 web stream measurement ID for server-side funnel events. Defaults to the site tag. */
   GA4_MEASUREMENT_ID?: string;
   /** GA4 Measurement Protocol API secret. Unset disables server-side GA4 delivery (fail closed). */
@@ -1044,6 +1047,13 @@ async function getAgent1FunnelSnapshot(
   const windowEndIso = reportWindow.end.toISOString();
   const windowStartIso = reportWindow.start.toISOString();
   const endOperator = reportWindow.endExclusive ? "<" : "<=";
+  let excludedIds: string[];
+  try {
+    excludedIds = reportingExclusions(env.FUNNEL_REPORTING_EXCLUDED_EVENT_IDS);
+  } catch {
+    // Invalid configuration must not silently produce an unfiltered report.
+    return json({ ok: false, message: "Reporting exclusions are invalid." }, 503);
+  }
 
   const behavioral = await env.DB.prepare(
     `SELECT
@@ -1062,9 +1072,10 @@ async function getAgent1FunnelSnapshot(
        SUM(CASE WHEN event_name = 'sign_up' THEN 1 ELSE 0 END) AS signed_in
      FROM funnel_events
      WHERE julianday(occurred_at) >= julianday(?)
-       AND julianday(occurred_at) ${endOperator} julianday(?)`
+       AND julianday(occurred_at) ${endOperator} julianday(?)
+       AND event_id NOT IN (SELECT value FROM json_each(?))`
   )
-    .bind(windowStartIso, windowEndIso)
+    .bind(windowStartIso, windowEndIso, JSON.stringify(excludedIds))
     .first<{
       starts: number | null;
       intake_started: number | null;
@@ -1211,6 +1222,7 @@ async function getAgent1FunnelSnapshot(
 
     orderLedger,
 
+    reporting: { configuredTestEventExclusions: excludedIds.length },
     authority: {
       behavioralEvents: "funnel_events",
       purchases: "resume_orders.status=paid AND paid_at IS NOT NULL",

@@ -42,6 +42,6 @@ test("production smoke reports GA4 configuration as a warning that never fails t
   assert.match(advisory, /::warning::/);
   assert.doesNotMatch(advisory, /failures/, "advisory checks must not count as smoke failures");
   assert.doesNotMatch(advisory, /::error::/);
-  assert.match(source, /await advisory\("GA4 server-side delivery configured"/);
+  assert.match(source, /await advisory\("GA4 server-side delivery health"/);
   assert.doesNotMatch(source, /await step\("GA4/, "GA4 must never gate deploys");
 });

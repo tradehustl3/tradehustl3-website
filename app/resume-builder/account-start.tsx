@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EmailCodeSignIn } from "./email-code-sign-in";
 import {
   recallIntakeTrade,
@@ -28,7 +28,7 @@ function intakeHref(): string {
  * without an email (trade, experience, skills and target job) and save with the
  * 6-digit email code from there, or verify their email first, as before.
  */
-export function AccountStart() {
+export function AccountStart({ value }: { value?: ReactNode } = {}) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
 
@@ -58,6 +58,7 @@ export function AccountStart() {
 
   if (!checking && user) {
     return (
+      <>
       <div className="rb-account-ready">
         <span className="rb-status-dot" aria-hidden="true" />
         <div>
@@ -67,6 +68,8 @@ export function AccountStart() {
         </div>
         <a className="rb-button rb-button-primary" href={intakeHref()}>Upload resume or start fresh <span>→</span></a>
       </div>
+      {value}
+      </>
     );
   }
 
@@ -79,6 +82,7 @@ export function AccountStart() {
         </a>
         <p className="rb-form-note">No email for the first four steps. We ask for it when there is work to save.</p>
       </div>
+      {value}
       <p className="rb-or-divider"><span>OR SAVE FIRST</span></p>
       <EmailCodeSignIn
         fieldIds={{ email: "email", code: "login-code" }}

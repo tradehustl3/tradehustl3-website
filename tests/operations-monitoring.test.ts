@@ -9,8 +9,11 @@ function db(queue = { pending: 0, dead_letter: 0 }, fail = false) {
         async first() {
           if (fail) throw new Error("db down");
           if (/lead_delivery_jobs/i.test(sql)) return queue;
+          if (/ga4_delivery_outcomes/i.test(sql)) return { attempts: 1, settled_attempts: 1 };
+          if (/ga4_delivery_results/i.test(sql)) return { accepted: 1, rejected: 0, failed: 0 };
           return { healthy: 1 };
         },
+        bind() { return this; },
       };
     },
   } as unknown as D1Database;

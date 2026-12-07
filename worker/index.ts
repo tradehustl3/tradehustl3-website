@@ -851,6 +851,8 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       console.warn(operationalEvent("delivery_queue", "operations_health_degraded", "warning", {
         pending: health.queue?.pending ?? 0,
         deadLetter: health.queue?.deadLetter ?? 0,
+        analyticsReason: health.analytics.reason,
+        analyticsFailures: health.analytics.rejected + health.analytics.failed,
       }));
     }
     return withSecurityHeaders(

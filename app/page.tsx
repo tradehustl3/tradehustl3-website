@@ -141,6 +141,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         data-location="mobile_sticky"
         data-item="resume_builder"
         aria-hidden="true"
+        tabIndex={-1}
       >{isCampaignVisit ? "Build Free Preview" : "Free Resume Preview"} <span aria-hidden="true">→</span></Link>
     </main>
   );

@@ -104,7 +104,16 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     const syncStickyCta = () => {
       if (!stickyCta) return;
       const editing = document.activeElement?.matches("input, textarea, select, [contenteditable=true]");
-      const shouldShow = mobileQuery.matches && heroPassed && !finalCtaVisible && visibleExclusions.size === 0 && !editing;
+      // Also protect controls outside the named offer sections (path cards,
+      // footer links, newly revealed forms). Reserve the bottom 96px including
+      // the phone safe area; hidden elements have no layout rectangle.
+      const bottom = window.visualViewport?.height ?? window.innerHeight;
+      const wouldCoverControl = mobileQuery.matches && heroPassed && Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary")).some((control) => {
+        if (control === stickyCta || control.closest('[aria-hidden="true"], [hidden]')) return false;
+        const rect = control.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.right > 12 && rect.left < window.innerWidth - 12 && rect.bottom > bottom - 96 && rect.top < bottom;
+      });
+      const shouldShow = mobileQuery.matches && heroPassed && !finalCtaVisible && visibleExclusions.size === 0 && !editing && !wouldCoverControl;
       stickyCta.style.display = shouldShow ? "flex" : "none";
       stickyCta.setAttribute("aria-hidden", shouldShow ? "false" : "true");
       // A hidden control must not take keyboard focus.
