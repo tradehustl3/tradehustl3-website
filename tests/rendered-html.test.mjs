@@ -15,8 +15,13 @@ async function withFrozenDateNow(now, run) {
   }
 }
 
+// Read-only page requests can share a Worker. Re-importing the entire bundle
+// for every render retains every module instance and exhausts Node's heap as
+// the site grows. API tests below still use isolated loadWorker() instances.
+let renderedPageWorker;
 async function renderPath(pathname = "/") {
-  const worker = await loadWorker();
+  renderedPageWorker ??= import("../dist/server/index.js").then((module) => module.default);
+  const worker = await renderedPageWorker;
   return worker.fetch(new Request(`http://localhost${pathname}`, { headers: { accept: "text/html" } }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 

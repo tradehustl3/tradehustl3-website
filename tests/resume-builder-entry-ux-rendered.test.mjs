@@ -20,12 +20,17 @@ const tagWith = (html, marker) => {
   return html.slice(html.lastIndexOf("<", at), html.indexOf(">", at) + 1);
 };
 
-test("hub header links to the Resume Builder entry and keeps the book sample button", async () => {
+test("hub header links to the store and Resume Builder, preserving book sample and mobile discovery", async () => {
   const html = await render();
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-  // Every header link except the brand (#top) and the book sample button (#book-preview), in order.
-  const links = [...header.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]).filter((href) => href !== "#top" && href !== "#book-preview");
-  assert.deepEqual(links, ["/book", "/resume-builder/start", "#lane-title", "/resources"]);
+  // Desktop keeps all five destinations; the native mobile More menu repeats
+  // only the discovery destinations while Book, Shop, and Resume stay visible.
+  const desktop = header.replace(/<details\b[\s\S]*?<\/details>/g, "");
+  const links = [...desktop.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]).filter((href) => href !== "#top" && href !== "#book-preview");
+  assert.deepEqual(links, ["/book", "/shop", "/resume-builder/start", "#lane-title", "/resources"]);
+  const more = header.match(/<details\b[\s\S]*?<\/details>/)?.[0] || "";
+  assert.match(more, /<summary>More<\/summary>/);
+  assert.deepEqual([...more.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]), ["#lane-title", "/resources"]);
   assert.match(header, /href="\/resume-builder\/start"[^>]*>Resume Builder</);
   assert.match(header, /data-location="header_nav"/);
   assert.match(header, /href="#book-preview"[^>]*data-item="book_sample"[^>]*>Free book sample/);

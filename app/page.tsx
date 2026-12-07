@@ -116,6 +116,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
+          <Link href="/shop">Shop books &amp; trade tools</Link>
           <Link href="#resume-start">Resume Builder</Link>
           <Link href="/resources">Resource Center</Link>
           <Link href="/resume-examples">Trade Career Catalog</Link>
