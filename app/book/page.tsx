@@ -733,7 +733,7 @@ export default function BookPage() {
       <footer>
         <div className="footer-brand"><div className="wordmark">TRADE <i className="brand-hustl3">HUSTL3</i></div><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p><SocialLinks /></div>
         <div className="footer-links"><Link href="/">Home</Link><a href="#sample">Free sample</a><Link href="/book/sample">Sample page</Link><a href="#author">Author</a><a href="#faq">FAQ</a><a href="#availability">Buy the Book</a><a href="#schools">Schools &amp; programs</a><a href={`mailto:${BOOK_PARTNERSHIPS_EMAIL}`}>Partnerships</a></div>
-        <div className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/book/refund-policy">eBook policy</Link><Link href="/data-deletion">Data requests</Link><Link href="/contact">Support</Link></div>
+        <div className="footer-legal"><Link href="/tools">Tools</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/book/refund-policy">eBook policy</Link><Link href="/data-deletion">Data requests</Link><Link href="/contact">Support</Link></div>
         <p className="copyright">© 2026 TRADE <i className="brand-hustl3">HUSTL3</i>. ALL GRIT RESERVED.</p>
       </footer>
     </main>

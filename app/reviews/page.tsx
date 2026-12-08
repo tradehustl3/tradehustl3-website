@@ -31,7 +31,7 @@ export default function ReviewsPage() {
 
       <footer className={styles.footer}>
         <p>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia</p>
-        <div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Support</Link></div>
+        <div><Link href="/tools">Tools</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Support</Link></div>
       </footer>
     </main>
   );

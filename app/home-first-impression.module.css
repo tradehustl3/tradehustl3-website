@@ -120,9 +120,18 @@
 }
 
 .hubNav .navLink[href="/book"] { --nav-link-accent: var(--paperback-accent); }
+.hubNav .navLink[href="/tools"] { --nav-link-accent: #F1C357; }
+.hubNav .navLink[href="/shop"] { --nav-link-accent: #F1C357; }
 .hubNav .navLink[href="/resume-builder/start"] { --nav-link-accent: #FFFFFF; }
 .hubNav .navLink[href="#lane-title"] { --nav-link-accent: var(--kindle-accent); }
 .hubNav .navLink[href="/resources"] { --nav-link-accent: var(--direct-pdf-accent); }
+
+.moreNav { display: none; }
+.moreNav summary { display: flex; min-height: 44px; align-items: center; cursor: pointer; list-style: none; color: #F1C357; }
+.moreNav summary::-webkit-details-marker { display: none; }
+.moreNav summary:focus-visible { outline: 3px solid #F1C357; outline-offset: 3px; }
+.moreNavMenu { position: absolute; z-index: 60; inset: 100% 12px auto; display: grid; padding: 10px 16px; border: 1px solid #69869f; border-radius: 4px; background: #071c30; box-shadow: 0 12px 24px #0004; }
+.moreNavMenu a { display: flex; align-items: center; min-height: 48px; font-size: 1rem; color: #fff; }
 
 .navLink:hover,
 .navLink:focus-visible {
@@ -697,8 +706,10 @@
     justify-content: space-evenly;
     gap: 6px;
   }
-  /* Four links share one row on phones; the size steps down so 320px screens still fit. */
-  .hubNav .navLink { font-size: clamp(.72rem, 3.15vw, .92rem); white-space: nowrap; }
+  /* Book, Shop, Resume Builder, and More keep one readable row on phones. */
+  .hubNav .navLink { font-size: .875rem; white-space: nowrap; }
+  .hubNav .navLink[href="/tools"], .hubNav .navLink[href="#lane-title"], .hubNav .navLink[href="/resources"] { display: none; }
+  .hubNav .moreNav { display: block; font-size: .875rem; }
   .hubNav .hubSampleLink {
     position: absolute;
     inset: 11px 14px auto auto;

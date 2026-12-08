@@ -21,6 +21,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: `${SITE_URL}/shop`,
+      lastModified: new Date("2026-12-07T00:00:00.000Z"),
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/tools`,
+      lastModified: new Date("2026-12-07T00:00:00.000Z"),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${SITE_URL}/affiliate-disclosure`,
+      lastModified: new Date("2026-12-07T00:00:00.000Z"),
+      changeFrequency: "yearly",
+      priority: 0.3,
+    },
+    {
       url: `${SITE_URL}/book`,
       lastModified: BOOK_REFRESHED_AT,
       changeFrequency: "daily",

@@ -16,7 +16,9 @@ const CAMPAIGN_LINKS = [
 // reachable from the phone header without scrolling to the resume section.
 const HUB_LINKS = [
   ["The Book", "/book"],
+  ["Shop", "/shop"],
   ["Resume Builder", "/resume-builder/start"],
+  ["Tools", "/tools"],
   ["Find Your Lane", "#lane-title"],
   ["Resources", "/resources"],
 ] as const;
@@ -53,6 +55,16 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
           ? <Link key={href} className={styles.navLink} href={href} data-analytics-event="cta_click"
               data-location="header_nav" data-item="resume_builder">{label}</Link>
           : <Link key={href} className={styles.navLink} href={href}>{label}</Link>)}
+        {!campaign ? (
+          <details className={styles.moreNav}>
+            <summary>More</summary>
+            <div className={styles.moreNavMenu}>
+              <Link href="/tools" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>Tools</Link>
+              <Link href="#lane-title" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>Find Your Lane</Link>
+              <Link href="/resources" onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}>Resources</Link>
+            </div>
+          </details>
+        ) : null}
         <span
           className={styles.navIndicator}
           aria-hidden="true"

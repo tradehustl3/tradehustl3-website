@@ -126,7 +126,7 @@ export default function BookSamplePage() {
         <Link href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">
-          <Link href="/privacy">Privacy</Link>
+          <Link href="/tools">Tools</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/contact">Support</Link>
         </nav>
