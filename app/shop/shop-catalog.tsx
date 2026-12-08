@@ -5,14 +5,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { brandText } from "../brand-text";
 import { ToolSilhouette } from "../tool-silhouettes";
-import { filterShopItems, SHOP_CATEGORIES, SHOP_ITEMS, shopLinkRel, type ShopCategory } from "./catalog";
+import { filterShopItems, SHOP_CATEGORIES, shopLinkRel, type ShopCategory } from "./catalog";
 import styles from "./shop.module.css";
 
 export function ShopCatalog({ initialCategory = "all" }: { initialCategory?: ShopCategory }) {
   const [category, setCategory] = useState<ShopCategory>(initialCategory);
   const [query, setQuery] = useState("");
   const items = filterShopItems(category, query);
-  const hasAffiliateLinks = SHOP_ITEMS.some((item) => item.affiliate);
 
   function reset() {
     setCategory("all");
@@ -60,7 +59,7 @@ export function ShopCatalog({ initialCategory = "all" }: { initialCategory?: Sho
                 <span className={styles.visualCaption}>{item.category === "tools" ? "BUILT FOR THE WORK" : item.category === "career" ? "SHOW WHAT YOU BRING" : "BUILT BY HUSTLE, BACKED BY TRADES"}</span>
               </div>
               <div className={styles.cardContent}>
-                <p className={styles.seller}>{item.category === "tools" ? "RETAILER COLLECTION" : "AVAILABLE THROUGH"} · {brandText(item.seller)}</p>
+                <p className={styles.seller}>{item.category === "tools" ? "TOOL PLANNING GUIDE" : "AVAILABLE THROUGH"} · {brandText(item.seller)}</p>
                 <h3>{brandText(item.title)}</h3>
                 <p className={styles.description}>{item.description}</p>
                 <div className={styles.priceBlock}>
@@ -85,8 +84,8 @@ export function ShopCatalog({ initialCategory = "all" }: { initialCategory?: Sho
       {items.length === 0 ? <div className={styles.emptyState}><h3>No matches yet.</h3><p>Try a trade name, “book,” or “resume,” or browse the whole store.</p><button type="button" onClick={reset}>Show everything</button></div> : null}
       <aside className={styles.retailerNote} aria-label="About tool purchases">
         <ToolSilhouette name="wrench" size={34} />
-        <div><h3>Know who you’re buying from.</h3><p>Physical tool collections open The Home Depot in a new tab. You choose your items and complete your order there. The retailer sets prices, availability, shipping, and returns.</p>
-          {hasAffiliateLinks ? <p>We may earn a commission from qualifying purchases made through links marked “Affiliate link.”</p> : null}
+        <div><h3>Plan your tools before you buy.</h3><p>Our free tool guides help you plan your kit by trade. Tool purchases are not available yet. When approved affiliate shopping links are added, we may earn a commission from qualifying purchases.</p>
+          <p><Link href="/tools" className={styles.policyLink}>Explore the tool guides</Link>{" · "}<Link href="/affiliate-disclosure" className={styles.policyLink}>Read our Affiliate Disclosure</Link></p>
         </div>
       </aside>
     </section>

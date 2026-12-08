@@ -17,19 +17,19 @@ test("unknown category URLs fall back to the complete store", () => {
   assert.equal(shopCategory(undefined), "all");
 });
 
-test("retailer collections never invent inventory or tool prices", () => {
+test("tool collections lead to our guides without unpaid retailer traffic or tool prices", () => {
   const tools = filterShopItems("tools");
   assert.equal(tools.length, 7);
   for (const item of tools) {
-    assert.equal(new URL(item.href).hostname, "www.homedepot.com");
+    assert.equal(item.href, "/tools#" + item.id);
     assert.equal(item.price, undefined);
-    assert.match(item.delivery, /retailer fulfills/);
+    assert.match(item.delivery, /tool purchases are not available yet/);
     assert.equal(Boolean(item.affiliate), false, "no affiliate enrollment or commission assumed");
   }
 });
 
 test("external purchase links protect the opener and identify approved affiliate links", () => {
-  const external = SHOP_ITEMS.find((item) => item.category === "tools")!;
+  const external = SHOP_ITEMS.find((item) => item.id === "trade-hustl3-paperback")!;
   assert.equal(shopLinkRel(external), "noopener noreferrer");
   assert.equal(shopLinkRel({ ...external, affiliate: true }), "noopener noreferrer sponsored");
   const resume = SHOP_ITEMS.find((item) => item.id === "resume-builder")!;
@@ -54,7 +54,9 @@ test("public storefront renders real purchase paths, seller disclosures, and can
     assert.ok(html.includes('data-shop-item="' + item.id + '"'), item.id + " is server rendered");
     assert.ok(html.includes('href="' + item.href.replaceAll("&", "&amp;") + '"'), item.id + " has its real destination");
   }
-  assert.match(html, /The retailer sets prices, availability, shipping, and returns/);
+  assert.match(html, /Tool purchases are not available yet/);
+  assert.match(html, /href="\/affiliate-disclosure"/);
+  assert.doesNotMatch(html, /homedepot\.com|Browse at The Home Depot/);
   assert.doesNotMatch(html, /Add to cart|Only \d+ left|guaranteed|Affiliate link:/i);
 });
 
@@ -63,4 +65,32 @@ test("tool-category deep links render the tool collection without book checkout 
   const ids = [...html.matchAll(/data-shop-item="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(ids, filterShopItems("tools").map((item) => item.id));
   assert.doesNotMatch(html, /data-cta="shop-direct-ebook"|data-cta="shop-resume-builder"/);
+});
+
+
+test("tools page has usable trade checklists, matching anchors, and an upfront disclosure", async () => {
+  const html = await renderShop("/tools");
+  const ids = [...html.matchAll(/data-tool-guide="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(ids, filterShopItems("tools").map((item) => item.id));
+  for (const id of ids) {
+    assert.ok(html.includes('id="' + id + '"'), id + " has a section");
+    assert.ok(html.includes('href="#' + id + '"'), id + " has a jump link");
+  }
+  assert.ok(html.indexOf('href="/affiliate-disclosure"') < html.indexOf('id="tool-guides"'));
+  assert.match(html, /rel="canonical"[^>]+href="https:\/\/tradehustl3\.com\/tools"/);
+  assert.doesNotMatch(html, /homedepot\.com|Add to cart/);
+});
+
+test("affiliate disclosure accurately distinguishes planned links and our own products", async () => {
+  const html = await renderShop("/affiliate-disclosure");
+  assert.match(html, /rel="canonical"[^>]+href="https:\/\/tradehustl3\.com\/affiliate-disclosure"/);
+  assert.match(html, /Last updated December 7, 2026/);
+  assert.match(html, /does not contain commission-earning tool shopping links/);
+  assert.match(html, /may earn a commission if you click a link and make a qualifying purchase/);
+  assert.match(html, /Book royalties and our direct product sales are separate/);
+  assert.match(html, /href="\/tools"/);
+  assert.match(html, /href="\/privacy"/);
+  const home = await renderShop("/");
+  const footer = home.slice(home.indexOf("<footer"), home.indexOf("</footer>"));
+  assert.match(footer, /href="\/affiliate-disclosure"/);
 });

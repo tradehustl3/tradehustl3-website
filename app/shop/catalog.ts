@@ -1,5 +1,6 @@
 import { AMAZON_PAPERBACK, DIRECT_EBOOK, TEACHERS_GUIDE } from "../book/editions";
 import type { ToolName } from "../tool-silhouettes";
+import { TOOL_GUIDES } from "../tools/catalog";
 
 export type ShopCategory = "all" | "books" | "tools" | "career";
 
@@ -33,11 +34,7 @@ const bookCover = {
   alt: "TRADE HUSTL3: Built by Hustle, Backed by Trades, by Zachary Ellis",
 };
 
-// Retailer collections, not inventory owned or fulfilled by TRADE HUSTL3.
-// Destinations and category contents checked on the retailer's public pages
-// on 2026-12-07. Prices and availability remain with the retailer.
-// There is no affiliate enrollment assumed here. Mark a link as affiliate
-// only after replacing it with the owner's approved tracking link.
+// Tool cards lead to our own editorial guides until approved shopping links exist.
 export const SHOP_ITEMS: readonly ShopItem[] = [
   {
     id: "trade-hustl3-paperback", title: "TRADE HUSTL3", category: "books",
@@ -71,55 +68,13 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
     priceNote: "One-time unlock · free watermarked preview", icon: "multimeter",
     keywords: ["resume", "cv", "cover letter", "job", "career", "application", "pdf", "docx"],
   },
-  {
-    id: "hvac-tools", title: "HVAC & Refrigeration", category: "tools",
-    label: "Tool collection", description: "Browse manifold gauges, refrigerant hoses, vacuum pumps, and tubing tools.",
-    href: "https://www.homedepot.com/b/Heating-Venting-Cooling-HVAC-Supplies-HVAC-Tools/N-5yc1vZc6hj",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "gauge", keywords: ["hvac", "refrigeration", "heating", "cooling", "gauges", "hoses", "pump", "tubing"],
-  },
-  {
-    id: "electrical-tools", title: "Electrical Hand Tools", category: "tools",
-    label: "Tool collection", description: "Explore electrical pliers, screwdrivers, nut drivers, and hand-tool sets.",
-    href: "https://www.homedepot.com/b/Electrical-Electrical-Tools-Electrical-Hand-Tools/N-5yc1vZbm76",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "pliers", keywords: ["electrical", "electrician", "pliers", "screwdriver", "nut driver", "hand tools"],
-  },
-  {
-    id: "plumbing-tools", title: "Plumbing & Pipefitting", category: "tools",
-    label: "Tool collection", description: "Find pipe wrenches, cutters, PEX tools, and drain-cleaning equipment.",
-    href: "https://www.homedepot.com/b/Plumbing-Plumbing-Tools/N-5yc1vZbqlq",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "pipewrench", keywords: ["plumbing", "plumber", "pipe", "pipefitting", "wrench", "cutter", "pex", "drain"],
-  },
-  {
-    id: "welding-tools", title: "Welding & Fabrication", category: "tools",
-    label: "Tool collection", description: "Explore welding machines, supplies, clamps, helmets, and gloves.",
-    href: "https://www.homedepot.com/b/Tools-Welding-Soldering/N-5yc1vZc8lp",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "helmet", keywords: ["welding", "welder", "fabrication", "soldering", "clamp", "helmet", "glove"],
-  },
-  {
-    id: "measuring-tools", title: "Construction & Layout", category: "tools",
-    label: "Tool collection", description: "Browse tape measures, levels, measuring wheels, and laser measuring tools.",
-    href: "https://www.homedepot.com/b/Tools-Hand-Tools-Measuring-Tools/N-5yc1vZc24n",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "level", keywords: ["construction", "carpentry", "carpenter", "layout", "tape", "measure", "level", "laser"],
-  },
-  {
-    id: "maintenance-tools", title: "Maintenance Hand Tools", category: "tools",
-    label: "Tool collection", description: "Explore wrenches, pliers, screwdrivers, hammers, and general hand-tool sets.",
-    href: "https://www.homedepot.com/b/Tools-Hand-Tools/N-5yc1vZc1zg",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "wrench", keywords: ["maintenance", "facilities", "repair", "general labor", "hand tools", "hammer", "wrench", "screwdriver"],
-  },
-  {
-    id: "safety-equipment", title: "Safety & Work Gear", category: "tools",
-    label: "Equipment collection", description: "Browse eye and hearing protection, gloves, hard hats, and protective clothing.",
-    href: "https://www.homedepot.com/b/Safety-Equipment/N-5yc1vZc4ow",
-    action: "Browse at The Home Depot", seller: "The Home Depot", delivery: "Retailer checkout · retailer fulfills your order",
-    priceNote: "See retailer pricing", icon: "hardhat", keywords: ["safety", "ppe", "work", "gear", "hard hat", "gloves", "protection", "glasses", "hearing"],
-  },
+  ...TOOL_GUIDES.map((guide): ShopItem => ({
+    id: guide.id, title: guide.title, category: "tools", label: "Free tool guide",
+    description: guide.description, href: "/tools#" + guide.id,
+    action: "Read the tool guide", seller: "TRADE HUSTL3",
+    delivery: "Planning checklist · tool purchases are not available yet",
+    priceNote: "Free checklist and buying considerations", icon: guide.icon, keywords: guide.keywords,
+  })),
 ];
 
 export function shopCategory(value?: string): ShopCategory {

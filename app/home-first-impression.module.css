@@ -120,6 +120,7 @@
 }
 
 .hubNav .navLink[href="/book"] { --nav-link-accent: var(--paperback-accent); }
+.hubNav .navLink[href="/tools"] { --nav-link-accent: #F1C357; }
 .hubNav .navLink[href="/shop"] { --nav-link-accent: #F1C357; }
 .hubNav .navLink[href="/resume-builder/start"] { --nav-link-accent: #FFFFFF; }
 .hubNav .navLink[href="#lane-title"] { --nav-link-accent: var(--kindle-accent); }
@@ -707,7 +708,7 @@
   }
   /* Book, Shop, Resume Builder, and More keep one readable row on phones. */
   .hubNav .navLink { font-size: .875rem; white-space: nowrap; }
-  .hubNav .navLink[href="#lane-title"], .hubNav .navLink[href="/resources"] { display: none; }
+  .hubNav .navLink[href="/tools"], .hubNav .navLink[href="#lane-title"], .hubNav .navLink[href="/resources"] { display: none; }
   .hubNav .moreNav { display: block; font-size: .875rem; }
   .hubNav .hubSampleLink {
     position: absolute;

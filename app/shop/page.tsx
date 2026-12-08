@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { BrandLockup } from "../brand-lockup";
 import { CtaAnalytics } from "../cta-analytics";
 import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { ResourceFooter } from "../resources/resource-chrome";
@@ -9,10 +8,11 @@ import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolRail } from "../tool-silhouettes";
 import { shopCategory } from "./catalog";
 import { ShopCatalog } from "./shop-catalog";
+import { ShopHeader } from "./shop-header";
 import styles from "./shop.module.css";
 
 const TITLE = "Shop Books, Trade Tools & Career Resources | TRADE HUSTL3";
-const DESCRIPTION = "Shop TRADE HUSTL3 books and teaching resources, preview your trade resume free, and browse physical tool collections by trade.";
+const DESCRIPTION = "Shop TRADE HUSTL3 books and teaching resources, preview your trade resume free, and explore free tool-planning guides by trade.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE }, description: DESCRIPTION,
@@ -41,25 +41,17 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <CtaAnalytics />
       <a href="#catalog" className={styles.skipLink}>Skip to the store</a>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link href="/" aria-label="TRADE HUSTL3 home"><BrandLockup size="sm" appearance="transparent" /></Link>
-          <nav aria-label="Store navigation">
-            <Link href="/book">The Book</Link><Link href="/shop" aria-current="page">Shop</Link>
-            <Link href="/resume-builder/start">Resume Builder</Link><Link href="/resources">Resources</Link>
-          </nav>
-        </div>
-      </header>
+      <ShopHeader current="shop" />
 
       <section className={styles.hero} aria-labelledby="shop-title">
         <div className={styles.heroInner}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>THE TRADE <i className="brand-hustl3">HUSTL3</i> STORE</p>
             <h1 id="shop-title">Build your skill.<span>Gear up for the work.</span></h1>
-            <p className={styles.lead}>Books to find your direction. Tools for your trade. Career resources for your next move.</p>
+            <p className={styles.lead}>Books to find your direction. Tool guides for your trade. Career resources for your next move.</p>
             <div className={styles.heroActions}>
               <a href="#catalog" className={styles.primaryButton}>Shop the collection</a>
-              <Link href="/shop?category=tools#catalog" className={styles.secondaryButton}>Explore trade tools</Link>
+              <Link href="/tools" className={styles.secondaryButton}>Explore trade tools</Link>
             </div>
             <p className={styles.heroFootnote}>Built from real HVAC and facilities maintenance experience.</p>
           </div>

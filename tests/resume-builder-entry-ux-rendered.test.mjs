@@ -23,14 +23,14 @@ const tagWith = (html, marker) => {
 test("hub header links to the store and Resume Builder, preserving book sample and mobile discovery", async () => {
   const html = await render();
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
-  // Desktop keeps all five destinations; the native mobile More menu repeats
-  // only the discovery destinations while Book, Shop, and Resume stay visible.
+  // Desktop keeps all six destinations; the native mobile More menu repeats
+  // the Tools and discovery destinations while Book, Shop, and Resume stay visible.
   const desktop = header.replace(/<details\b[\s\S]*?<\/details>/g, "");
   const links = [...desktop.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]).filter((href) => href !== "#top" && href !== "#book-preview");
-  assert.deepEqual(links, ["/book", "/shop", "/resume-builder/start", "#lane-title", "/resources"]);
+  assert.deepEqual(links, ["/book", "/shop", "/resume-builder/start", "/tools", "#lane-title", "/resources"]);
   const more = header.match(/<details\b[\s\S]*?<\/details>/)?.[0] || "";
   assert.match(more, /<summary>More<\/summary>/);
-  assert.deepEqual([...more.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]), ["#lane-title", "/resources"]);
+  assert.deepEqual([...more.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]), ["/tools", "#lane-title", "/resources"]);
   assert.match(header, /href="\/resume-builder\/start"[^>]*>Resume Builder</);
   assert.match(header, /data-location="header_nav"/);
   assert.match(header, /href="#book-preview"[^>]*data-item="book_sample"[^>]*>Free book sample/);

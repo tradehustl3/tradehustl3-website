@@ -197,7 +197,7 @@ export default function ResumeExamplesCatalogPage() {
           <Link href="/">Home</Link>
           <Link href="/#resume-start">Resume Builder</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
-          <Link href="/privacy">Privacy</Link>
+          <Link href="/tools">Tools</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>
       </footer>

@@ -63,7 +63,7 @@ export function ResourceFooter({
         <nav className={styles.footerLegal} aria-label="Footer legal and support">
           <Link href="/shop">Shop books &amp; trade tools</Link>
           <Link href="/resources">Resource Center</Link>
-          <Link href="/privacy">Privacy</Link>
+          <Link href="/tools">Tools</Link><Link href="/affiliate-disclosure">Affiliate Disclosure</Link><Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/contact">Support</Link>
         </nav>

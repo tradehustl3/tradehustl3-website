@@ -12,6 +12,7 @@ export function PolicyPage({
   summary,
   children,
   showUpdated = true,
+  updated = LEGAL_UPDATED,
 }: {
   eyebrow: string;
   title: string;
@@ -19,6 +20,7 @@ export function PolicyPage({
   children: ReactNode;
   /** Legal pages show their revision date; non-policy pages (e.g. /subscribed) opt out. */
   showUpdated?: boolean;
+  updated?: string;
 }) {
   return (
     <main className="policy-page">
@@ -35,7 +37,7 @@ export function PolicyPage({
         <p className="section-label">/ {eyebrow}</p>
         <h1>{title}</h1>
         <p>{summary}</p>
-        {showUpdated ? <small>Last updated {LEGAL_UPDATED}</small> : null}
+        {showUpdated ? <small>Last updated {updated}</small> : null}
       </section>
 
       <article className="policy-content">{children}</article>
@@ -43,6 +45,8 @@ export function PolicyPage({
       <footer className="policy-footer">
         <div><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong><p>Atlanta, Georgia · BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p></div>
         <div className="policy-footer-links">
+          <Link href="/tools">Tools</Link>
+          <Link href="/affiliate-disclosure">Affiliate Disclosure</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/resume-builder/refund-policy">Resume refunds</Link>
