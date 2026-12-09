@@ -6,14 +6,14 @@ import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
-  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl,
+  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks,
   isToolStoreLive, isTradeLive, picksFor, toolStorePath, toolStoreTrade,
   type ToolPick, type ToolPlacement, type ToolStoreTradeSlug,
 } from "./tool-catalog";
 import styles from "./tool-store.module.css";
 
-const HUB_TITLE = "Skilled-Trades Tool Lists by Career Stage | TRADE HUSTL3";
-const HUB_DESCRIPTION = "Build your tool kit with TRADE HUSTL3. Free starter checklists for HVAC and facilities maintenance, organized around Enter, Earn, Elevate.";
+const HUB_TITLE = "Tool Picks for the Skilled Trades | TRADE HUSTL3";
+const HUB_DESCRIPTION = "Explore tool picks for HVAC and facilities maintenance, with real product photos, practical details, and direct links to the retailer.";
 const pageClassName = [styles.page, homeBodyFont.variable, homeDisplayFont.variable].join(" ");
 
 /** Product recommendations stay out of search until the owner approves a complete list. */
@@ -44,7 +44,7 @@ function StoreHeader() {
         <span>Tools for<br />the trades</span>
       </Link>
       <nav className={styles.nav} aria-label="Tool store navigation">
-        <Link href={toolStorePath()}>Tool guides</Link>
+        <Link href={toolStorePath()}>Tool picks</Link>
         <Link href="/book" data-cta="the-book" data-cta-location="tools_header">The book</Link>
         <Link className={styles.navCta} href="/resume-builder/start" data-cta="resume_builder" data-cta-location="tools_header">Free resume preview</Link>
       </nav>
@@ -75,14 +75,37 @@ function StoreFooter() {
   );
 }
 function PickCard({ pick, placement, location }: { pick: ToolPick; placement: ToolPlacement; location: string }) {
+  const href = amazonProductUrl(pick.asin, placement);
+  const analytics = { "data-analytics-event": "cta_click", "data-location": location, "data-item": pick.id, "data-destination": "amazon" };
   return (
     <article className={styles.pick}>
-      <ToolSilhouette name={pick.silhouette} size={56} className={styles.pickArt} />
-      <h4>{pick.name}</h4><p className={styles.whoFor}>{pick.whoFor}</p>
-      <p className={styles.why}><strong>Why Mr. <i className="brand-hustl3">HUSTL3</i> picks it:</strong> {pick.why}</p>
-      <a className={styles.primaryButton} href={amazonProductUrl(pick.asin, placement)} target="_blank" rel="sponsored nofollow noopener noreferrer"
-        data-analytics-event="cta_click" data-location={location} data-item={pick.id} data-destination="amazon">Check price on Amazon</a>
+      <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
+        {pick.image ? <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" /> : <ToolSilhouette name={pick.silhouette} size={120} className={styles.pickArt} />}
+      </a>
+      <div className={styles.productCopy}>
+        {(pick.brand || pick.model) && <p className={styles.productModel}>{[pick.brand, pick.model].filter(Boolean).join(" / ")}</p>}
+        <h3><a href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>{pick.name}</a></h3>
+        <p className={styles.whoFor}>{pick.whoFor}</p>
+        {pick.features && <ul className={styles.productFeatures} aria-label="Product features">{pick.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}
+        <p className={styles.why}>{pick.why}</p>
+        <a className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
+        <p className={styles.productRetailer}>Sold by the retailer · Opens in a new tab</p>
+      </div>
     </article>
+  );
+}
+function FeaturedTools() {
+  const picks = approvedPicks();
+  if (picks.length === 0) return null;
+  return (
+    <section className={styles.featured} id="tool-picks" aria-labelledby="picks-title">
+      <div className={styles.sectionHeading}>
+        <div><p className={styles.eyebrow}>SELECTED FOR THE WORK</p><h2 id="picks-title">Make room in your bag.</h2></div>
+        <p>See the tool. Know its purpose.<br />Check the current price at the retailer.</p>
+      </div>
+      <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>
+      <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" />)}</div>
+    </section>
   );
 }
 function TierSection({ trade, tier }: { trade: ToolStoreTradeSlug; tier: (typeof TOOL_TIERS)[number] }) {
@@ -147,7 +170,7 @@ function Stages() {
 }
 
 export function ToolStoreHub() {
-  const live = isToolStoreLive();
+  const live = approvedPicks().length > 0;
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath()}#webpage`,
     url: `${SITE_URL}${toolStorePath()}`, name: HUB_TITLE, description: HUB_DESCRIPTION, isPartOf: { "@id": `${SITE_URL}/#website` },
@@ -155,15 +178,15 @@ export function ToolStoreHub() {
   return (
     <main className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
-      <a href="#trades" className={styles.skipLink}>Skip to tool guides</a><StoreHeader />
+      <a href={live ? "#tool-picks" : "#trades"} className={styles.skipLink}>Skip to {live ? "the tool picks" : "tool guides"}</a><StoreHeader />
       <section className={styles.hero} aria-labelledby="tools-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>TRADE <i className="brand-hustl3">HUSTL3</i> / TOOL GUIDE</p>
           <h1 id="tools-title">Build your kit.<span>Build your future.</span></h1>
-          <p className={styles.lede}>The right tools for the work ahead. Know what belongs in your bag, what fits your trade, and what can wait.</p>
+          <p className={styles.lede}>Tools with a purpose. Explore the gear, see what it does, and go straight to the retailer when you’re ready.</p>
           <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
-            <a className={styles.secondaryButton} href="#starter-kit" data-cta="starter_checklist" data-cta-location="tools_hero">Start my tool checklist</a>
+            <a className={styles.primaryButton} href={live ? "#tool-picks" : "#trades"} data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">{live ? "Explore the tool picks" : "Find tools for my trade"}</a>
+            <a className={styles.secondaryButton} href="#trades" data-cta="trade_guides" data-cta-location="tools_hero">Find my trade guide</a>
           </div>
           <p className={styles.experience}><strong>Built from field experience</strong><span>By Zachary Ellis · 10+ years in HVAC &amp; facilities maintenance</span></p>
         </div>
@@ -172,10 +195,11 @@ export function ToolStoreHub() {
           <figcaption><span>BRING THE HUSTLE</span><strong>Build the skills.<br />Carry the right tools.</strong></figcaption>
         </figure>
       </section>
+      <FeaturedTools />
       <nav className={styles.quickNav} aria-label="Explore the tool guide">
+        {live ? <a href="#tool-picks">Explore the picks<span>Real products. Direct links.</span></a> : <a href="#career-stages">Know your stage<span>Enter · Earn · Elevate</span></a>}
         <a href="#trades">Find your trade<span>Tools that fit your work</span></a>
-        <a href="#career-stages">Know your stage<span>Enter · Earn · Elevate</span></a>
-        <a href="#starter-kit">Build your checklist<span>Start with what you need</span></a>
+        <a href="#next-title">Plan your next move<span>The book &amp; Teacher’s Guide</span></a>
       </nav>
       <section className={styles.trades} id="trades" aria-labelledby="trades-title">
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>YOUR TRADE. YOUR TOOL BAG.</p><h2 id="trades-title">Gear up for your lane.</h2></div><p>Start with a free planning guide. <br />Build around the work in front of you.</p></div>
@@ -188,12 +212,12 @@ export function ToolStoreHub() {
           </Link>
         ))}</div>
       </section>
-      <Stages /><StarterChecklist /><NextMove />
+      <Stages /><NextMove />
       <section className={styles.faq} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
         <div>
           <details><summary>Do I need a full tool set to get started?</summary><p>Start with your school or employer’s requirements and what they provide. Buy the essentials for your assigned work, then add tools as you learn and your responsibilities grow.</p></details>
-          <details><summary>Can I buy tools directly from TRADE HUSTL3?</summary><p>These are planning guides. {live ? "Approved product links take you to the retailer, which handles checkout, shipping, and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
+          <details><summary>How do I buy a tool?</summary><p>{live ? "Tap a product photo or its Check price on Amazon button to open that product’s listing. The retailer handles current pricing, checkout, shipping, and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
           <details><summary>How are tool recommendations chosen?</summary><p>The guides draw on Zachary Ellis’s HVAC and facilities maintenance experience. Specific product picks are reviewed before publication. Choose tools suited to your tasks, required training, and workplace procedures.</p></details>
         </div>
       </section>

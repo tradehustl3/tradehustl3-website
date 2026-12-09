@@ -8,12 +8,12 @@
  * Rules (do not loosen without the owner's sign-off):
  * - Only Zachary Ellis approves a pick. A pick without `approvedOn` is a draft:
  *   it is never rendered, linked or counted toward a trade going live.
- * - `why` and `whoFor` must be true, in his own words, from his real use of the
- *   tool or the trade. No invented specs, prices, ratings or review counts.
+ * - Product descriptions must be supported by the product listing or real field
+ *   experience. No invented personal endorsements, prices, ratings or reviews.
  * - No prices anywhere on the site. Amazon prices change and Associates rules
  *   forbid showing stale ones; buttons say "Check price on Amazon".
- * - No Amazon product photos are copied into the repo. Cards use the original
- *   TRADE HUSTL3 tool silhouettes (or, later, his own photos).
+ * - Use the exact product's photograph when available. Record its source;
+ *   never substitute generated product photos or scrape Amazon image assets.
  * - Amazon links go only through `amazonProductUrl`, so every link carries a tag.
  */
 import type { TradeFamilySlug } from "../resources/credential-library";
@@ -86,23 +86,54 @@ export type ToolPick = {
   tier: ToolTier;
   /** 10-character Amazon product ID from the product page URL (/dp/XXXXXXXXXX). */
   asin: string;
-  /** Why he recommends it, in his words. */
+  /** Useful product details, without inventing a personal testimonial. */
   why: string;
   /** Who it is for, e.g. "First-year helpers". */
   whoFor: string;
   silhouette: ToolName;
+  /** Exact product photo and its source, kept alongside the recommendation. */
+  image?: { src: string; alt: string; width: number; height: number; source: string };
+  /** Concise, verified specifications displayed above the product description. */
+  features?: readonly string[];
+  brand?: string;
+  model?: string;
   /** ISO date the owner approved this pick; null keeps it a hidden draft. */
   approvedOn: string | null;
-  /** ISO date the Amazon listing was last checked (still sold, same product, good rating). */
+  /** ISO date the product identity and specifications were last checked. */
   lastCheckedOn: string | null;
 };
 
 /**
- * Approved picks go here. Empty until the owner approves the first shortlist,
- * so the store stays hidden (noindex, out of the sitemap, no homepage card)
- * instead of launching half-built.
+ * The owner approved the Malco MSHC and rechargeable headlamp on 2026-12-09.
+ * The headlamp stays out of the catalog until its exact listing and photo are
+ * supplied. Never guess an ASIN or substitute a different headlamp.
+ * Individual approved picks can appear on the hub before a full trade list is
+ * ready; the per-trade indexing and homepage gates still require all tiers.
  */
-export const TOOL_PICKS: readonly ToolPick[] = [];
+export const TOOL_PICKS: readonly ToolPick[] = [
+  {
+    id: "malco-mshc",
+    name: "Malco C-RHEX Reversible Hex Driver",
+    brand: "Malco",
+    model: "MSHC",
+    trades: ["hvac", "facilities-maintenance"],
+    tier: "enter",
+    asin: "B07BFQCJLF",
+    why: "Switch between ¼″ and ⁵⁄₁₆″ hex fasteners with one reversible socket. Remove the socket to clear metal shavings from the magnet before the next job.",
+    whoFor: "HVAC & facilities maintenance",
+    silhouette: "screwdriver",
+    features: ["¼″ + ⁵⁄₁₆″", "2″ length", "Cleanable magnet"],
+    image: {
+      src: "/tools/products/malco-mshc.jpg",
+      alt: "Malco MSHC black reversible hex driver with red and yellow size rings",
+      width: 500,
+      height: 500,
+      source: "https://d3501hjdis3g5w.cloudfront.net/images/products/zoom/mshcmalco01jan26.jpg",
+    },
+    approvedOn: "2026-12-09",
+    lastCheckedOn: "2026-12-09",
+  },
+];
 
 /** A trade page goes live with at least one approved pick in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
