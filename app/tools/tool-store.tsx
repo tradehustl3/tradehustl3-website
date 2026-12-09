@@ -106,7 +106,7 @@ function StarterChecklist({ trade }: { trade?: ToolStoreTradeSlug }) {
   return (
     <section className={styles.starter} id="starter-kit" aria-labelledby="starter-title">
       <div className={styles.sectionCopy}>
-        <p className={styles.eyebrow}>YOUR FIRST TOOL BAG</p><h2 id="starter-title">Start with<br />the essentials.</h2>
+        <p className={styles.eyebrow}>YOUR FIRST TOOL BAG</p><h2 id="starter-title">Start with <br />the essentials.</h2>
         <p>A practical starting point for many service roles. Check off what you already have, then compare the gaps with your school or employer’s list.</p>
         <p className={styles.note}>Your role sets the requirements. Confirm which tools and protective equipment your employer provides before you spend.</p>
         {trade && <div className={styles.tradeTip}><strong>{trade === "hvac" ? "For your HVAC kit" : "For your maintenance kit"}</strong><p>{trade === "hvac" ? "Ask which electrical test instruments, service tools, and refrigerant equipment your role requires. Match each purchase to your training and assigned work." : "Ask which plumbing, electrical, patching, and repair tasks you will handle. Build around those tasks and the tools your property already supplies."}</p></div>}
@@ -127,7 +127,7 @@ function NextMove() {
         <Image src="/optimized/teachers-guide-cover-v1.webp" alt="TRADE HUSTL3 Teacher’s Guide" width={300} height={388} />
       </div>
       <div className={styles.nextCopy}>
-        <p className={styles.eyebrow}>THE TOOLS. THE KNOWLEDGE. THE NEXT MOVE.</p><h2 id="next-title">Put a plan<br />behind the hustle.</h2>
+        <p className={styles.eyebrow}>THE TOOLS. THE KNOWLEDGE. THE NEXT MOVE.</p><h2 id="next-title">Put a plan <br />behind the hustle.</h2>
         <p>Explore the TRADE <i className="brand-hustl3">HUSTL3</i> book and Teacher’s Guide. Then turn your real skills and experience into a resume built for the trades.</p>
         <Link className={styles.primaryButton} href="/book" data-analytics-event="cta_click" data-location="tools_next_move" data-item="the_book" data-primary-cta="true">Explore the book &amp; Teacher’s Guide</Link>
         <Link className={styles.lightButton} href="/resume-builder/start" data-analytics-event="cta_click" data-location="tools_next_move" data-item="resume_builder">Start my free resume preview</Link>
@@ -140,7 +140,7 @@ function Stages() {
   const icons: readonly ToolName[] = ["tape", "multimeter", "gauge"];
   return (
     <section className={styles.how} id="career-stages" aria-labelledby="how-title">
-      <div className={styles.sectionCopy}><p className={styles.eyebrow}>ENTER • EARN • ELEVATE</p><h2 id="how-title">Grow your kit<br />with your skills.</h2><p>You don’t need every tool on day one. Buy for the work you do now, then build as your responsibilities grow.</p></div>
+      <div className={styles.sectionCopy}><p className={styles.eyebrow}>ENTER • EARN • ELEVATE</p><h2 id="how-title">Grow your kit <br />with your skills.</h2><p>You don’t need every tool on day one. Buy for the work you do now, then build as your responsibilities grow.</p></div>
       <ol className={styles.tierList}>{TOOL_TIERS.map((tier, index) => <li key={tier.id}><span className={styles.stageArt}><ToolSilhouette name={icons[index]} size={36} /></span><div><b>{tier.label}</b><h3>{tier.question}</h3><p>{tier.summary}</p></div></li>)}</ol>
     </section>
   );
@@ -178,7 +178,7 @@ export function ToolStoreHub() {
         <a href="#starter-kit">Build your checklist<span>Start with what you need</span></a>
       </nav>
       <section className={styles.trades} id="trades" aria-labelledby="trades-title">
-        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>YOUR TRADE. YOUR TOOL BAG.</p><h2 id="trades-title">Gear up for your lane.</h2></div><p>Start with a free planning guide.<br />Build around the work in front of you.</p></div>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>YOUR TRADE. YOUR TOOL BAG.</p><h2 id="trades-title">Gear up for your lane.</h2></div><p>Start with a free planning guide. <br />Build around the work in front of you.</p></div>
         <div className={styles.tradeGrid}>{TOOL_STORE_TRADES.map((trade) => (
           <Link key={trade.slug} className={styles.tradeCard} href={toolStorePath(trade.slug)} data-analytics-event="cta_click" data-location="tools_hub_trades" data-item={`tools_${trade.slug}`}>
             <ToolSilhouette name={trade.slug === "hvac" ? "gauge" : "pipewrench"} size={176} className={styles.tradeArt} />
@@ -190,7 +190,7 @@ export function ToolStoreHub() {
       </section>
       <Stages /><StarterChecklist /><NextMove />
       <section className={styles.faq} aria-labelledby="faq-title">
-        <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools.<br />Informed choices.</h2></div>
+        <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
         <div>
           <details><summary>Do I need a full tool set to get started?</summary><p>Start with your school or employer’s requirements and what they provide. Buy the essentials for your assigned work, then add tools as you learn and your responsibilities grow.</p></details>
           <details><summary>Can I buy tools directly from TRADE HUSTL3?</summary><p>These are planning guides. {live ? "Approved product links take you to the retailer, which handles checkout, shipping, and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
