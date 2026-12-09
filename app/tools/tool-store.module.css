@@ -37,15 +37,18 @@
 .skipLink { position: absolute; top: 8px; left: 16px; z-index: 100; padding: 12px 20px; background: white; color: var(--ink); transform: translateY(-200%); }
 .skipLink:focus { transform: translateY(0); }
 
-.header { background: #fff; border-bottom: 1px solid var(--line); }
+/* Match the homepage's dark-blue hub header and outlined action. */
+.header { background: linear-gradient(110deg, #102e50, #071c30); color: #fff; border-bottom: 1px solid #6fa7d766; }
+.header a:focus-visible { outline-color: #fff; }
 .headerInner { max-width: 1280px; min-height: 100px; margin: auto; padding: 12px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; flex-shrink: 0; gap: 20px; }
 .brand img { width: 104px; height: auto; }
-.brand > span { border-left: 1px solid var(--line); padding-left: 20px; color: var(--ink); font-weight: 700; font-size: .875rem; line-height: 1.35; letter-spacing: .055em; text-transform: uppercase; }
+.brand > span { border-left: 1px solid #6fa7d766; padding-left: 20px; color: #e6eef6; font-weight: 700; font-size: .875rem; line-height: 1.35; letter-spacing: .055em; text-transform: uppercase; }
 .nav { display: flex; align-items: center; gap: 28px; }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 1rem; }
 .nav a:hover { text-decoration: underline; }
-.nav .navCta { min-height: 46px; padding: 8px 18px; border: 1px solid var(--ink); border-radius: 4px; }
+.nav .navCta { min-height: 46px; padding: 8px 18px; border: 1px solid #f1c357a6; border-radius: 4px; background-color: #183558; color: #f1c357; }
+.nav .navCta:hover, .nav .navCta:focus-visible { background-color: #21456b; border-color: #f1c357; color: #fff; }
 
 .hero { max-width: 1280px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; margin: auto; padding: 48px 40px 44px; gap: 20px; background: linear-gradient(135deg, #e5f2fa, var(--canvas) 60%, #fff); }
 .heroCopy { position: relative; z-index: 1; padding: 20px 0; }
