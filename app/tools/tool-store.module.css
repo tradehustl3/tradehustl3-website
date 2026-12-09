@@ -6,6 +6,9 @@
   --brand-text-red: #d71920;
   --line: #d5e1ed;
   --canvas: #f3f7fc;
+  --section-blue: #103966;
+  --section-blue-mid: #3773a3;
+  --section-blue-light: #d6e9f5;
   min-height: 100vh;
   background: var(--canvas);
   color: var(--ink);
@@ -44,7 +47,7 @@
 .nav a:hover { text-decoration: underline; }
 .nav .navCta { min-height: 46px; padding: 8px 18px; border: 1px solid var(--ink); border-radius: 4px; }
 
-.hero { max-width: 1280px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; margin: auto; padding: 48px 40px 44px; gap: 20px; }
+.hero { max-width: 1280px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; margin: auto; padding: 48px 40px 44px; gap: 20px; background: linear-gradient(135deg, #e2eff9, var(--canvas) 60%, #fff); }
 .heroCopy { position: relative; z-index: 1; padding: 20px 0; }
 .page .eyebrow { margin: 0 0 18px; color: #52697d; font-size: .875rem; font-weight: 700; line-height: 1.5; letter-spacing: .1em; }
 .hero .eyebrow::before, .tradeHero > .eyebrow::before { display: inline-block; content: ""; width: 24px; height: 3px; margin: 0 12px 4px 0; background: var(--red); }
@@ -75,16 +78,19 @@
 .sectionHeading .eyebrow, .sectionCopy .eyebrow { margin-bottom: 12px; }
 .sectionHeading > p { margin: 0 0 4px; color: var(--muted); }
 .tradeGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-.tradeCard { position: relative; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; min-height: 302px; padding: 30px; background: var(--navy); color: white; border-top: 4px solid var(--red); border-radius: 3px; }
-.tradeCard:nth-child(2) { background: #173b5b; }
+.tradeCard { position: relative; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; min-height: 302px; padding: 30px; background: linear-gradient(135deg, var(--section-blue), #235783); color: white; border-top: 4px solid var(--red); border-radius: 3px; }
+.tradeCard:nth-child(2) { background: linear-gradient(135deg, #173f6b, #286491); }
 .tradeCard > :not(svg) { position: relative; z-index: 1; }
-.tradeKicker { margin-bottom: 30px; color: #c2d3e2; font-size: .8125rem; font-weight: 600; letter-spacing: .09em; }
+.tradeKicker { margin-bottom: 30px; color: #fff; font-size: .8125rem; font-weight: 600; letter-spacing: .09em; }
 .tradeCard h3 { font-size: clamp(2rem, 3vw, 2.6rem); }
-.tradeCard > p { max-width: 345px; margin: 12px 0 22px; color: #d3e1ed; }
-.tradeArt { position: absolute; top: 38px; right: -15px; color: #9cbedc; opacity: .1; transform: rotate(-16deg); }
+.tradeCard > p { max-width: 345px; margin: 12px 0 22px; color: #fff; }
+.tradeArt { position: absolute; top: 38px; right: -15px; color: #fff; opacity: .08; transform: rotate(-16deg); }
 .tradeLink { margin-top: auto; padding: 6px 0; border-bottom: 2px solid #f0444a; font-weight: 600; }
 .tradeCard:hover .tradeLink { border-color: white; }
-.how { display: grid; grid-template-columns: .85fr 1.15fr; gap: 80px; border-block: 1px solid var(--line); }
+.how { --muted: #3a536a; position: relative; isolation: isolate; display: grid; grid-template-columns: .85fr 1.15fr; gap: 80px; border-top: 3px solid #6fa7d7; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--section-blue-light), #edf6fc 48%, var(--canvas)); }
+.how::before { content: ""; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: url("/optimized/atmosphere/book-plumber-standing.webp") left -45px bottom 8% / 190px auto no-repeat, url("/optimized/atmosphere/book-tradeswoman.webp") right -25px bottom 10% / 170px auto no-repeat; opacity: .06; mask-image: linear-gradient(180deg, transparent, #000 22%, #000 76%, transparent); }
+.how > * { position: relative; z-index: 1; }
+.how .eyebrow { color: #294e6d; }
 .sectionCopy > p:not(.eyebrow) { max-width: 420px; margin: 22px 0 0; color: var(--muted); }
 .tierList { display: grid; gap: 24px; padding: 0; margin: 0; list-style: none; }
 .tierList li { display: grid; grid-template-columns: 56px 1fr; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
@@ -107,18 +113,23 @@
 .tradeTip { margin-top: 24px; padding: 20px; background: #e5edf7; border-left: 3px solid var(--red); }
 .tradeTip p { margin: 8px 0 0; color: var(--muted); font-size: 1rem; }
 
-.nextMove { --brand-text-red: #ff3038; display: grid; grid-template-columns: 1fr 1.15fr; gap: 70px; align-items: center; padding: 58px 64px; max-width: 1200px; margin: 0 auto; background: var(--navy); color: white; border-top: 4px solid var(--red); }
+.nextMove { --brand-text-red: #d71920; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; padding: 58px 48px; max-width: 1200px; margin: 0 auto; background: radial-gradient(ellipse 65% 45% at 15% 60%, #8cc0e433, transparent 90%), linear-gradient(180deg, var(--section-blue) 0%, var(--section-blue-mid) 20%, var(--section-blue-light) 54%, #f5faff 82%, #fff 100%); color: var(--ink); border-top: 4px solid var(--red); }
+.nextMove::before { content: ""; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: url("/optimized/atmosphere/book-plumber-standing.webp") left -30px bottom / 180px auto no-repeat, url("/optimized/atmosphere/book-tradeswoman.webp") right -25px bottom / 150px auto no-repeat; opacity: .06; mask-image: linear-gradient(180deg, transparent 10%, #000 58%, transparent); }
+.nextMove > * { position: relative; z-index: 1; }
 .bookArt { display: flex; align-items: center; justify-content: center; padding: 20px 0; }
 .bookArt img { display: block; position: relative; width: 47%; height: auto; object-fit: contain; box-shadow: 10px 20px 24px #0005; }
 .bookArt img:first-child { z-index: 1; transform: rotate(-6deg); }
 .bookArt img + img { transform: rotate(6deg); margin: 42px 0 0 -14px; }
-.nextCopy .eyebrow { color: #bcd0e1; font-size: .8125rem; }
+.nextCopy { padding: 28px; border: 1px solid #ffffffa3; border-radius: 4px; background: rgb(255 255 255 / .97); box-shadow: 0 12px 32px #1039660f; }
+.nextCopy .eyebrow { color: #52697d; font-size: .8125rem; }
 .nextCopy h2 { font-size: clamp(2.5rem, 4vw, 3.65rem); }
-.nextCopy > p:not(.eyebrow, .previewNote) { margin: 20px 0 24px; color: #d0deea; }
+.nextCopy > p:not(.eyebrow, .previewNote) { margin: 20px 0 24px; color: var(--muted); }
 .nextCopy > a { display: flex; width: 100%; margin-top: 12px; }
 .lightButton { border-color: #b1c2d2; background: transparent; color: #fff; }
 .lightButton:hover { background: #193e5e; }
-.nextCopy .previewNote { margin: 14px 0 0; color: #c0d1e0; font-size: .875rem; text-align: center; }
+.nextCopy .lightButton { border-color: #90a5ba; background: transparent; color: var(--ink); }
+.nextCopy .lightButton:hover { border-color: var(--ink); background: #e4edf7; }
+.nextCopy .previewNote { margin: 14px 0 0; color: var(--muted); font-size: .875rem; text-align: center; }
 .faq { display: grid; grid-template-columns: .85fr 1.15fr; gap: 80px; padding-bottom: 30px; }
 .faq .eyebrow { margin-bottom: 12px; }
 .faq details { border-bottom: 1px solid var(--line); }
@@ -140,7 +151,7 @@
 .footer nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9375rem; }
 .footer a:hover { text-decoration: underline; }
 .legal { max-width: 1200px; margin: 28px auto 0; padding-top: 20px; border-top: 1px solid #c7d7e8; color: var(--muted); font-size: .875rem; }
-.tradeHero { max-width: 1280px; margin: auto; padding: 60px 40px 30px; }
+.tradeHero { max-width: 1280px; margin: auto; padding: 60px 40px 30px; background: linear-gradient(135deg, #e2eff9, var(--canvas) 65%); }
 .tradeHero .eyebrow a { text-decoration: underline; }
 .tradeHero .lede { max-width: 660px; }
 .reviewNote { margin: 18px 0 0; color: var(--muted); font-size: .9375rem; }
@@ -205,6 +216,7 @@
   .tradeArt { top: 30px; right: -35px; }
   .tradeCard > p { max-width: 300px; font-size: 1rem; }
   .how, .starter, .faq { gap: 28px; }
+  .how::before { background-position: left -95px bottom 12%, right -85px bottom 16%; background-size: 170px auto, 145px auto; opacity: .045; }
   .sectionCopy > p:not(.eyebrow) { margin-top: 16px; }
   .sectionCopy br, .faq h2 br { display: none; }
   .tierList li { grid-template-columns: 36px 1fr; gap: 16px; }
@@ -212,6 +224,8 @@
   .tierList p { font-size: 1rem; }
   .checkItem { padding-block: 16px; }
   .nextMove { grid-template-columns: 1fr; gap: 20px; padding: 28px 24px 30px; margin-inline: 20px; }
+  .nextMove::before { background-position: left -90px bottom 4%, right -80px bottom 6%; opacity: .045; }
+  .nextCopy { padding: 24px 18px; }
   .bookArt { max-width: 330px; padding: 10px 0 20px; margin: auto; }
   .bookArt img { width: 46%; }
   .nextCopy h2 { font-size: 2.75rem; }
