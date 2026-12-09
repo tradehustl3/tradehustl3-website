@@ -47,7 +47,7 @@
 .nav a:hover { text-decoration: underline; }
 .nav .navCta { min-height: 46px; padding: 8px 18px; border: 1px solid var(--ink); border-radius: 4px; }
 
-.hero { max-width: 1280px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; margin: auto; padding: 48px 40px 44px; gap: 20px; background: linear-gradient(135deg, #e2eff9, var(--canvas) 60%, #fff); }
+.hero { max-width: 1280px; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; margin: auto; padding: 48px 40px 44px; gap: 20px; background: linear-gradient(135deg, #e5f2fa, var(--canvas) 60%, #fff); }
 .heroCopy { position: relative; z-index: 1; padding: 20px 0; }
 .page .eyebrow { margin: 0 0 18px; color: #52697d; font-size: .875rem; font-weight: 700; line-height: 1.5; letter-spacing: .1em; }
 .hero .eyebrow::before, .tradeHero > .eyebrow::before { display: inline-block; content: ""; width: 24px; height: 3px; margin: 0 12px 4px 0; background: var(--red); }
@@ -57,7 +57,7 @@
 .primaryButton, .secondaryButton, .lightButton { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 13px 22px; border: 1px solid transparent; border-radius: 4px; font: 700 1rem/1.4 var(--font-home-body), Arial, sans-serif; text-align: center; text-decoration: none; transition: background .18s, border-color .18s; }
 .primaryButton { background: var(--red); color: #fff; }
 .primaryButton:hover { background: #c2111a; }
-.secondaryButton { border-color: #90a5ba; background: transparent; color: var(--ink); }
+.secondaryButton { border-color: #6d879e; background: transparent; color: var(--ink); }
 .secondaryButton:hover { background: #e4edf7; border-color: var(--ink); }
 .experience { display: flex; flex-direction: column; gap: 4px; margin: 28px 0 0; padding-left: 16px; border-left: 3px solid var(--red); font-size: .875rem; color: var(--muted); line-height: 1.5; }
 .experience strong { color: var(--ink); font-size: 1rem; font-weight: 600; }
@@ -127,7 +127,7 @@
 .nextCopy > a { display: flex; width: 100%; margin-top: 12px; }
 .lightButton { border-color: #b1c2d2; background: transparent; color: #fff; }
 .lightButton:hover { background: #193e5e; }
-.nextCopy .lightButton { border-color: #90a5ba; background: transparent; color: var(--ink); }
+.nextCopy .lightButton { border-color: #6d879e; background: transparent; color: var(--ink); }
 .nextCopy .lightButton:hover { border-color: var(--ink); background: #e4edf7; }
 .nextCopy .previewNote { margin: 14px 0 0; color: var(--muted); font-size: .875rem; text-align: center; }
 .faq { display: grid; grid-template-columns: .85fr 1.15fr; gap: 80px; padding-bottom: 30px; }
@@ -151,7 +151,7 @@
 .footer nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9375rem; }
 .footer a:hover { text-decoration: underline; }
 .legal { max-width: 1200px; margin: 28px auto 0; padding-top: 20px; border-top: 1px solid #c7d7e8; color: var(--muted); font-size: .875rem; }
-.tradeHero { max-width: 1280px; margin: auto; padding: 60px 40px 30px; background: linear-gradient(135deg, #e2eff9, var(--canvas) 65%); }
+.tradeHero { max-width: 1280px; margin: auto; padding: 60px 40px 30px; background: linear-gradient(135deg, #e5f2fa, var(--canvas) 65%); }
 .tradeHero .eyebrow a { text-decoration: underline; }
 .tradeHero .lede { max-width: 660px; }
 .reviewNote { margin: 18px 0 0; color: var(--muted); font-size: .9375rem; }
