@@ -3,6 +3,7 @@
   --navy: #091f34;
   --muted: #4c6276;
   --red: #e51b23;
+  --brand-text-red: #d71920;
   --line: #d5e1ed;
   --canvas: #f3f7fc;
   min-height: 100vh;
@@ -130,9 +131,9 @@
 .disclosure { max-width: 1200px; margin: 0 auto 58px; padding: 28px 0 0; color: var(--muted); font-size: .9375rem; scroll-margin-top: 20px; }
 .disclosure strong { color: var(--ink); font-size: 1rem; font-weight: 600; }
 .disclosure p { max-width: 900px; margin: 8px 0 0; }
-.footer { --brand-text-red: var(--red); display: block; min-height: 0; background: #e8f0f9; color: var(--ink); border-top: 1px solid var(--line); padding: 42px 40px 24px; font: inherit; text-transform: none; letter-spacing: 0; }
+.footer { --brand-text-red: #d71920; display: block; min-height: 0; background: #e8f0f9; color: var(--ink); border-top: 1px solid var(--line); padding: 42px 40px 24px; font: inherit; text-transform: none; letter-spacing: 0; }
 .footerInner { display: flex; align-items: flex-start; justify-content: space-between; gap: 40px; max-width: 1200px; margin: auto; color: var(--ink); }
-.footerBrand { display: block; font-family: var(--font-home-display), Arial, sans-serif; font-size: 2.25rem; font-weight: 800; line-height: 1.1; }
+.footerBrand { --brand-text-red: var(--red); display: block; font-family: var(--font-home-display), Arial, sans-serif; font-size: 2.25rem; font-weight: 800; line-height: 1.1; }
 .footerInner p { margin: 10px 0 8px; color: var(--muted); font-size: 1rem; }
 .footerInner > div > span { font-size: .875rem; font-weight: 600; letter-spacing: .08em; }
 .footer nav { display: grid; grid-template-columns: repeat(2, auto); gap: 4px 36px; }
