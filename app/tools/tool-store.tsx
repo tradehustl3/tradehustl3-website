@@ -101,7 +101,7 @@ function FeaturedTools() {
     <section className={styles.featured} id="tool-picks" aria-labelledby="picks-title">
       <div className={styles.sectionHeading}>
         <div><p className={styles.eyebrow}>SELECTED FOR THE WORK</p><h2 id="picks-title">Make room in your bag.</h2></div>
-        <p>See the tool. Know its purpose.<br />Check the current price at the retailer.</p>
+        <p>See the tool. Know its purpose. <br />Check the current price at the retailer.</p>
       </div>
       <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>
       <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" />)}</div>
