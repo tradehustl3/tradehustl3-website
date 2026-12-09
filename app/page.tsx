@@ -16,6 +16,8 @@ import footerPolish from './home-footer-polish.module.css';
 import hubStyles from './home-storefront.module.css';
 import { FreeGuides } from './home-free-guides';
 import { TurnSkillsIntoOpportunity } from './home-opportunity';
+import { HomeToolStore } from './home-tool-store';
+import { isToolStoreLive, toolStorePath } from './tools/tool-catalog';
 import { ResumeFirstBody, ResumeFirstTop } from './home-resume-first';
 import { ResumeQuickStart } from './home-resume-quick-start';
 import { KnowYourTrade } from './home-know-your-trade';
@@ -54,6 +56,7 @@ function HubHome() {
       <ResumeQuickStart />
       <BookBenefits />
       <TurnSkillsIntoOpportunity />
+      <HomeToolStore />
       <section className={`${hubStyles.lane} ${hubStyles.goldDivider}`} aria-labelledby="lane-title">
         <div className={`${hubStyles.laneIntro} ${hubStyles.sectionHeading}`}>
           <h2 id="lane-title">Choose Your Path</h2>
@@ -125,6 +128,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <Link href="/resume-examples/maintenance-resume-tips">Maintenance Resume Tips</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
           <Link href="/book">The Book</Link>
+          {isToolStoreLive() ? <Link href={toolStorePath()}>Tool Lists</Link> : null}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/contact">Support</Link>
