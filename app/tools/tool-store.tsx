@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CtaAnalytics } from "../cta-analytics";
 import { homeBodyFont, homeDisplayFont } from "../home-fonts";
-import { SITE_NAME, SITE_URL } from "../site";
+import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
   AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl,
@@ -14,6 +14,7 @@ import styles from "./tool-store.module.css";
 
 const HUB_TITLE = "Skilled-Trades Tool Lists by Career Stage | TRADE HUSTL3";
 const HUB_DESCRIPTION = "Build your tool kit with TRADE HUSTL3. Free starter checklists for HVAC and facilities maintenance, organized around Enter, Earn, Elevate.";
+const shareImages = [{ url: HUB_OG_IMAGE, type: "image/jpeg", width: 1200, height: 630, alt: SITE_NAME }];
 const pageClassName = [styles.page, homeBodyFont.variable, homeDisplayFont.variable].join(" ");
 
 /** Product recommendations stay out of search until the owner approves a complete list. */
@@ -23,8 +24,9 @@ function storeRobots(live: boolean): Metadata["robots"] {
 export function toolStoreHubMetadata(): Metadata {
   return {
     title: { absolute: HUB_TITLE }, description: HUB_DESCRIPTION,
-    alternates: { canonical: toolStorePath() }, robots: storeRobots(isToolStoreLive()),
-    openGraph: { title: HUB_TITLE, description: HUB_DESCRIPTION, url: toolStorePath(), siteName: SITE_NAME, type: "website" },
+    alternates: { canonical: toolStorePath() },
+    openGraph: { title: HUB_TITLE, description: HUB_DESCRIPTION, url: toolStorePath(), siteName: SITE_NAME, type: "website", images: shareImages },
+    twitter: { card: "summary_large_image", images: [HUB_OG_IMAGE] },
   };
 }
 export function toolStoreTradeMetadata(slug: ToolStoreTradeSlug): Metadata {
@@ -32,7 +34,8 @@ export function toolStoreTradeMetadata(slug: ToolStoreTradeSlug): Metadata {
   return {
     title: { absolute: trade.pageTitle }, description: trade.description,
     alternates: { canonical: toolStorePath(slug) }, robots: storeRobots(isTradeLive(slug)),
-    openGraph: { title: trade.pageTitle, description: trade.description, url: toolStorePath(slug), siteName: SITE_NAME, type: "website" },
+    openGraph: { title: trade.pageTitle, description: trade.description, url: toolStorePath(slug), siteName: SITE_NAME, type: "website", images: shareImages },
+    twitter: { card: "summary_large_image", images: [HUB_OG_IMAGE] },
   };
 }
 
@@ -192,6 +195,7 @@ export function ToolStoreHub() {
       <section className={styles.faq} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
         <div>
+          <details><summary>What tools does a new HVAC helper need?</summary><p>Ask for the employer’s tool list before buying. Start with basic hand tools, a tape measure, and a work light if they’re not provided. Wait on specialty meters and gauges until you know what the job requires and how to use them.</p></details>
           <details><summary>Do I need a full tool set to get started?</summary><p>Start with your school or employer’s requirements and what they provide. Buy the essentials for your assigned work, then add tools as you learn and your responsibilities grow.</p></details>
           <details><summary>Can I buy tools directly from TRADE HUSTL3?</summary><p>These are planning guides. {live ? "Approved product links take you to the retailer, which handles checkout, shipping, and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
           <details><summary>How are tool recommendations chosen?</summary><p>The guides draw on Zachary Ellis’s HVAC and facilities maintenance experience. Specific product picks are reviewed before publication. Choose tools suited to your tasks, required training, and workplace procedures.</p></details>

@@ -248,6 +248,10 @@ const faqs: Array<{ question: string; answer: ReactNode }> = [
     </>,
   },
   {
+    question: "How can a trade school use the book and Teacher’s Guide?",
+    answer: <>Use the book as a career-readiness supplement and the printed Teacher’s Guide as an instructor companion. <Link href="/book/sample">Read the free sample</Link> to see if it fits your class, or <a href="#schools">ask about copies for your program</a>.</>,
+  },
+  {
     question: "Who ships the print editions?",
     answer: <>Amazon sells, prints, and ships the paperback and hardcover and delivers the Kindle edition. Orders, shipping, and returns for those formats are handled by Amazon under Amazon&apos;s terms.</>,
   },
