@@ -100,3 +100,20 @@ test("affiliate links are marked sponsored and the store is gated everywhere it 
   assert.match(readFileSync("app/sitemap.ts", "utf8"), /isToolStoreLive\(\)\s*\?/);
   assert.match(readFileSync("app/page.tsx", "utf8"), /isToolStoreLive\(\) \? <Link href=\{toolStorePath\(\)\}>/);
 });
+
+test("both starter cards use their exact listings without opening incomplete trade lists", () => {
+  const picks = TOOL_PICKS.filter((pick) => pick.approvedOn !== null && pick.tier === "enter");
+  const expected = { "malco-mshc": "B07BFQCJLF", "lhknl-rechargeable-headlamp": "B08D66HCXW" };
+  for (const [id, asin] of Object.entries(expected)) {
+    assert.equal(picks.find((pick) => pick.id === id)?.asin, asin);
+    assert.equal(amazonProductUrl(asin, "tools_hub"), `https://www.amazon.com/dp/${asin}?tag=tradehustl3-20`);
+  }
+  assert.equal(isToolStoreLive(picks), false);
+});
+
+test("the featured tools link independently to the book and label paid links", () => {
+  const store = readFileSync("app/tools/tool-store.tsx", "utf8");
+  assert.match(store, /Paid link · Opens in a new tab/);
+  assert.match(store, /href="\/book".*data-location="tools_featured_book"/);
+  assert.match(store, /No tool purchase needed/);
+});

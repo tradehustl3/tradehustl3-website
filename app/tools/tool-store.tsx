@@ -13,7 +13,7 @@ import {
 import styles from "./tool-store.module.css";
 
 const HUB_TITLE = "Tool Picks for the Skilled Trades | TRADE HUSTL3";
-const HUB_DESCRIPTION = "Explore tool picks for HVAC and facilities maintenance, with real product photos, practical details, and direct links to the retailer.";
+const HUB_DESCRIPTION = "Explore tool picks for HVAC and facilities maintenance, with practical product details and direct links to the retailer.";
 const pageClassName = [styles.page, homeBodyFont.variable, homeDisplayFont.variable].join(" ");
 
 /** Product recommendations stay out of search until the owner approves a complete list. */
@@ -80,7 +80,7 @@ function PickCard({ pick, placement, location }: { pick: ToolPick; placement: To
   return (
     <article className={styles.pick}>
       <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
-        {pick.image ? <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" /> : <ToolSilhouette name={pick.silhouette} size={120} className={styles.pickArt} />}
+        {pick.image ? <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" /> : <div className={styles.photoPending}><ToolSilhouette name={pick.silhouette} size={120} className={styles.pickArt} /><span>Product photo pending</span></div>}
       </a>
       <div className={styles.productCopy}>
         {(pick.brand || pick.model) && <p className={styles.productModel}>{[pick.brand, pick.model].filter(Boolean).join(" / ")}</p>}
@@ -89,7 +89,7 @@ function PickCard({ pick, placement, location }: { pick: ToolPick; placement: To
         {pick.features && <ul className={styles.productFeatures} aria-label="Product features">{pick.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}
         <p className={styles.why}>{pick.why}</p>
         <a className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
-        <p className={styles.productRetailer}>Sold by the retailer · Opens in a new tab</p>
+        <p className={styles.productRetailer}>Paid link · Opens in a new tab</p>
       </div>
     </article>
   );
@@ -105,6 +105,11 @@ function FeaturedTools() {
       </div>
       <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>
       <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" />)}</div>
+      <div className={styles.bookBridge}>
+        <Image src="/optimized/book-cover-v4.webp" alt="TRADE HUSTL3 book cover" width={44} height={66} />
+        <div><strong>Build the skills behind the tools.</strong><p>Take the next step with the TRADE HUSTL3 book. No tool purchase needed.</p></div>
+        <Link href="/book" data-analytics-event="cta_click" data-location="tools_featured_book" data-item="the_book">Explore the book <span aria-hidden="true">→</span></Link>
+      </div>
     </section>
   );
 }

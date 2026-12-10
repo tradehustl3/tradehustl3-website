@@ -186,6 +186,12 @@
 .featuredGrid > .pick:only-child .productPhoto img { max-height: 340px; }
 .featuredGrid > .pick:only-child .productCopy { padding: 36px; }
 .pickArt { color: var(--ink); }
+.photoPending { display: grid; justify-items: center; gap: 10px; color: var(--muted); font-size: .875rem; }
+.bookBridge { display: flex; align-items: center; flex-wrap: wrap; gap: 14px 20px; margin-top: 24px; padding: 18px 20px; border: 1px solid #cfdeee; border-radius: 14px; background: #edf5fd; color: var(--ink); }
+.bookBridge img { display: block; object-fit: contain; }
+.bookBridge div { flex: 1 1 220px; }
+.bookBridge p { margin: 4px 0 0; color: var(--muted); }
+.bookBridge a { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
 .whoFor { margin: 0; color: var(--muted); font-size: 1rem; }
 .why { flex: 1; margin: 0 0 24px; font-size: 1rem; }
 

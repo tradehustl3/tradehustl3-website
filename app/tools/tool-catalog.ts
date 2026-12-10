@@ -105,8 +105,8 @@ export type ToolPick = {
 
 /**
  * The owner approved the Malco MSHC and rechargeable headlamp on 2026-12-09.
- * The headlamp stays out of the catalog until its exact listing and photo are
- * supplied. Never guess an ASIN or substitute a different headlamp.
+ * LHKNL’s product page links to the exact black two-pack ASIN. Its photo is
+ * omitted until a usable product photo is cleared for publication.
  * Individual approved picks can appear on the hub before a full trade list is
  * ready; the per-trade indexing and homepage gates still require all tiers.
  */
@@ -132,6 +132,21 @@ export const TOOL_PICKS: readonly ToolPick[] = [
     },
     approvedOn: "2026-12-09",
     lastCheckedOn: "2026-12-09",
+  },
+  {
+    id: "lhknl-rechargeable-headlamp",
+    name: "LHKNL Rechargeable Headlamps",
+    brand: "LHKNL",
+    model: "TG-T069",
+    trades: ["hvac", "facilities-maintenance"],
+    tier: "enter",
+    asin: "B08D66HCXW",
+    why: "Keep both hands free when working in a dark cabinet or equipment room. A second lamp gives you a spare while the first one charges.",
+    whoFor: "HVAC & facilities maintenance",
+    silhouette: "headlamp",
+    features: ["Black 2-pack", "USB-C rechargeable", "Motion sensor"],
+    approvedOn: "2026-12-09",
+    lastCheckedOn: "2026-12-10",
   },
 ];
 
