@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 // Guards against orphaned pages: Google Search Console showed sitemap pages
 // with no referring page. Every sitemap URL except the homepage must be
@@ -72,12 +73,13 @@ test("book page links to the standalone sample page", async () => {
   assert.ok(internalLinkTargets(html, "/book").has("/book/sample"));
 });
 
-test("sitemap lastmod distinguishes the updated book page from its unchanged sample", async () => {
+test("sitemap lastmod for the book page and its sample comes from the content manifest", async () => {
   const worker = await loadWorker();
   const sitemap = await (await worker.fetch(new Request("https://tradehustl3.com/sitemap.xml"), env, ctx)).text();
+  const { pages } = JSON.parse(readFileSync(new URL("../app/sitemap-lastmod.json", import.meta.url), "utf8"));
   for (const path of ["/book", "/book/sample"]) {
     const entry = sitemap.match(new RegExp(`<loc>https://tradehustl3\\.com${path.replaceAll("/", "\\/")}</loc>\\s*<lastmod>([^<]+)</lastmod>`));
     assert.ok(entry, `${path} should have a lastmod`);
-    assert.equal(entry[1].slice(0, 10), path === "/book" ? "2026-12-10" : "2026-11-03");
+    assert.equal(entry[1].slice(0, 10), pages[path].lastModified);
   }
 });

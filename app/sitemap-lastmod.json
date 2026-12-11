@@ -1,0 +1,149 @@
+{
+  "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
+  "pages": {
+    "/": {
+      "lastModified": "2026-12-05",
+      "fingerprint": "b50f47b49390e32b"
+    },
+    "/book": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "4782f58447befab3"
+    },
+    "/book/refund-policy": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "71eac69475bdd81d"
+    },
+    "/book/sample": {
+      "lastModified": "2026-11-11",
+      "fingerprint": "6340b9d5375b5de6"
+    },
+    "/contact": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "3ddaed096b0c42be"
+    },
+    "/data-deletion": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "c4a6202c4c8c11d5"
+    },
+    "/help": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "7627694af735c6e2"
+    },
+    "/join": {
+      "lastModified": "2026-11-22",
+      "fingerprint": "266bedcf647a5380"
+    },
+    "/privacy": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "b14cac20032b9593"
+    },
+    "/resources": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "9bec7b4fc0f46a67"
+    },
+    "/resources/certifications": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "d2af3b9be8ed867e"
+    },
+    "/resources/certifications/aws-certified-welder": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "d6504171632cfe6d"
+    },
+    "/resources/certifications/camt": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "c66d55d3e16a350b"
+    },
+    "/resources/certifications/cdl": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "2fd99e54bb7a33d1"
+    },
+    "/resources/certifications/epa-608": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "eeefcf0f7659bdbd"
+    },
+    "/resources/certifications/epa-609": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "d05693ba8e44a3f8"
+    },
+    "/resources/certifications/forklift-operator": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "88e44ba1665a856f"
+    },
+    "/resources/certifications/nate": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "f384cf2d36f989e2"
+    },
+    "/resources/certifications/nccer": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "b17161e96a84df1d"
+    },
+    "/resources/certifications/osha-outreach-10-30": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "ed2bc39bae4eecfd"
+    },
+    "/resume-builder/ai-disclosure": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "d66d6c9875b19e57"
+    },
+    "/resume-builder/construction-carpentry": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "c662fcaa1cd5303d"
+    },
+    "/resume-builder/electrician": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "46b9a4d0f81a7ac4"
+    },
+    "/resume-builder/facilities-maintenance": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "677f84f636c88ddf"
+    },
+    "/resume-builder/general-labor": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "caed85ea180c80d2"
+    },
+    "/resume-builder/heavy-equipment-operator": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "f1fd8c60a2e76e5f"
+    },
+    "/resume-builder/hvac": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "d65509b402e9e781"
+    },
+    "/resume-builder/plumbing": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "624a5e2d2cb1fda7"
+    },
+    "/resume-builder/refund-policy": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "1a679e7c2a4fa65c"
+    },
+    "/resume-builder/welding-fabrication": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "42c7ddfdad307fc4"
+    },
+    "/resume-examples": {
+      "lastModified": "2026-11-24",
+      "fingerprint": "1ede664e207b1e59"
+    },
+    "/resume-examples/maintenance-resume-tips": {
+      "lastModified": "2026-11-24",
+      "fingerprint": "9b44510f65793362"
+    },
+    "/resume-examples/skilled-trades": {
+      "lastModified": "2026-10-14",
+      "fingerprint": "a41454cee969f84b"
+    },
+    "/terms": {
+      "lastModified": "2026-10-22",
+      "fingerprint": "a95714e630a86bdd"
+    },
+    "/tools": {
+      "lastModified": "2026-12-10",
+      "fingerprint": "4d68f7816e6ab645"
+    },
+    "/top-10-trades": {
+      "lastModified": "2026-11-29",
+      "fingerprint": "343a807d00b0499b"
+    }
+  }
+}

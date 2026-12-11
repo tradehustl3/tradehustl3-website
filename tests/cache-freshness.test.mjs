@@ -68,10 +68,12 @@ test("crawler discovery files are never stored by browsers or CDNs", async () =>
   }
 });
 
-test("sitemap advertises the latest public-content refresh", async () => {
+test("sitemap dates come from the content manifest", async () => {
   const sitemap = await readFile(new URL("../app/sitemap.ts", import.meta.url), "utf8");
 
-  assert.match(sitemap, /2026-09-28T00:00:00\.000Z/);
+  // Dates are recorded per page in app/sitemap-lastmod.json (see tests/sitemap-lastmod.test.mjs).
+  assert.match(sitemap, /from "\.\/sitemap-lastmod\.json"/);
+  assert.doesNotMatch(sitemap, /\d{4}-\d{2}-\d{2}T00:00:00/, "no hand-typed dates");
   assert.match(sitemap, /changeFrequency: "daily"/);
   for (const route of ["/book", "/book/sample", "/top-10-trades", "/resume-examples", "/resume-builder"]) {
     assert.ok(sitemap.includes(route), `missing sitemap route ${route}`);
