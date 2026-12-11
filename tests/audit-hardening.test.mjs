@@ -89,9 +89,9 @@ test("public brand identity and checkout reassurance stay consistent", () => {
   const book = read("app/book/page.tsx");
   const tradeLanding = read("app/resume-builder/trade-landing.tsx");
 
-  assert.match(layout, /creator: "Da Maintenance Mane"/);
-  assert.match(layout, /name: "Da Maintenance Mane"/);
-  assert.match(layout, /alternateName: "Zachary Ellis"/);
+  assert.match(layout, /creator: "Zachary Ellis"/);
+  assert.match(layout, /name: "Zachary Ellis"/);
+  assert.match(layout, /alternateName: \["Mr\. HUSTL3", "Da Maintenance Mane"\]/);
   assert.match(layout, /"@type": "WebApplication"/);
   assert.match(layout, /price: "9\.99"/);
 
