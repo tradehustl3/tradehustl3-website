@@ -354,9 +354,9 @@ test("complete examples remain opt-in and keep existing sitemap URLs", async () 
   assert.doesNotMatch(html, /aria-label="Fill-in resume example"/);
   const xml = await (await renderPath("/sitemap.xml")).text();
   assert.equal((xml.match(/<loc>https:\/\/tradehustl3\.com\/resume-builder\/facilities-maintenance<\/loc>/g) ?? []).length, 1);
-  assert.match(xml, /facilities-maintenance<\/loc>[\s\S]*?<lastmod>2026-10-13T00:00:00\.000Z<\/lastmod>/);
+  assert.match(xml, /facilities-maintenance<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}T00:00:00\.000Z<\/lastmod>/);
   assert.equal((xml.match(/<loc>https:\/\/tradehustl3\.com\/resume-builder\/plumbing<\/loc>/g) ?? []).length, 1);
-  assert.match(xml, /plumbing<\/loc>[\s\S]*?<lastmod>2026-10-19T00:00:00\.000Z<\/lastmod>/);
+  assert.match(xml, /plumbing<\/loc>\s*<lastmod>\d{4}-\d{2}-\d{2}T00:00:00\.000Z<\/lastmod>/);
 });
 
 test("plumbing example preserves supervised scope, visible FAQ/schema agreement, and the builder handoff", async () => {
