@@ -28,6 +28,30 @@ function bearerToken(request) {
   return authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
 }
 
+function writeGenerationTelemetry(status, startedAt, usageMetadata) {
+  const tokens = {};
+  for (const [field, label] of Object.entries({
+    promptTokenCount: "input_tokens",
+    candidatesTokenCount: "output_tokens",
+    thoughtsTokenCount: "thinking_tokens",
+    cachedContentTokenCount: "cached_input_tokens",
+    totalTokenCount: "total_tokens",
+  })) {
+    const value = usageMetadata?.[field];
+    if (Number.isSafeInteger(value) && value >= 0) tokens[label] = value;
+  }
+  console.log(JSON.stringify({
+    severity: status >= 500 ? "ERROR" : status >= 400 ? "WARNING" : "INFO",
+    event: "th3_model_request",
+    service: "resume-ai-bridge",
+    provider: "vertex_ai",
+    status,
+    duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
+    usage_status: Object.keys(tokens).length ? "reported" : "unavailable",
+    ...tokens,
+  }));
+}
+
 async function accessToken(fetchImpl) {
   if (cachedAccessToken && Date.now() < cachedAccessTokenExpiresAt) return cachedAccessToken;
   const response = await fetchImpl(METADATA_TOKEN_URL, {
@@ -113,6 +137,7 @@ export async function handleResumeAiBridge(request, env = process.env, dependenc
     },
   };
 
+  const startedAt = performance.now();
   try {
     const fetchImpl = dependencies.fetch ?? fetch;
     const token = await accessToken(fetchImpl);
@@ -125,12 +150,17 @@ export async function handleResumeAiBridge(request, env = process.env, dependenc
       signal: AbortSignal.timeout(85_000),
     });
     const responseBody = await response.text();
+    let usageMetadata;
+    if (response.ok) {
+      try { usageMetadata = JSON.parse(responseBody)?.usageMetadata; } catch { /* pass through as before */ }
+    }
+    writeGenerationTelemetry(response.status, startedAt, usageMetadata);
     return new Response(responseBody, {
       status: response.status,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
   } catch {
-    console.error("Resume AI bridge request failed");
+    writeGenerationTelemetry(502, startedAt);
     return json({ ok: false, message: "Resume generation service unavailable." }, 502);
   }
 }

@@ -6,6 +6,7 @@ import bookSampleDataUrl from "./assets/trade-hustl3-seven-page-book-sample.pdf?
 import { handleResumeBuilderRoute, ResumeBuilderEnv, runResumeBuilderRetention, runReviewRequestEmails } from "./resume-builder-monitored";
 import { handleEbookStripeRoute, runEbookLaunchDelivery, EbookStripeEnv, EBOOK_RELEASE_AT } from "./ebook-stripe";
 import { getOperationsHealth, operationalEvent } from "./operations-monitoring";
+import { reportRequestFailure } from "./request-telemetry";
 import { allowsSameOriginFraming, frameHeaders, withFrameAncestors } from "./frame-policy";
 import { CONTENT_SECURITY_POLICY } from "./content-security-policy";
 import { malformedUrlTarget } from "./malformed-url";
@@ -784,16 +785,18 @@ const worker = {
 
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const startedAt = performance.now();
     try {
-      return await routeRequest(request, env, ctx, url);
+      const response = await routeRequest(request, env, ctx, url);
+      reportRequestFailure(url.pathname, response.status, startedAt);
+      return response;
     } catch (error) {
+      reportRequestFailure(url.pathname, 500, startedAt);
       // Pages keep the framework's own error handling. API callers (the
       // builder UI, eBook downloads, signup forms, Stripe) get JSON instead of
       // Cloudflare's raw error page. Stripe still sees a 5xx and retries.
       if (!url.pathname.startsWith("/api/")) throw error;
-      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error", {
-        path: url.pathname.slice(0, 180),
-      }));
+
       return withSecurityHeaders(
         jsonResponse({ ok: false, message: "This service is temporarily unavailable. Please try again." }, 500),
         url.pathname,
@@ -801,14 +804,6 @@ const worker = {
     }
   },
 };
-
-/** Monitoring area for an API failure caught by the top-level safety net. */
-function apiFailureArea(pathname: string): Parameters<typeof operationalEvent>[0] {
-  if (pathname.startsWith("/api/stripe/") || pathname.startsWith("/api/resume-builder/stripe/")) return "stripe";
-  if (pathname === "/api/subscribe" || pathname === "/api/free-sample" || pathname === "/api/book-sample" || pathname === PROGRAM_INQUIRY_ROUTE) return "auth_email";
-  if (pathname === "/api/health") return "delivery_queue";
-  return "document_storage";
-}
 
 async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   if (url.protocol === "http:" && (url.hostname === "tradehustl3.com" || url.hostname === "www.tradehustl3.com")) {

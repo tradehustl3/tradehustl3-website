@@ -94,3 +94,25 @@ for (const [requested, expected] of [[8_000, 8_000], [3_200, 3_200], [99_999, 8_
     assert.equal(forwarded.generationConfig.maxOutputTokens, expected);
   });
 }
+
+test("telemetry records numeric usage without logging prompt, response text or credentials", async (t) => {
+  resetAccessTokenCacheForTests();
+  const log = t.mock.method(console, "log", () => {});
+  const upstream = {
+    candidates: [{ content: { parts: [{ text: "private-result" }] } }],
+    usageMetadata: { promptTokenCount: 100, thoughtsTokenCount: 0, candidatesTokenCount: 12, totalTokenCount: -1, cachedContentTokenCount: "secret" },
+  };
+  const response = await handleResumeAiBridge(request(), env, { fetch: async (url) =>
+    String(url).startsWith("http:") ? Response.json({ access_token: "secret" }) : Response.json(upstream),
+  });
+  assert.deepEqual(await response.json(), upstream);
+  assert.equal(log.mock.callCount(), 1);
+  const [line] = log.mock.calls[0].arguments;
+  assert.doesNotMatch(line, /secret|private-result|Create a resume/);
+  const event = JSON.parse(line);
+  assert.equal(event.input_tokens, 100);
+  assert.equal(event.output_tokens, 12);
+  assert.equal(event.thinking_tokens, 0);
+  assert.equal(event.total_tokens, undefined);
+  assert.equal(event.cached_input_tokens, undefined);
+});
