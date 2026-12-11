@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { TRADE_LANDING_PAGES, tradeLandingPath } from "./resume-builder/trade-landing-content";
+import { CREDENTIAL_GUIDE_PAGES, credentialGuidePath } from "./resources/credential-library";
 import { SITE_URL } from "./site";
 import { liveTrades, toolStorePath } from "./tools/tool-catalog";
 
@@ -61,6 +62,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    // One page per credential with a full record; lastmod is the date its facts were last checked.
+    ...CREDENTIAL_GUIDE_PAGES.map((record) => ({
+      url: `${SITE_URL}${credentialGuidePath(record.slug)}`,
+      lastModified: new Date(`${record.lastVerified}T00:00:00.000Z`),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${SITE_URL}/resume-examples/skilled-trades`,
       lastModified: CONTENT_REFRESHED_AT,

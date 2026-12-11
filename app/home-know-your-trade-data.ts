@@ -3,6 +3,7 @@ import {
   CREDENTIAL_MYTHS,
   CREDENTIAL_REQUIREMENT_LABELS,
   credentialBySlug,
+  credentialHref,
   credentialsForTrade,
   type CredentialKind,
 } from "./resources/credential-library";
@@ -31,6 +32,8 @@ export type KnowYourTradeCredential = {
   kindLabel: string;
   requirementLabel: string;
   summary: string;
+  /** Its guide page, or its section of the credential index (see credentialHref). */
+  href: string;
 };
 
 export type KnowYourTradeTrade = {
@@ -62,6 +65,7 @@ export function knowYourTradeTrades(): KnowYourTradeTrade[] {
         kindLabel: CREDENTIAL_KIND_LABELS[record.kind],
         requirementLabel: CREDENTIAL_REQUIREMENT_LABELS[record.requirement],
         summary: record.summary,
+        href: credentialHref(record.slug),
       }));
     // Always the canonical intake entry for this family's builder track, so the
     // selected trade survives into AccountStart and the intake (audit, Oct 21).
@@ -79,7 +83,7 @@ export function knowYourTradeMyths(): KnowYourTradeMyth[] {
       isTrue: myth.isTrue,
       fact: myth.fact,
       source: record.sources[0].label,
-      href: `/resources/certifications#${record.slug}`,
+      href: credentialHref(record.slug),
     };
   });
 }

@@ -11,6 +11,7 @@ import {
   CREDENTIAL_LIBRARY,
   CREDENTIAL_REQUIREMENT_LABELS,
   credentialBySlug,
+  credentialHref,
   credentialsForTrade,
   type CredentialKind,
 } from "./credential-library";
@@ -167,7 +168,7 @@ export default function ResourceCenterPage() {
                 </span>
                 <h3>{record.name}</h3>
                 <p>{record.summary}</p>
-                <Link href={`/resources/certifications#${record.slug}`}>Read the guide →</Link>
+                <Link href={credentialHref(record.slug)}>Read the guide →</Link>
               </article>
             </li>
           ))}

@@ -53,6 +53,12 @@ export type CredentialRecord = {
   requirement: CredentialRequirement;
   issuer: string;
   summary: string;
+  /**
+   * Search-result description for the credential's guide page, needed only when
+   * `summary` runs past 160 characters. It must restate the summary's facts,
+   * never add new ones.
+   */
+  metaDescription?: string;
   whoNeedsIt: string;
   /** Structured breakdown: types, classes, endorsements, levels. */
   details?: readonly CredentialDetail[];
@@ -84,6 +90,8 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     issuer: "U.S. EPA (tests given by EPA-approved certifying organizations)",
     summary:
       "The federal certification for technicians who maintain, service, repair, or dispose of stationary refrigeration and air-conditioning equipment that could release refrigerant.",
+    metaDescription:
+      "Federal certification for technicians who maintain, service, repair, or dispose of stationary refrigeration and A/C equipment that could release refrigerant.",
     whoNeedsIt:
       "Technicians who attach or detach hoses and gauges to measure pressure, add or remove refrigerant, or otherwise open the refrigerant circuit. Apprentices are exempt only while closely and continually supervised by a certified technician.",
     details: [
@@ -358,6 +366,8 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     requirement: "employer-preferred",
     issuer: "North American Technician Excellence (NATE)",
     summary: "A voluntary HVACR certification many employers use to gauge a technician's knowledge. NATE offers two pathways: Core plus a Specialty exam, or the five-exam CHP-5 pathway.",
+    metaDescription:
+      "A voluntary HVACR certification many employers use to gauge a technician's knowledge, earned through Core plus a Specialty exam or the five-exam CHP-5 pathway.",
     whoNeedsIt: "HVACR technicians who want to show knowledge beyond the federal minimum. Not legally required.",
     howToEarn: [
       "Traditional pathway: pass the NATE Core exam and a Specialty exam.",
@@ -534,6 +544,8 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     requirement: "employer-preferred",
     issuer: "NCCER",
     summary: "Two different things share the NCCER name: training credentials from completing NCCER craft training, and NCCER certification, which requires passing both a written assessment and a performance verification. Both can be verified through NCCER's digital wallet.",
+    metaDescription:
+      "NCCER issues training credentials for completing craft training, and a separate certification that requires a written assessment and a performance verification.",
     whoNeedsIt: "Craft workers in construction, maintenance, and industrial trades — often earned through training programs and schools.",
     howToEarn: [
       "Training credentials: complete NCCER craft training taught by NCCER-certified instructors (knowledge plus hands-on, performance-based testing).",
@@ -709,6 +721,67 @@ export const TRADE_KEY_CREDENTIALS: Record<TradeFamilySlug, { credentialSlug: st
   "roofing-exterior-trades": { credentialSlug: "osha-outreach-10-30", badgeLabel: "OSHA 10 / 30" },
   "automotive-diesel-fleet-maintenance": { credentialSlug: "ase", badgeLabel: "ASE Certified" },
 };
+
+/** The credential library index. Every credential keeps an anchored section there. */
+export const CREDENTIAL_INDEX_PATH = "/resources/certifications";
+
+/**
+ * A credential gets its own guide page only when its record has enough sourced
+ * guidance to answer a searcher's question on its own. Below this, a page would
+ * be thin, so the credential stays a section of the index until its record grows.
+ * The count covers the guidance a reader gets (not names, labels, or links).
+ */
+export const MIN_GUIDE_PAGE_WORDS = 100;
+
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+export function credentialGuideWordCount(record: CredentialRecord): number {
+  return countWords(
+    [
+      record.summary,
+      record.whoNeedsIt,
+      record.renewal,
+      ...record.howToEarn,
+      ...(record.details ?? []).map((detail) => `${detail.label} ${detail.text}`),
+      record.cost?.text ?? "",
+      record.resumeTip.why,
+    ].join(" "),
+  );
+}
+
+export function hasCredentialGuidePage(record: CredentialRecord): boolean {
+  return credentialGuideWordCount(record) >= MIN_GUIDE_PAGE_WORDS;
+}
+
+/** Credentials with a standalone page at /resources/certifications/<slug>, in library order. */
+export const CREDENTIAL_GUIDE_PAGES: readonly CredentialRecord[] = CREDENTIAL_LIBRARY.filter(hasCredentialGuidePage);
+
+export function credentialGuidePath(slug: string): string {
+  return `${CREDENTIAL_INDEX_PATH}/${slug}`;
+}
+
+/**
+ * Where "read the guide" links for a credential should go: its own page when it
+ * has one, otherwise its section on the index. Use this instead of building
+ * credential URLs by hand, so links move automatically when a page is added.
+ */
+export function credentialHref(slug: string): string {
+  const record = credentialBySlug(slug);
+  if (!record) throw new Error(`Unknown credential: ${slug}`);
+  return hasCredentialGuidePage(record) ? credentialGuidePath(slug) : `${CREDENTIAL_INDEX_PATH}#${slug}`;
+}
+
+/** Other credentials that share the most trades with this one, for "related" links. */
+export function relatedCredentials(record: CredentialRecord, limit = 4): CredentialRecord[] {
+  const trades = new Set(record.tradeSlugs);
+  return CREDENTIAL_LIBRARY.filter((candidate) => candidate.slug !== record.slug)
+    .map((candidate) => ({ candidate, shared: candidate.tradeSlugs.filter((slug) => trades.has(slug)).length }))
+    .filter(({ shared }) => shared > 0)
+    // Array.prototype.sort is stable, so ties keep the library's order.
+    .sort((a, b) => b.shared - a.shared)
+    .slice(0, limit)
+    .map(({ candidate }) => candidate);
+}
 
 export function credentialsForTrade(slug: TradeFamilySlug): readonly CredentialRecord[] {
   return CREDENTIAL_LIBRARY.filter((credential) => credential.tradeSlugs.includes(slug));

@@ -104,7 +104,7 @@ test("Find Your Lane renders eight trade cards that each answer what, how, and w
   cards.forEach((card, index) => {
     assert.ok(card.includes(`>${titles[index]}</h3>`), `card ${index} is ${titles[index]}`);
     for (const label of ["The work", "How to start", "Credentials to know"]) assert.ok(card.includes(`>${label}</dt>`), `${titles[index]}: ${label}`);
-    assert.match(card, /href="\/resources\/certifications#[a-z0-9-]+"/, `${titles[index]}: credential guide link`);
+    assert.match(card, /href="\/resources\/certifications(?:\/|#)[a-z0-9-]+"/, `${titles[index]}: credential guide link`);
     assert.match(card, /Source: <a href="https:\/\/www\.bls\.gov\/ooh\//, `${titles[index]}: BLS source`);
     assert.match(card, /href="\/resources\/certifications#trade-[a-z0-9-]+"/, `${titles[index]}: explore link`);
     assert.match(card, /href="\/resume-builder\/[a-z-]+"/, `${titles[index]}: existing trade page`);
@@ -120,7 +120,8 @@ test("the guide accurately describes the asset and the resume shows a labeled sa
   const steps = between(html, 'id="first-steps"', 'id="know-your-trade"');
   assert.match(steps, /href="https:\/\/www\.apprenticeship\.gov\/apprenticeship-job-finder"/);
   assert.match(steps, /href="https:\/\/www\.careeronestop\.org\/Toolkit\/Training\/find-licenses\.aspx"/);
-  for (const slug of ["osha-outreach-10-30", "epa-608", "forklift-operator", "cdl"]) assert.match(steps, new RegExp(`href="/resources/certifications#${slug}"`));
+  // These four have standalone guide pages, so links go there instead of index anchors.
+  for (const slug of ["osha-outreach-10-30", "epa-608", "forklift-operator", "cdl"]) assert.match(steps, new RegExp(`href="/resources/certifications/${slug}"`));
 
   const guide = between(html, 'id="free-guides"', 'id="join-the-movement"');
   assert.equal((guide.match(/<form\b/g) ?? []).length, 1);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import { FIND_YOUR_LANE_CHECKED_ON, findYourLaneCards } from "../app/home-find-your-lane-data";
-import { credentialBySlug } from "../app/resources/credential-library";
+import { credentialBySlug, credentialHref } from "../app/resources/credential-library";
 import { TRADE_CAREER_FAMILIES } from "../app/resume-examples/trade-career-catalog";
 
 const cards = findYourLaneCards();
@@ -31,7 +31,7 @@ test("card credentials come from the library and are mapped to that trade", () =
       const record = credentialBySlug(credential.slug);
       if (!record) throw new Error(`${card.id}: unknown credential ${credential.slug}`);
       assert.ok(record.tradeSlugs.includes(card.id), `${credential.slug} is not mapped to ${card.id}`);
-      assert.equal(credential.href, `/resources/certifications#${credential.slug}`);
+      assert.equal(credential.href, credentialHref(credential.slug));
     }
   }
   // The key credential leads where the trade has one (facilities sets its own order).
