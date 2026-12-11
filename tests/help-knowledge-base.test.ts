@@ -163,3 +163,17 @@ test("the floating helper stays off checkout, builder steps, admin and the Help 
     assert.equal(isHelpBotHiddenOn(path), false, path);
   }
 });
+
+test("phone launcher clears the band the homepage sticky CTA keeps free", () => {
+  // CtaAnalytics hides the sticky Resume Builder button while any visible control
+  // sits in the bottom N px of the viewport. If the launcher sat in that band the
+  // sticky button would never appear for phone visitors.
+  const analytics = readFileSync(new URL("../app/cta-analytics.tsx", import.meta.url), "utf8");
+  const band = Number(/rect\.bottom > bottom - (\d+)/.exec(analytics)?.[1]);
+  assert.ok(band > 0, "sticky reserve band found in cta-analytics.tsx");
+  const css = readFileSync(new URL("../app/help/help-bot.module.css", import.meta.url), "utf8");
+  const phone = css.slice(css.indexOf("@media (max-width: 720px)"));
+  const rootBlock = /\.root\s*\{([^}]*)\}/.exec(phone)?.[1] ?? "";
+  const offset = Number(/bottom:\s*(?:calc\()?(\d+)px/.exec(rootBlock)?.[1]);
+  assert.ok(offset > band, `launcher bottom offset ${offset}px must exceed the ${band}px sticky band`);
+});

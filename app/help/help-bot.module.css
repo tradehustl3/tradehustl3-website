@@ -1,4 +1,4 @@
-/* Floating HUSTL3 BOT site helper. Sits above the phone sticky CTA (z-index 60, bottom 12px, 54px tall). */
+/* Floating HUSTL3 BOT site helper. On phones it sits above the sticky CTA's reserved bottom band (see the 720px block). */
 .root {
   position: fixed;
   z-index: 70;
@@ -283,9 +283,12 @@
 }
 
 @media (max-width: 720px) {
+  /* The homepage sticky CTA (app/cta-analytics.tsx) stays hidden while any visible
+     control sits in the bottom 96px of the viewport, so the launcher must clear
+     that band or the sticky button never appears. 96px + 12px gap. */
   .root {
     right: 12px;
-    bottom: 80px;
+    bottom: calc(108px + env(safe-area-inset-bottom));
   }
 
   .launcher {
@@ -304,7 +307,7 @@
   }
 
   .panel {
-    max-height: calc(100vh - 170px);
+    max-height: calc(100vh - 196px);
   }
 }
 
