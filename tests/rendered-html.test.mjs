@@ -378,8 +378,8 @@ test("book sample reader matches the final 486-page interior", async () => {
   const order = ["Front cover", "Page 1 of 7", "Page 2 of 7", "Page 3 of 7", "Page 4 of 7", "Page 5 of 7", "Page 6 of 7", "Page 7 of 7"]
     .map((label) => text.indexOf(`aria-label="${label}`));
   assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), "sample pages render in print order");
-  // Check the book content only: the site-wide <head> author tags still use the
-  // public "Da Maintenance Mane" persona by design, and that is not book text.
+  // Check the book content only: global structured data retains historical
+  // author aliases outside the manuscript excerpt.
   const main = text.match(/<main[\s\S]*?<\/main>/)?.[0] ?? "";
   assert.ok(main.length > 0, "sample reader renders a <main> element");
   assert.doesNotMatch(main, /Maintenance Man\b|Da Maintenance Mane|KNOW THE LANDSCAPE|more than 200 skilled trades/i);

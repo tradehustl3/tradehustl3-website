@@ -35,12 +35,12 @@ export const metadata: Metadata = {
 
   authors: [
     {
-      name: "Da Maintenance Mane",
+      name: "Zachary Ellis",
       url: SITE_URL,
     },
   ],
 
-  creator: "Da Maintenance Mane",
+  creator: "Zachary Ellis",
   publisher: SITE_NAME,
 
   // Public pages declare their own canonical. Index/follow is the default;
@@ -128,8 +128,8 @@ const structuredData = {
     {
       "@type": "Person",
       "@id": `${SITE_URL}/#zachary-ellis`,
-      name: "Da Maintenance Mane",
-      alternateName: "Zachary Ellis",
+      name: "Zachary Ellis",
+      alternateName: ["Mr. HUSTL3", "Da Maintenance Mane"],
       image: `${SITE_URL}${AUTHOR_PORTRAIT.src}`,
       jobTitle: "Founder of TRADE HUSTL3 and HVAC/facilities maintenance professional",
       url: SITE_URL,
