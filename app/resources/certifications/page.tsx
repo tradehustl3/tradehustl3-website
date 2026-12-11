@@ -11,7 +11,10 @@ import {
   CREDENTIAL_LIBRARY,
   CREDENTIAL_REQUIREMENT_LABELS,
   CREDENTIAL_REVIEW,
+  credentialGuidePath,
+  credentialHref,
   credentialsForTrade,
+  hasCredentialGuidePage,
   type CredentialKind,
 } from "../credential-library";
 import { ResourceFooter, ResourceHeader } from "../resource-chrome";
@@ -104,7 +107,7 @@ const jsonLd = {
         "@type": "ListItem",
         position: index + 1,
         name: record.name,
-        url: `${PAGE_URL}#${record.slug}`,
+        url: `${SITE_URL}${credentialHref(record.slug)}`,
       })),
     },
   ],
@@ -174,6 +177,18 @@ export default function CertificationsPage() {
           Last checked {formatDate(record.lastVerified)} against the sources above · Reviewed by {CREDENTIAL_REVIEW.reviewer}.
           Requirements can change — confirm with the issuer before you test or apply.
         </p>
+        {hasCredentialGuidePage(record) ? (
+          <Link
+            className={styles.textLink}
+            href={credentialGuidePath(record.slug)}
+            data-analytics-event="select_content"
+            data-location="certifications_directory"
+            data-destination={credentialGuidePath(record.slug)}
+            data-item={record.slug}
+          >
+            Open the full {record.name} guide →
+          </Link>
+        ) : null}
       </article>
     </details>
   );

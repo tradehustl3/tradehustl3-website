@@ -97,7 +97,7 @@ test("homepage Know Your Trade data: seven picks, at most four credentials, gene
     assert.match(trade.builderHref, /^\/\?trade=[a-z0-9-]+#resume-start$/, `${trade.slug} keeps its trade into the builder`);
   }
   assert.equal(trades[0].credentials[0].slug, "epa-608");
-  for (const myth of knowYourTradeMyths()) assert.match(myth.href, /^\/resources\/certifications#[a-z0-9-]+$/);
+  for (const myth of knowYourTradeMyths()) assert.match(myth.href, /^\/resources\/certifications(?:\/|#)[a-z0-9-]+$/);
 });
 
 test("BLS facts cite bls.gov Occupational Outlook Handbook pages", async () => {
@@ -152,5 +152,68 @@ test("every one of the 14 builder tracks has a campaign headline, and every fami
     const href = intakeEntryHref(family.builderTrack);
     const slug = new URL(href, "https://tradehustl3.com").searchParams.get("trade");
     assert.equal(resolveTradeParam(slug), family.builderTrack, `${family.slug} round-trips through ?trade=`);
+  }
+});
+
+test("standalone guide pages exist exactly for credentials with a full record", async () => {
+  const { readdirSync, existsSync } = await import("node:fs");
+  const { CREDENTIAL_GUIDE_PAGES, MIN_GUIDE_PAGE_WORDS, credentialGuideWordCount, hasCredentialGuidePage } = await import(
+    "../app/resources/credential-library"
+  );
+  const dir = "app/resources/certifications";
+  const routes = readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(`${dir}/${entry.name}/page.tsx`))
+    .map((entry) => entry.name)
+    .sort();
+  const expected = CREDENTIAL_GUIDE_PAGES.map((record) => record.slug).sort();
+  // Adding words to a record can qualify it: add its folder. Trimming one can disqualify it: remove the folder.
+  assert.deepEqual(routes, expected, "app/resources/certifications/<slug>/page.tsx must match CREDENTIAL_GUIDE_PAGES");
+  for (const record of CREDENTIAL_LIBRARY) {
+    assert.equal(hasCredentialGuidePage(record), credentialGuideWordCount(record) >= MIN_GUIDE_PAGE_WORDS, record.slug);
+  }
+  for (const slug of ["epa-608", "osha-outreach-10-30", "forklift-operator", "cdl"]) assert.ok(expected.includes(slug), `${slug} has a page`);
+  assert.ok(!expected.includes("dot-medical-card"), "thin records stay as index sections");
+});
+
+test("credentialHref sends readers to a guide page when one exists, otherwise to the index section", async () => {
+  const { credentialHref, hasCredentialGuidePage } = await import("../app/resources/credential-library");
+  for (const record of CREDENTIAL_LIBRARY) {
+    assert.equal(
+      credentialHref(record.slug),
+      hasCredentialGuidePage(record) ? `/resources/certifications/${record.slug}` : `/resources/certifications#${record.slug}`,
+    );
+  }
+  assert.throws(() => credentialHref("not-a-credential"), /Unknown credential/);
+});
+
+test("related credentials share a trade and never include the credential itself", async () => {
+  const { relatedCredentials } = await import("../app/resources/credential-library");
+  for (const record of CREDENTIAL_LIBRARY) {
+    const related = relatedCredentials(record);
+    assert.ok(related.length <= 4, record.slug);
+    for (const other of related) {
+      assert.notEqual(other.slug, record.slug);
+      assert.ok(other.tradeSlugs.some((slug) => record.tradeSlugs.includes(slug)), `${record.slug} → ${other.slug}`);
+    }
+  }
+});
+
+test("app code links to credentials through credentialHref, not hand-built index anchors", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const files = (readdirSync("app", { recursive: true }) as string[]).filter((file) => /\.(ts|tsx)$/.test(file));
+  for (const file of files) {
+    const source = readFileSync(`app/${file}`, "utf8");
+    assert.doesNotMatch(source, /resources\/certifications#\$\{(?:record|credential)\.slug\}/, file);
+  }
+});
+
+test("guide pages get a search description of 160 characters or fewer", async () => {
+  const { CREDENTIAL_GUIDE_PAGES } = await import("../app/resources/credential-library");
+  for (const record of CREDENTIAL_GUIDE_PAGES) {
+    const description = record.metaDescription ?? record.summary;
+    assert.ok(description.length <= 160, `${record.slug}: ${description.length} characters; add or shorten metaDescription`);
+  }
+  for (const record of CREDENTIAL_LIBRARY) {
+    if (record.metaDescription) assert.ok(record.summary.length > 160, `${record.slug}: metaDescription is only for long summaries`);
   }
 });

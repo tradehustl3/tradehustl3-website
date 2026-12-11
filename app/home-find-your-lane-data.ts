@@ -1,6 +1,7 @@
 import {
   CREDENTIAL_REQUIREMENT_LABELS,
   TRADE_KEY_CREDENTIALS,
+  credentialHref,
   credentialsForTrade,
   type TradeFamilySlug,
 } from "./resources/credential-library";
@@ -184,7 +185,7 @@ function laneCredentials(family: TradeFamilySlug, order?: readonly string[]): La
       slug: record.slug,
       name: record.slug === key ? badgeLabel : SHORT_NAMES[record.slug] ?? record.name,
       requirementLabel: CREDENTIAL_REQUIREMENT_LABELS[record.requirement],
-      href: `/resources/certifications#${record.slug}`,
+      href: credentialHref(record.slug),
     }));
 }
 

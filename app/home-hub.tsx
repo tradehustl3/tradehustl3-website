@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CREDENTIAL_LIBRARY } from "./resources/credential-library";
+import { CREDENTIAL_LIBRARY, credentialHref } from "./resources/credential-library";
 import { LABOR_MARKET_FACTS, LABOR_MARKET_PERIOD, formatCount, formatPay } from "./resources/labor-market";
 import { CATALOG_METRICS } from "./resume-examples/catalog-metrics";
 import styles from "./home-hub.module.css";
@@ -11,10 +11,10 @@ import styles from "./home-hub.module.css";
  */
 
 const POPULAR = [
-  ["EPA 608", "/resources/certifications#epa-608"],
-  ["OSHA 10 vs. OSHA 30", "/resources/certifications#osha-outreach-10-30"],
-  ["CDL classes", "/resources/certifications#cdl"],
-  ["Forklift training", "/resources/certifications#forklift-operator"],
+  ["EPA 608", credentialHref("epa-608")],
+  ["OSHA 10 vs. OSHA 30", credentialHref("osha-outreach-10-30")],
+  ["CDL classes", credentialHref("cdl")],
+  ["Forklift training", credentialHref("forklift-operator")],
 ] as const;
 
 /** A clear next step for new entrants, experienced tradespeople, and career changers.

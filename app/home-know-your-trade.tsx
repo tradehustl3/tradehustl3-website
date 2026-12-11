@@ -81,7 +81,7 @@ export function KnowYourTrade({ trades, myths }: { trades: KnowYourTradeTrade[];
                   </span>
                   <strong>{credential.name}</strong>
                   <span className={styles.credSummary}>{credential.summary}</span>
-                  <Link href={`/resources/certifications#${credential.slug}`}>Read the guide →</Link>
+                  <Link href={credential.href}>Read the guide →</Link>
                 </li>
               ))}
             </ul>

@@ -30,7 +30,7 @@ test("homepage server-renders Know Your Trade with HVAC selected and real button
   }
   assert.match(section, /<button[^>]*aria-pressed="true"[^>]*data-item="hvac-refrigeration"/);
   assert.match(section, /EPA Section 608 Technician Certification/);
-  assert.match(section, /href="\/resources\/certifications#epa-608"/);
+  assert.match(section, /href="\/resources\/certifications\/epa-608"/);
   assert.match(section, /OSHA 10 is a certification\./);
   assert.match(section, /href="\/resources"/);
 });
@@ -100,4 +100,68 @@ test("December career guides render sourced advice and book-first next steps", a
       assert.match(html, /Get the free guide preview/);
     }
   }
+});
+
+const GUIDE_SLUGS = ["epa-608", "epa-609", "osha-outreach-10-30", "forklift-operator", "cdl", "nate", "aws-certified-welder", "camt", "nccer"];
+
+async function fetchPath(pathname) {
+  const worker = await loadWorker();
+  return worker.fetch(
+    new Request(`http://localhost${pathname}`, { headers: { accept: "text/html" } }),
+    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+    { waitUntil() {}, passThroughOnException() {} },
+  );
+}
+
+test("each credential guide page renders on its own, indexable, sourced, and reviewed", async () => {
+  for (const slug of GUIDE_SLUGS) {
+    const html = await render(`/resources/certifications/${slug}`);
+    assert.match(html, new RegExp(`<link rel="canonical" href="https://tradehustl3\\.com/resources/certifications/${slug}"`), slug);
+    assert.match(html, /<title>[^<]+: Requirements &amp; How to Earn It \| TRADE HUSTL3<\/title>/, slug);
+    assert.match(html, /<h1 id="page-title"/, slug);
+    assert.doesNotMatch(html, /<meta[^>]+name="robots"[^>]+noindex/, slug);
+    for (const id of ["who-needs-it", "how-to-earn", "renewal", "on-your-resume", "trades", "sources"]) {
+      assert.match(html, new RegExp(`<section id="${id}"`), `${slug}: ${id}`);
+    }
+    assert.match(html, /Last checked October 21, 2026/, slug);
+    assert.match(html, /Reviewed by Zachary Ellis/, slug);
+    assert.match(html, /CAREER ADVICE/, slug);
+    assert.match(html, /href="\/resources\/certifications"/, `${slug}: links back to the index`);
+
+    // The layout adds site-wide structured data; find this page's own block.
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
+      .map((match) => JSON.parse(match[1]))
+      .find((block) => block["@graph"]?.some((node) => node["@id"]?.endsWith(`/resources/certifications/${slug}#webpage`)));
+    assert.ok(ld, `${slug}: page structured data`);
+    const types = ld["@graph"].map((node) => node["@type"]);
+    assert.deepEqual(types, ["WebPage", "EducationalOccupationalCredential", "BreadcrumbList"], slug);
+    assert.equal(ld["@graph"][2].itemListElement.at(-1).item, `https://tradehustl3.com/resources/certifications/${slug}`);
+  }
+});
+
+test("the EPA 608 guide carries its types, myth check, trade links, and official source", async () => {
+  const html = await render("/resources/certifications/epa-608");
+  for (const label of ["Type I", "Type II", "Type III", "Universal"]) assert.match(html, new RegExp(`<dt>${label}</dt>`));
+  assert.match(html, /Does not expire\./);
+  assert.match(html, /<section id="myth-check"[\s\S]*?FALSE<\/b> EPA 608 certification expires\./);
+  assert.match(html, /href="\/resume-builder\/hvac"/, "HVAC trade link goes to its trade page");
+  assert.match(html, /href="https:\/\/www\.epa\.gov\/section608\/section-608-technician-certification-requirements"/);
+});
+
+test("credentials without a full record have no standalone page", async () => {
+  const response = await fetchPath("/resources/certifications/dot-medical-card");
+  assert.equal(response.status, 404);
+});
+
+test("the credential index links each section to its full guide", async () => {
+  const html = await render("/resources/certifications");
+  for (const slug of GUIDE_SLUGS) assert.match(html, new RegExp(`href="/resources/certifications/${slug}"`), slug);
+  assert.match(html, /<article[^>]*id="dot-medical-card"/, "thin records keep their index section");
+  assert.doesNotMatch(html, /href="\/resources\/certifications\/dot-medical-card"/);
+});
+
+test("the sitemap lists every credential guide page and no thin ones", async () => {
+  const xml = await (await fetchPath("/sitemap.xml")).text();
+  for (const slug of GUIDE_SLUGS) assert.match(xml, new RegExp(`<loc>https://tradehustl3\\.com/resources/certifications/${slug}</loc>`), slug);
+  assert.doesNotMatch(xml, /resources\/certifications\/dot-medical-card/);
 });
