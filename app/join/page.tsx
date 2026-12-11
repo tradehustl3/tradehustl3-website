@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BrandLockup } from "../brand-lockup";
 import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { ResourceFooter } from "../resources/resource-chrome";
-import { SITE_URL } from "../site";
+import { HUB_OG_IMAGE, SITE_URL } from "../site";
 import styles from "./join.module.css";
 
 export const metadata: Metadata = {
@@ -12,11 +12,13 @@ export const metadata: Metadata = {
   description: "Join the HUSTL3 for free skilled-trades resources, certification guidance, career tips, and TRADE HUSTL3 updates. Enter • Earn • Elevate.",
   alternates: { canonical: `${SITE_URL}/join` },
   openGraph: {
-    title: "Join the HUSTL3 | Enter • Earn • Elevate",
+    title: "Join the HUSTL3 | TRADE HUSTL3",
     description: "Free resources and practical updates for your next move in the skilled trades.",
     url: `${SITE_URL}/join`,
     type: "website",
+    images: [{ url: HUB_OG_IMAGE, type: "image/jpeg", width: 1200, height: 630, alt: "TRADE HUSTL3" }],
   },
+  twitter: { card: "summary_large_image", images: [HUB_OG_IMAGE] },
 };
 
 const benefits = [

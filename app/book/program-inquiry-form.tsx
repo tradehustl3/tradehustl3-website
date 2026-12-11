@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useId, useRef, useState } from "react";
+import { trackProgramInquiry } from "../meta-pixel";
 import {
   PROGRAM_FORMATS,
   PROGRAM_INQUIRY_HONEYPOT,
@@ -56,6 +57,7 @@ export function ProgramInquiryForm({ fallbackEmail }: { fallbackEmail: string })
       setStatus("success");
       setMessage(payload.message || "Thanks. Your request is in.");
       form.reset();
+      trackProgramInquiry();
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : `We could not send your request. Please email ${fallbackEmail}.`);

@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 import { TRADE_LANDING_PAGES, tradeLandingPath } from "./resume-builder/trade-landing-content";
 import { SITE_URL } from "./site";
-import { isToolStoreLive, liveTrades, toolStorePath } from "./tools/tool-catalog";
+import { liveTrades, toolStorePath } from "./tools/tool-catalog";
 
 const CONTENT_REFRESHED_AT = new Date("2026-09-28T00:00:00.000Z");
-const RESOURCE_CENTER_REFRESHED_AT = new Date("2026-10-21T00:00:00.000Z");
+const RESOURCE_CENTER_REFRESHED_AT = new Date("2026-12-10T00:00:00.000Z");
 // The homepage became the TRADE HUSTL3 hub on 2026-10-21.
 const HOMEPAGE_REFRESHED_AT = new Date("2026-10-21T00:00:00.000Z");
 // /book and /book/sample were rebuilt for the final book on 2026-11-03:
@@ -12,11 +12,13 @@ const HOMEPAGE_REFRESHED_AT = new Date("2026-10-21T00:00:00.000Z");
 // lastmod must track substantive content changes only (not slogan or styling
 // tweaks), so Google keeps trusting it. Bump these when that content changes.
 const BOOK_REFRESHED_AT = new Date("2026-11-03T00:00:00.000Z");
+const TOOL_HUB_REFRESHED_AT = new Date("2026-12-10T00:00:00.000Z");
 // Bump when the approved tool picks change.
 const TOOL_STORE_REFRESHED_AT = new Date("2026-12-08T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const publicPages: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/join` },
     {
       url: SITE_URL,
       lastModified: HOMEPAGE_REFRESHED_AT,
@@ -25,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${SITE_URL}/book`,
-      lastModified: BOOK_REFRESHED_AT,
+      lastModified: new Date("2026-12-10T00:00:00.000Z"),
       changeFrequency: "daily",
       priority: 0.9,
     },
@@ -55,7 +57,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${SITE_URL}/resources/certifications`,
-      lastModified: RESOURCE_CENTER_REFRESHED_AT,
+      lastModified: new Date("2026-10-21T00:00:00.000Z"),
       changeFrequency: "weekly",
       priority: 0.9,
     },
@@ -84,15 +86,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     })),
   ];
-  // Tool lists enter the sitemap only once a list is live (see tools/tool-catalog.ts).
-  const toolPages: MetadataRoute.Sitemap = isToolStoreLive()
-    ? [toolStorePath(), ...liveTrades().map((trade) => toolStorePath(trade.slug))].map((path) => ({
-        url: `${SITE_URL}${path}`,
-        lastModified: TOOL_STORE_REFRESHED_AT,
-        changeFrequency: "weekly" as const,
-        priority: 0.7,
-      }))
-    : [];
+  // The public editorial guide is distinct from gated affiliate lists.
+  const toolPages: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}${toolStorePath()}`, lastModified: TOOL_HUB_REFRESHED_AT, changeFrequency: "weekly", priority: 0.7 },
+    ...liveTrades().map((trade) => ({
+      url: `${SITE_URL}${toolStorePath(trade.slug)}`,
+      lastModified: TOOL_STORE_REFRESHED_AT,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+  ];
   const policyPages = [
     "/privacy",
     "/terms",

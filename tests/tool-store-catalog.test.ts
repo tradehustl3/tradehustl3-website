@@ -91,12 +91,12 @@ test("the disclosure uses Amazon's required wording", () => {
   assert.match(AMAZON_DISCLOSURE, /As an Amazon Associate.*earns from qualifying purchases\./);
 });
 
-test("affiliate links are marked sponsored and the store is gated everywhere it is linked", () => {
+test("affiliate links are sponsored and unfinished trade lists stay gated", () => {
   const store = readFileSync("app/tools/tool-store.tsx", "utf8");
   assert.match(store, /rel="sponsored nofollow noopener noreferrer"/);
   assert.doesNotMatch(store, /amazon\.com/, "links are built only by amazonProductUrl");
   assert.match(store, /index: false/, "unfinished lists are noindex");
   assert.match(readFileSync("app/home-tool-store.tsx", "utf8"), /if \(!isToolStoreLive\(\)\) return null;/);
-  assert.match(readFileSync("app/sitemap.ts", "utf8"), /isToolStoreLive\(\)\s*\?/);
+  assert.match(readFileSync("app/sitemap.ts", "utf8"), /liveTrades\(\)\.map/);
   assert.match(readFileSync("app/page.tsx", "utf8"), /isToolStoreLive\(\) \? <Link href=\{toolStorePath\(\)\}>/);
 });

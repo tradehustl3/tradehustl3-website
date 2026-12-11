@@ -56,6 +56,11 @@ function safelyTrack(eventName: AnalyticsEventName, parameters: Record<string, s
   return tracked;
 }
 
+/** Count only confirmed program requests; send no form fields or identifiers. */
+export function trackProgramInquiry(): boolean {
+  return safelyTrack("generate_lead", { content_name: "school_program_inquiry", placement: "book_schools" });
+}
+
 export function trackNavigationEvent(
   eventName: "cta_click" | "select_content" | "resource_open" | "cta_view",
   parameters: { location: string; destination: string; item?: string } & Record<string, string | undefined>,
