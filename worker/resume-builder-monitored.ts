@@ -6,6 +6,7 @@ import {
   type ResumeBuilderDependencies,
 } from "./resume-builder";
 import { json } from "./resume-builder-base";
+import { requestArea } from "./request-telemetry";
 import { operationalEvent } from "./operations-monitoring";
 
 export type { ResumeBuilderEnv };
@@ -55,7 +56,7 @@ export async function handleResumeBuilderRoute(
     // 5xx, so webhook deliveries are retried exactly as before.
     const message = "Unhandled Resume Builder error";
     console.error(operationalEvent("document_storage", "resume_builder_unhandled_failure", "error", {
-      path: pathname.slice(0, 180),
+      route_group: requestArea(pathname),
       message,
     }));
     const status = 500;

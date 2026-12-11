@@ -6,6 +6,7 @@ import bookSampleDataUrl from "./assets/trade-hustl3-seven-page-book-sample.pdf?
 import { handleResumeBuilderRoute, ResumeBuilderEnv, runResumeBuilderRetention, runReviewRequestEmails } from "./resume-builder-monitored";
 import { handleEbookStripeRoute, runEbookLaunchDelivery, EbookStripeEnv, EBOOK_RELEASE_AT } from "./ebook-stripe";
 import { getOperationsHealth, operationalEvent } from "./operations-monitoring";
+import { reportRequestFailure } from "./request-telemetry";
 import { allowsSameOriginFraming, frameHeaders, withFrameAncestors } from "./frame-policy";
 import { CONTENT_SECURITY_POLICY } from "./content-security-policy";
 import { malformedUrlTarget } from "./malformed-url";
@@ -784,16 +785,19 @@ const worker = {
 
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const startedAt = performance.now();
     try {
-      return await routeRequest(request, env, ctx, url);
+      const response = await routeRequest(request, env, ctx, url);
+      reportRequestFailure(url.pathname, response.status, startedAt);
+      return response;
     } catch (error) {
+      reportRequestFailure(url.pathname, 500, startedAt);
       // Pages keep the framework's own error handling. API callers (the
       // builder UI, eBook downloads, signup forms, Stripe) get JSON instead of
       // Cloudflare's raw error page. Stripe still sees a 5xx and retries.
       if (!url.pathname.startsWith("/api/")) throw error;
-      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error", {
-        path: url.pathname.slice(0, 180),
-      }));
+      // Fixed area only: the path can carry resume IDs or magic-link tokens.
+      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error"));
       return withSecurityHeaders(
         jsonResponse({ ok: false, message: "This service is temporarily unavailable. Please try again." }, 500),
         url.pathname,
