@@ -72,12 +72,12 @@ test("book page links to the standalone sample page", async () => {
   assert.ok(internalLinkTargets(html, "/book").has("/book/sample"));
 });
 
-test("sitemap lastmod for the book pages reflects the Nov 3, 2026 rebuild", async () => {
+test("sitemap lastmod distinguishes the updated book page from its unchanged sample", async () => {
   const worker = await loadWorker();
   const sitemap = await (await worker.fetch(new Request("https://tradehustl3.com/sitemap.xml"), env, ctx)).text();
   for (const path of ["/book", "/book/sample"]) {
     const entry = sitemap.match(new RegExp(`<loc>https://tradehustl3\\.com${path.replaceAll("/", "\\/")}</loc>\\s*<lastmod>([^<]+)</lastmod>`));
     assert.ok(entry, `${path} should have a lastmod`);
-    assert.match(entry[1], /^2026-11-03/);
+    assert.equal(entry[1].slice(0, 10), path === "/book" ? "2026-12-10" : "2026-11-03");
   }
 });

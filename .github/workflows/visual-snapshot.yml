@@ -27,7 +27,9 @@ jobs:
         run: npm run lint && npm run typecheck && npm test
       - if: github.base_ref == 'main'
         run: npm run build
-      - run: node tools/visual/render-snapshot.mjs visual-snapshot / /book /resume-builder/start /tools /tools/hvac
+      - run: node tools/visual/render-snapshot.mjs visual-snapshot / /book /resume-builder/start /tools /tools/hvac /tools/electrical /tools/plumbing /tools/construction-carpentry /tools/facilities-maintenance /tools/welding-fabrication /tools/general-labor /tools/commercial-driving /tools/warehouse-logistics /tools/industrial-maintenance /tools/landscaping /tools/roadwork-heavy-equipment /tools/roofing-exterior /tools/automotive-diesel
+        env:
+          TH3_TOOL_CATALOG_REVIEW: "1"
       # Resume style samples rendered with the real bundled fonts, so a change to a
       # look can be reviewed (and the carousel's sample images refreshed) from the artifact.
       - run: npx tsx tools/visual/render-template-thumbnails.ts visual-snapshot/resume-template-samples
@@ -58,7 +60,7 @@ jobs:
         run: |
           (cd visual-snapshot && python3 -m http.server 8765 >/dev/null 2>&1 &)
           sleep 2
-          node tools/visual/screenshot.mjs http://127.0.0.1:8765/ review/screenshots index.html book.html resume-builder-start.html tools.html tools-hvac.html
+          node tools/visual/screenshot.mjs http://127.0.0.1:8765/ review/screenshots index.html book.html resume-builder-start.html tools.html tools-hvac.html tools-electrical.html tools-plumbing.html
       - name: Publish to review branch
         env:
           BRANCH: visual-review/${{ github.head_ref }}

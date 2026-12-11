@@ -11,6 +11,7 @@ import {
   CREDENTIAL_LIBRARY,
   CREDENTIAL_REQUIREMENT_LABELS,
   credentialBySlug,
+  credentialHref,
   credentialsForTrade,
   type CredentialKind,
 } from "./credential-library";
@@ -100,6 +101,10 @@ export default function ResourceCenterPage() {
         </div>
       </section>
       <ToolRail />
+      <section className={styles.section} aria-labelledby="trade-start-title">
+        <h2 id="trade-start-title" className={styles.h2}>How do I get into the skilled trades?</h2>
+        <p className={styles.body}>Pick a trade, compare paid apprenticeships and helper jobs with local training programs, and check which credentials your state and employer require. If you’re weighing what to buy, start with the <Link href="/tools">free tool checklist</Link> and confirm what your school or employer supplies first.</p>
+      </section>
 
       <section className={styles.section} aria-labelledby="trades-title">
         <div className={styles.sectionHead}>
@@ -163,7 +168,7 @@ export default function ResourceCenterPage() {
                 </span>
                 <h3>{record.name}</h3>
                 <p>{record.summary}</p>
-                <Link href={`/resources/certifications#${record.slug}`}>Read the guide →</Link>
+                <Link href={credentialHref(record.slug)}>Read the guide →</Link>
               </article>
             </li>
           ))}
@@ -214,8 +219,8 @@ export default function ResourceCenterPage() {
       <div className={styles.bridge}>
         <div className={styles.bridgeInner}>
           <div>
-            <h2 className={styles.h2}>Ready to apply?</h2>
-            <p className={styles.body}>Build a resume for your trade and see the whole thing free. Unlock is $9.99 one time — resume, matching cover letter, PDF and editable Word.</p>
+            <h2 className={styles.h2}>Can I build a trade resume without paying upfront?</h2>
+            <p className={styles.body}>Yes. Build and review your skilled-trades resume for free. Pay $9.99 one time only if you want to unlock the resume and matching cover letter in PDF and editable Word formats.</p>
           </div>
           <Link
             className={styles.primaryCta}

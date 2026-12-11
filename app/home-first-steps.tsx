@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CREDENTIAL_KIND_LABELS, CREDENTIAL_REQUIREMENT_LABELS, credentialBySlug } from "./resources/credential-library";
+import { CREDENTIAL_KIND_LABELS, CREDENTIAL_REQUIREMENT_LABELS, credentialBySlug, credentialHref } from "./resources/credential-library";
 import styles from "./home-pathway.module.css";
 
 /**
@@ -82,7 +82,7 @@ export function FirstSteps() {
             <ul className={styles.stepCreds}>
               {credentials.map((credential) => (
                 <li key={credential.slug}>
-                  <Link href={`/resources/certifications#${credential.slug}`} data-analytics-event="select_content" data-location="first_steps_credential" data-destination={`/resources/certifications#${credential.slug}`} data-item={credential.slug}>
+                  <Link href={credentialHref(credential.slug)} data-analytics-event="select_content" data-location="first_steps_credential" data-destination={credentialHref(credential.slug)} data-item={credential.slug}>
                     {credential.name}
                   </Link>
                   <small>{credential.kind} · {credential.requirement}</small>

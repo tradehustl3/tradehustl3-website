@@ -15,14 +15,16 @@ import {
   isTradeLive,
   liveTrades,
   picksFor,
+  reviewPicksFor,
   type ToolPick,
+  type ToolStoreTradeSlug,
 } from "../app/tools/tool-catalog";
+import { TRADE_CAREER_FAMILIES } from "../app/resume-examples/trade-career-catalog";
 
 const pick = (overrides: Partial<ToolPick> = {}): ToolPick => ({
   id: "test-pick",
   name: "Test multimeter",
-  trades: ["hvac"],
-  tier: "earn",
+  placements: [{ trade: "hvac", tier: "earn" }],
   asin: "B000TEST01",
   why: "A real reason from the field that is long enough to pass the check.",
   whoFor: "Second-year helpers",
@@ -32,8 +34,8 @@ const pick = (overrides: Partial<ToolPick> = {}): ToolPick => ({
   ...overrides,
 });
 
-const fullTrade = (trade: "hvac" | "facilities-maintenance"): ToolPick[] =>
-  TOOL_TIERS.map((tier) => pick({ id: `${trade}-${tier.id}`, trades: [trade], tier: tier.id }));
+const fullTrade = (trade: ToolStoreTradeSlug): ToolPick[] =>
+  TOOL_TIERS.map((tier) => pick({ id: `${trade}-${tier.id}`, placements: [{ trade, tier: tier.id }] }));
 
 test("the shipped catalog passes every rule", () => {
   assert.deepEqual(catalogProblems(TOOL_PICKS), []);
@@ -55,7 +57,7 @@ test("drafts are never shown or counted; a trade goes live only with every tier 
   assert.equal(isTradeLive("hvac", drafts), false);
   assert.equal(picksFor("hvac", "earn", drafts).length, 0);
 
-  const missingElevate = fullTrade("hvac").filter((entry) => entry.tier !== "elevate");
+  const missingElevate = fullTrade("hvac").filter((entry) => entry.placements[0].tier !== "elevate");
   assert.equal(isTradeLive("hvac", missingElevate), false);
   assert.equal(isToolStoreLive(missingElevate), false);
 
@@ -81,34 +83,60 @@ test("catalog rules catch bad picks", () => {
 });
 
 test("store trades map to real site trade families and have pages", () => {
-  assert.deepEqual(TOOL_STORE_TRADES.map((trade) => trade.slug), ["hvac", "facilities-maintenance"]);
-  for (const trade of TOOL_STORE_TRADES) {
-    readFileSync(`app/tools/${trade.slug}/page.tsx`, "utf8");
-  }
+  assert.deepEqual(TOOL_STORE_TRADES.map((trade) => trade.family).sort(), TRADE_CAREER_FAMILIES.map((family) => family.slug).sort());
+  assert.equal(TOOL_STORE_TRADES.length, 14);
+  readFileSync("app/tools/[trade]/page.tsx", "utf8");
+  readFileSync("app/tools/hvac/page.tsx", "utf8");
+  readFileSync("app/tools/facilities-maintenance/page.tsx", "utf8");
 });
 
 test("the disclosure uses Amazon's required wording", () => {
   assert.match(AMAZON_DISCLOSURE, /As an Amazon Associate.*earns from qualifying purchases\./);
 });
 
-test("affiliate links are marked sponsored and the store is gated everywhere it is linked", () => {
+test("affiliate links are sponsored and unfinished trade lists stay gated", () => {
   const store = readFileSync("app/tools/tool-store.tsx", "utf8");
   assert.match(store, /rel="sponsored nofollow noopener noreferrer"/);
   assert.doesNotMatch(store, /amazon\.com/, "links are built only by amazonProductUrl");
   assert.match(store, /index: false/, "unfinished lists are noindex");
   assert.match(readFileSync("app/home-tool-store.tsx", "utf8"), /if \(!isToolStoreLive\(\)\) return null;/);
-  assert.match(readFileSync("app/sitemap.ts", "utf8"), /isToolStoreLive\(\)\s*\?/);
+  assert.match(readFileSync("app/sitemap.ts", "utf8"), /liveTrades\(\)\.map/);
   assert.match(readFileSync("app/page.tsx", "utf8"), /isToolStoreLive\(\) \? <Link href=\{toolStorePath\(\)\}>/);
 });
 
-test("both starter cards use their exact listings without opening incomplete trade lists", () => {
-  const picks = TOOL_PICKS.filter((pick) => pick.approvedOn !== null && pick.tier === "enter");
-  const expected = { "malco-mshc": "B07BFQCJLF", "lhknl-rechargeable-headlamp": "B08D66HCXW" };
+test("all five owner selections carry the correct tag without approving further products", () => {
+  const picks = TOOL_PICKS.filter((pick) => pick.approvedOn !== null);
+  const expected = { "malco-mshc": "B07BFQCJLF", "lhknl-rechargeable-headlamp": "B08D66HCXW", "klein-32500": "B0015SBILG", "vidar-five-pocket-pouch": "B0C9PZNQHJ", "neotril-microfoam-gloves": "B0BW91YXM4" };
+  assert.equal(picks.length, 5);
   for (const [id, asin] of Object.entries(expected)) {
     assert.equal(picks.find((pick) => pick.id === id)?.asin, asin);
     assert.equal(amazonProductUrl(asin, "tools_hub"), `https://www.amazon.com/dp/${asin}?tag=tradehustl3-20`);
   }
   assert.equal(isToolStoreLive(picks), false);
+});
+
+test("every trade and stage has a sourced product available for owner review", () => {
+  for (const trade of TOOL_STORE_TRADES) for (const tier of TOOL_TIERS) {
+    const picks = reviewPicksFor(trade.slug, tier.id);
+    assert.ok(picks.length >= 1, `${trade.slug}/${tier.id} is empty`);
+    assert.ok(picks.length <= MAX_PICKS_PER_TIER, `${trade.slug}/${tier.id} is overcrowded`);
+    for (const entry of picks) {
+      assert.match(entry.asin, /^[A-Z0-9]{10}$/);
+      assert.ok(entry.lastCheckedOn);
+      assert.ok(entry.why.length >= 40);
+      assert.ok(entry.sources?.length || entry.image?.source || entry.id === "lhknl-rechargeable-headlamp");
+      assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
+    }
+  }
+  assert.equal(liveTrades().length, 0, "research does not bypass owner publication approval");
+});
+
+test("a shared product can fit different stages without duplicate records", () => {
+  const tape = TOOL_PICKS.find((entry) => entry.id === "stanley-fatmax-25");
+  assert.ok(tape);
+  assert.ok(reviewPicksFor("construction-carpentry", "enter").includes(tape));
+  assert.ok(reviewPicksFor("warehouse-logistics", "earn").includes(tape));
+  assert.ok(!reviewPicksFor("warehouse-logistics", "enter").includes(tape));
 });
 
 test("the featured tools link independently to the book and label paid links", () => {

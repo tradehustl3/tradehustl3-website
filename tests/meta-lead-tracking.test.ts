@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { createFormStartTracker, createMetaLeadTracker, trackNavigationEvent } from "../app/meta-pixel";
+import { createFormStartTracker, createMetaLeadTracker, trackNavigationEvent, trackProgramInquiry } from "../app/meta-pixel";
 import { submitSignup } from "../app/signup-request";
 
 type PixelCall = ["track" | "trackCustom", string, Record<string, string>];
@@ -142,4 +142,13 @@ test("primary CTA views remain distinct from accepted requests and purchases", (
   assert.equal(trackNavigationEvent("cta_view", parameters), true);
   assert.deepEqual(gaCalls, [["event", "cta_view", parameters]]);
   assert.deepEqual(calls, [["trackCustom", "cta_view", parameters]]);
+});
+
+test("school inquiry tracking sends only a GA4 success event with no form details", () => {
+  const { calls, gaCalls } = installPixelSpy();
+  assert.equal(trackProgramInquiry(), true);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(gaCalls, [["event", "generate_lead", {
+    content_name: "school_program_inquiry", placement: "book_schools",
+  }]]);
 });

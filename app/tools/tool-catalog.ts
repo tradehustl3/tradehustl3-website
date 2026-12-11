@@ -7,7 +7,8 @@
  *
  * Rules (do not loosen without the owner's sign-off):
  * - Only Zachary Ellis approves a pick. A pick without `approvedOn` is a draft:
- *   it is never rendered, linked or counted toward a trade going live.
+ *   it is never published or counted toward a trade going live. The explicitly
+ *   enabled local/CI review preview can show proposed picks for owner review.
  * - Product descriptions must be supported by the product listing or real field
  *   experience. No invented personal endorsements, prices, ratings or reviews.
  * - No prices anywhere on the site. Amazon prices change and Associates rules
@@ -18,6 +19,9 @@
  */
 import type { TradeFamilySlug } from "../resources/credential-library";
 import type { ToolName } from "../tool-silhouettes";
+import { TOOL_TRADE_GUIDES, type ToolStoreTradeSlug } from "./trade-tool-guides";
+import { ADDITIONAL_TOOL_PICKS } from "./additional-tool-picks";
+export type { ToolStoreTradeSlug } from "./trade-tool-guides";
 
 export type ToolTier = "enter" | "earn" | "elevate";
 
@@ -26,8 +30,6 @@ export const TOOL_TIERS: readonly { id: ToolTier; label: string; question: strin
   { id: "earn", label: "EARN", question: "What makes me better at the job?", summary: "Tools that let you diagnose, test and finish work on your own, the step from helper to technician." },
   { id: "elevate", label: "ELEVATE", question: "What does a pro carry?", summary: "Professional-grade gear for working techs ready to invest in speed, accuracy and their own setup." },
 ];
-
-export type ToolStoreTradeSlug = "hvac" | "facilities-maintenance";
 
 export type ToolStoreTrade = {
   slug: ToolStoreTradeSlug;
@@ -38,28 +40,19 @@ export type ToolStoreTrade = {
   description: string;
   headline: string;
   intro: string;
+  kitTitle: string;
+  icon: ToolName;
+  focus: string;
+  checklist: readonly { name: string; purpose: string }[];
 };
 
-export const TOOL_STORE_TRADES: readonly ToolStoreTrade[] = [
-  {
-    slug: "hvac",
-    family: "hvac-refrigeration",
-    name: "HVAC & Refrigeration",
-    pageTitle: "HVAC Starter Tool List: Enter, Earn, Elevate | TRADE HUSTL3",
-    description: "HVAC tools picked by a working HVAC and facilities tech, from the day-one starter kit to professional gauges, sorted by career stage.",
-    headline: "HVAC tools, by career stage.",
-    intro: "Picked by a working HVAC and facilities maintenance tech. Start with what you need on day one, then add tools as your skills grow.",
-  },
-  {
-    slug: "facilities-maintenance",
-    family: "facilities-property-apartment-maintenance",
-    name: "Facilities Maintenance",
-    pageTitle: "Maintenance Technician Tool List: Enter, Earn, Elevate | TRADE HUSTL3",
-    description: "Facilities and apartment maintenance tools picked by a working maintenance tech, from the starter kit to pro gear, sorted by career stage.",
-    headline: "Maintenance tech tools, by career stage.",
-    intro: "Maintenance techs touch a little of every trade. These are the tools that earn their spot in the bag, picked by a tech who does the work.",
-  },
-];
+export const TOOL_STORE_TRADES: readonly ToolStoreTrade[] = Object.entries(TOOL_TRADE_GUIDES).map(([slug, guide]) => ({
+  ...guide,
+  slug: slug as ToolStoreTradeSlug,
+  pageTitle: `${guide.name} Tools: Enter, Earn, Elevate | TRADE HUSTL3`,
+  description: `Plan your ${guide.name.toLowerCase()} tool kit by career stage. Explore starter essentials, working tools, and professional upgrades with TRADE HUSTL3.`,
+  headline: `${guide.name} tools, by career stage.`,
+}));
 
 /**
  * Amazon Associates tracking IDs, one per placement, so Amazon's reports show
@@ -82,8 +75,8 @@ export type ToolPick = {
   /** Stable, unique, kebab-case; used in analytics. */
   id: string;
   name: string;
-  trades: readonly ToolStoreTradeSlug[];
-  tier: ToolTier;
+  /** A shared product can serve different stages in different trades. */
+  placements: readonly { trade: ToolStoreTradeSlug; tier: ToolTier }[];
   /** 10-character Amazon product ID from the product page URL (/dp/XXXXXXXXXX). */
   asin: string;
   /** Useful product details, without inventing a personal testimonial. */
@@ -97,6 +90,9 @@ export type ToolPick = {
   features?: readonly string[];
   brand?: string;
   model?: string;
+  featured?: boolean;
+  /** Product identity/specification sources; prices and availability are not cached. */
+  sources?: readonly string[];
   /** ISO date the owner approved this pick; null keeps it a hidden draft. */
   approvedOn: string | null;
   /** ISO date the product identity and specifications were last checked. */
@@ -116,8 +112,8 @@ export const TOOL_PICKS: readonly ToolPick[] = [
     name: "Malco C-RHEX Reversible Hex Driver",
     brand: "Malco",
     model: "MSHC",
-    trades: ["hvac", "facilities-maintenance"],
-    tier: "enter",
+    placements: [{ trade: "hvac", tier: "enter" }, { trade: "facilities-maintenance", tier: "enter" }],
+    featured: true,
     asin: "B07BFQCJLF",
     why: "Switch between ¼″ and ⁵⁄₁₆″ hex fasteners with one reversible socket. Remove the socket to clear metal shavings from the magnet before the next job.",
     whoFor: "HVAC & facilities maintenance",
@@ -138,8 +134,8 @@ export const TOOL_PICKS: readonly ToolPick[] = [
     name: "LHKNL Rechargeable Headlamps",
     brand: "LHKNL",
     model: "TG-T069",
-    trades: ["hvac", "facilities-maintenance"],
-    tier: "enter",
+    placements: [{ trade: "hvac", tier: "enter" }, { trade: "facilities-maintenance", tier: "enter" }, { trade: "electrical", tier: "enter" }, { trade: "commercial-driving", tier: "enter" }, { trade: "automotive-diesel", tier: "enter" }],
+    featured: true,
     asin: "B08D66HCXW",
     why: "Keep both hands free when working in a dark cabinet or equipment room. A second lamp gives you a spare while the first one charges.",
     whoFor: "HVAC & facilities maintenance",
@@ -148,12 +144,13 @@ export const TOOL_PICKS: readonly ToolPick[] = [
     approvedOn: "2026-12-09",
     lastCheckedOn: "2026-12-10",
   },
+  ...ADDITIONAL_TOOL_PICKS,
 ];
 
 /** A trade page goes live with at least one approved pick in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
-/** Three picks per tier at most: budget, Mr. HUSTL3's pick, pro upgrade. */
-export const MAX_PICKS_PER_TIER = 3;
+/** The owner selected five starter essentials; keep each stage focused. */
+export const MAX_PICKS_PER_TIER = 5;
 
 const ASIN_PATTERN = /^[A-Z0-9]{10}$/;
 const TAG_PATTERN = /^[a-z0-9-]+-20$/;
@@ -175,7 +172,16 @@ export function approvedPicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick
 }
 
 export function picksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
-  return approvedPicks(picks).filter((pick) => pick.tier === tier && pick.trades.includes(trade));
+  return approvedPicks(picks).filter((pick) => pick.placements.some((placement) => placement.trade === trade && placement.tier === tier));
+}
+
+/** Only the local/CI review server supplies this flag; it never approves a product. */
+export function toolCatalogReviewEnabled(): boolean {
+  return process.env.TH3_TOOL_CATALOG_REVIEW === "1";
+}
+
+export function reviewPicksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
+  return picks.filter((pick) => pick.placements.some((placement) => placement.trade === trade && placement.tier === tier));
 }
 
 export function isTradeLive(trade: ToolStoreTradeSlug, picks: readonly ToolPick[] = TOOL_PICKS): boolean {
@@ -186,7 +192,7 @@ export function liveTrades(picks: readonly ToolPick[] = TOOL_PICKS): ToolStoreTr
   return TOOL_STORE_TRADES.filter((trade) => isTradeLive(trade.slug, picks));
 }
 
-/** The store is public (indexed, in the sitemap, linked from the homepage) once any trade is live. */
+/** Complete trade catalogs qualify for homepage promotion once any trade is live; the editorial /tools hub is indexed independently. */
 export function isToolStoreLive(picks: readonly ToolPick[] = TOOL_PICKS): boolean {
   return liveTrades(picks).length > 0;
 }
@@ -211,7 +217,15 @@ export function catalogProblems(picks: readonly ToolPick[] = TOOL_PICKS): string
     if (ids.has(pick.id)) problems.push(`${pick.id}: duplicate id`);
     ids.add(pick.id);
     if (!isValidAsin(pick.asin)) problems.push(`${pick.id}: invalid ASIN "${pick.asin}"`);
-    if (pick.trades.length === 0) problems.push(`${pick.id}: needs at least one trade`);
+    if (pick.placements.length === 0) problems.push(`${pick.id}: needs at least one trade`);
+    const assignments = new Set<string>();
+    for (const placement of pick.placements) {
+      if (!TOOL_STORE_TRADES.some((trade) => trade.slug === placement.trade)) problems.push(`${pick.id}: unknown trade ${placement.trade}`);
+      if (!TOOL_TIERS.some((tier) => tier.id === placement.tier)) problems.push(`${pick.id}: unknown tier ${placement.tier}`);
+      const assignment = `${placement.trade}/${placement.tier}`;
+      if (assignments.has(assignment)) problems.push(`${pick.id}: duplicate placement ${assignment}`);
+      assignments.add(assignment);
+    }
     if (pick.name.trim().length === 0) problems.push(`${pick.id}: missing name`);
     if (pick.approvedOn !== null) {
       if (!isoDate.test(pick.approvedOn)) problems.push(`${pick.id}: approvedOn must be YYYY-MM-DD`);

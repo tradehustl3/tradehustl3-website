@@ -29,6 +29,8 @@ test("public marketing pages opt out of stale Cloudflare HTML caching", async ()
   ]) {
     assert.ok(config.includes(`source: "${route}"`), `missing freshness headers for ${route}`);
   }
+  // Every standalone credential guide (/resources/certifications/<slug>).
+  assert.ok(config.includes('source: "/resources/certifications/:slug", headers: crawlerFreshnessHeaders'), "missing freshness headers for credential guides");
 });
 
 test("policy pages are never stored by browsers or CDNs", async () => {
