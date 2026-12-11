@@ -33,7 +33,7 @@ jobs:
           node --import tsx tools/visual/serve-review.mjs 5175 > "$RUNNER_TEMP/review-after.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5175/ -o /dev/null && break; sleep 1; done
           node tools/visual/resume-conversion-check.mjs http://127.0.0.1:5175/ outputs/conversion-review/after
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: resume-conversion-review
