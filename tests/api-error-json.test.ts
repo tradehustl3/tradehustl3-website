@@ -134,9 +134,12 @@ test("the Worker answers JSON for any API route that throws, and leaves page err
   const source = await readFile(new URL("../worker/index.ts", import.meta.url), "utf8");
   const fetchStart = source.indexOf("async fetch(request: Request, env: Env, ctx: ExecutionContext)");
   const fetchBody = source.slice(fetchStart, source.indexOf("async function routeRequest(", fetchStart));
-  assert.match(fetchBody, /return await routeRequest\(request, env, ctx, url\)/);
+  assert.match(fetchBody, /const response = await routeRequest\(request, env, ctx, url\)/);
+  assert.doesNotMatch(fetchBody, /return routeRequest\(/, "an un-awaited return skips the catch");
   assert.match(fetchBody, /if \(!url\.pathname\.startsWith\("\/api\/"\)\) throw error;/);
   assert.match(fetchBody, /"api_unhandled_failure"/);
+  assert.match(fetchBody, /operationalEvent\(apiFailureArea\(url\.pathname\), "api_unhandled_failure", "error"\)\)/);
+  assert.doesNotMatch(fetchBody, /path: url\.pathname/, "the crash alert never logs the request path");
   assert.match(fetchBody, /jsonResponse\(\{ ok: false, message: "This service is temporarily unavailable\. Please try again\." \}, 500\)/);
   assert.match(fetchBody, /withSecurityHeaders\(/);
   assert.doesNotMatch(fetchBody, /error\.message|String\(error\)|console\.error\(error/, "error text is never logged");

@@ -796,7 +796,8 @@ const worker = {
       // builder UI, eBook downloads, signup forms, Stripe) get JSON instead of
       // Cloudflare's raw error page. Stripe still sees a 5xx and retries.
       if (!url.pathname.startsWith("/api/")) throw error;
-
+      // Fixed area only: the path can carry resume IDs or magic-link tokens.
+      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error"));
       return withSecurityHeaders(
         jsonResponse({ ok: false, message: "This service is temporarily unavailable. Please try again." }, 500),
         url.pathname,
@@ -804,6 +805,14 @@ const worker = {
     }
   },
 };
+
+/** Monitoring area for an API failure caught by the top-level safety net. */
+function apiFailureArea(pathname: string): Parameters<typeof operationalEvent>[0] {
+  if (pathname.startsWith("/api/stripe/") || pathname.startsWith("/api/resume-builder/stripe/")) return "stripe";
+  if (pathname === "/api/subscribe" || pathname === "/api/free-sample" || pathname === "/api/book-sample" || pathname === PROGRAM_INQUIRY_ROUTE) return "auth_email";
+  if (pathname === "/api/health") return "delivery_queue";
+  return "document_storage";
+}
 
 async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   if (url.protocol === "http:" && (url.hostname === "tradehustl3.com" || url.hostname === "www.tradehustl3.com")) {
