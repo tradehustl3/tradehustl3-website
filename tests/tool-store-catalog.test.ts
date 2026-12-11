@@ -16,6 +16,8 @@ import {
   liveTrades,
   picksFor,
   reviewPicksFor,
+  approvedPicks,
+  publishablePicks,
   type ToolPick,
   type ToolStoreTradeSlug,
 } from "../app/tools/tool-catalog";
@@ -31,6 +33,7 @@ const pick = (overrides: Partial<ToolPick> = {}): ToolPick => ({
   silhouette: "multimeter",
   approvedOn: "2026-12-08",
   lastCheckedOn: "2026-12-08",
+  image: { src: "/tools/products/test.png", alt: "Test product photo", width: 100, height: 100, source: "https://example.com/photo", publicationApprovedOn: "2026-12-08", permissionSource: "Owner-supplied test fixture" },
   ...overrides,
 });
 
@@ -104,8 +107,8 @@ test("affiliate links are sponsored and unfinished trade lists stay gated", () =
   assert.match(readFileSync("app/page.tsx", "utf8"), /isToolStoreLive\(\) \? <Link href=\{toolStorePath\(\)\}>/);
 });
 
-test("all five owner selections carry the correct tag without approving further products", () => {
-  const picks = TOOL_PICKS.filter((pick) => pick.approvedOn !== null);
+test("the original five selections retain the exact listing and tracking tag", () => {
+  const picks = TOOL_PICKS.filter((pick) => pick.featured);
   const expected = { "malco-mshc": "B07BFQCJLF", "lhknl-rechargeable-headlamp": "B08D66HCXW", "klein-32500": "B0015SBILG", "vidar-five-pocket-pouch": "B0C9PZNQHJ", "neotril-microfoam-gloves": "B0BW91YXM4" };
   assert.equal(picks.length, 5);
   for (const [id, asin] of Object.entries(expected)) {
@@ -128,7 +131,18 @@ test("every trade and stage has a sourced product available for owner review", (
       assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
     }
   }
-  assert.equal(liveTrades().length, 0, "research does not bypass owner publication approval");
+  assert.equal(liveTrades().length, 0, "product approval does not bypass photo clearance");
+});
+
+test("all 27 products are owner approved while uncleared photos stay out of publication", () => {
+  assert.equal(approvedPicks().length, 27);
+  assert.equal(publishablePicks().length, 0);
+  assert.equal(isToolStoreLive(), false);
+  const noPhotos = fullTrade("hvac").map((entry) => ({ ...entry, image: undefined }));
+  assert.equal(isTradeLive("hvac", noPhotos), false);
+  const uncleared = fullTrade("hvac").map((entry) => ({ ...entry, image: { ...entry.image!, publicationApprovedOn: undefined, permissionSource: undefined } }));
+  assert.equal(isTradeLive("hvac", uncleared), false);
+  assert.equal(isTradeLive("hvac", fullTrade("hvac")), true);
 });
 
 test("a shared product can fit different stages without duplicate records", () => {

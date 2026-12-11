@@ -85,7 +85,7 @@ export type ToolPick = {
   whoFor: string;
   silhouette: ToolName;
   /** Exact product photo and its source, kept alongside the recommendation. */
-  image?: { src: string; alt: string; width: number; height: number; source: string };
+  image?: { src: string; alt: string; width: number; height: number; source: string; publicationApprovedOn?: string; permissionSource?: string };
   /** Concise, verified specifications displayed above the product description. */
   features?: readonly string[];
   brand?: string;
@@ -103,8 +103,9 @@ export type ToolPick = {
  * The owner approved the Malco MSHC and rechargeable headlamp on 2026-12-09.
  * LHKNL’s product page links to the exact black two-pack ASIN. Its photo is
  * omitted until a usable product photo is cleared for publication.
- * Individual approved picks can appear on the hub before a full trade list is
- * ready; the per-trade indexing and homepage gates still require all tiers.
+ * The owner approved all 27 product selections on 2026-12-11. A product photo
+ * still requires separate publication clearance. The hub, per-trade indexing,
+ * and homepage gates only publish products with cleared images.
  */
 export const TOOL_PICKS: readonly ToolPick[] = [
   {
@@ -147,7 +148,7 @@ export const TOOL_PICKS: readonly ToolPick[] = [
   ...ADDITIONAL_TOOL_PICKS,
 ];
 
-/** A trade page goes live with at least one approved pick in every tier. */
+/** A trade page goes live with an approved product and cleared photo in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
 /** The owner selected five starter essentials; keep each stage focused. */
 export const MAX_PICKS_PER_TIER = 5;
@@ -171,6 +172,11 @@ export function approvedPicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick
   return picks.filter((pick) => pick.approvedOn !== null);
 }
 
+/** Product selection approval does not grant rights to a manufacturer's photograph. */
+export function publishablePicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
+  return approvedPicks(picks).filter((pick) => Boolean(pick.image?.publicationApprovedOn && pick.image.permissionSource));
+}
+
 export function picksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
   return approvedPicks(picks).filter((pick) => pick.placements.some((placement) => placement.trade === trade && placement.tier === tier));
 }
@@ -185,7 +191,7 @@ export function reviewPicksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks:
 }
 
 export function isTradeLive(trade: ToolStoreTradeSlug, picks: readonly ToolPick[] = TOOL_PICKS): boolean {
-  return TOOL_TIERS.every((tier) => picksFor(trade, tier.id, picks).length >= MIN_PICKS_PER_TIER);
+  return TOOL_TIERS.every((tier) => picksFor(trade, tier.id, publishablePicks(picks)).length >= MIN_PICKS_PER_TIER);
 }
 
 export function liveTrades(picks: readonly ToolPick[] = TOOL_PICKS): ToolStoreTrade[] {
@@ -227,6 +233,7 @@ export function catalogProblems(picks: readonly ToolPick[] = TOOL_PICKS): string
       assignments.add(assignment);
     }
     if (pick.name.trim().length === 0) problems.push(`${pick.id}: missing name`);
+    if (pick.image?.publicationApprovedOn && (!isoDate.test(pick.image.publicationApprovedOn) || !pick.image.permissionSource)) problems.push(`${pick.id}: cleared photos need a valid approval date and permission source`);
     if (pick.approvedOn !== null) {
       if (!isoDate.test(pick.approvedOn)) problems.push(`${pick.id}: approvedOn must be YYYY-MM-DD`);
       if (pick.lastCheckedOn === null || !isoDate.test(pick.lastCheckedOn)) problems.push(`${pick.id}: approved picks need lastCheckedOn (YYYY-MM-DD)`);

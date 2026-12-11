@@ -6,7 +6,7 @@ import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
-  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks,
+  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks, publishablePicks,
   isTradeLive, picksFor, reviewPicksFor, toolCatalogReviewEnabled, toolStorePath, toolStoreTrade,
   type ToolPick, type ToolPlacement, type ToolStoreTradeSlug,
 } from "./tool-catalog";
@@ -98,8 +98,8 @@ function PickCard({ pick, placement, location, review = false }: { pick: ToolPic
     </article>
   );
 }
-function FeaturedTools() {
-  const picks = approvedPicks().filter((pick) => pick.featured);
+function FeaturedTools({ review = false }: { review?: boolean }) {
+  const picks = (review ? approvedPicks() : publishablePicks()).filter((pick) => pick.featured);
   if (picks.length === 0) return null;
   return (
     <section className={styles.featured} id="tool-picks" aria-labelledby="picks-title">
@@ -118,7 +118,7 @@ function FeaturedTools() {
   );
 }
 function TierSection({ trade, tier, review = false }: { trade: ToolStoreTradeSlug; tier: (typeof TOOL_TIERS)[number]; review?: boolean }) {
-  const picks = review ? reviewPicksFor(trade, tier.id) : picksFor(trade, tier.id);
+  const picks = review ? reviewPicksFor(trade, tier.id) : picksFor(trade, tier.id, publishablePicks());
   return (
     <section className={styles.tier} id={`stage-${tier.id}`} data-tier={tier.id} aria-labelledby={`tier-${tier.id}`}>
       <div className={styles.tierHeading}><p className={styles.eyebrow}>{tier.label}</p><h2 id={`tier-${tier.id}`}>{tier.question}</h2><p>{tier.summary}</p></div>
@@ -181,7 +181,7 @@ function Stages() {
 
 export function ToolStoreHub() {
   const review = toolCatalogReviewEnabled();
-  const live = approvedPicks().length > 0;
+  const live = publishablePicks().length > 0;
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath()}#webpage`,
     url: `${SITE_URL}${toolStorePath()}`, name: HUB_TITLE, description: HUB_DESCRIPTION, isPartOf: { "@id": `${SITE_URL}/#website` },
@@ -190,7 +190,7 @@ export function ToolStoreHub() {
     <main className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href="#trades" className={styles.skipLink}>Skip to trade categories</a><StoreHeader />
-      {review && <p className={styles.catalogReview}>Catalog preview · 14 trades · Enter, Earn, Elevate · New recommendations await your review</p>}
+      {review && <p className={styles.catalogReview}>Catalog preview · 27 products approved · 14 trades · Product photos in progress</p>}
       <section className={styles.hero} aria-labelledby="tools-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>TRADE <i className="brand-hustl3">HUSTL3</i> / TOOL GUIDE</p>
@@ -198,7 +198,7 @@ export function ToolStoreHub() {
           <p className={styles.lede}>Tools with a purpose. Explore the gear, see what it does, and go straight to the retailer when you’re ready.</p>
           <div className={styles.heroActions}>
             <a className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
-            <a className={styles.secondaryButton} href="#tool-picks" data-cta="trade_guides" data-cta-location="tools_hero">Explore the starter essentials</a>
+            <a className={styles.secondaryButton} href={live || review ? "#tool-picks" : "#starter-kit"} data-cta="trade_guides" data-cta-location="tools_hero">{live || review ? "Explore the starter essentials" : "Start my tool checklist"}</a>
           </div>
           <p className={styles.experience}><strong>Built from field experience</strong><span>By Zachary Ellis · 10+ years in HVAC &amp; facilities maintenance</span></p>
         </div>
@@ -227,7 +227,7 @@ export function ToolStoreHub() {
           </Link>
         ))}</div>
       </section>
-      <FeaturedTools />
+      <FeaturedTools review={review} />
       <Stages /><StarterChecklist /><NextMove />
       <section className={styles.faq} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
@@ -256,7 +256,7 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
     <main className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href={showPicks ? "#stage-enter" : "#starter-kit"} className={styles.skipLink}>Skip to {showPicks ? "the products" : "the starter checklist"}</a><StoreHeader />
-      {review && <p className={styles.catalogReview}>Catalog preview · Your selected products and proposed additions · Review before publishing</p>}
+      {review && <p className={styles.catalogReview}>Catalog preview · Products approved · Product photos in progress</p>}
       <section className={styles.tradeHero} aria-labelledby="trade-title">
         <p className={styles.eyebrow}><Link href={toolStorePath()}>Tool guides</Link><span aria-hidden="true"> / </span>{trade.name}</p>
         <h1 id="trade-title">{trade.kitTitle}<span>Built for the work.</span></h1>
