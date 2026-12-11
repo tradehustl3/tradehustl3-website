@@ -285,9 +285,9 @@ export const HEAVY_EQUIPMENT_OPERATOR_LANDING: TradeLandingContent = {
   },
   howItWorks: [
     {
-      title: "Create a verified account",
+      title: "Start without an email",
       body:
-        "Confirm your secure email link. Your guided intake saves to your account and keeps the preselected roadwork, paving, concrete and heavy equipment track.",
+        "No email for the first four steps, and the roadwork, paving, concrete and heavy equipment track stays preselected. When there's work to save, confirm a 6-digit code sent to your email.",
     },
     {
       title: "Tell us what equipment you have operated",

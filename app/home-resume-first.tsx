@@ -50,7 +50,7 @@ const promises = [
 
 const steps = [
   ['Bring your experience', 'Upload a resume or answer guided questions for your trade.'],
-  ['Review the free preview', 'Read every line. Switch templates. Nothing is charged yet.'],
+  ['Review the free preview', 'See your summary, skills and first bullets. Switch templates. Nothing is charged yet.'],
   ['Unlock for $9.99', 'Download your resume and cover letter as PDF and DOCX.'],
 ] as const;
 

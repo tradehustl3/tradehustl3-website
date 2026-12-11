@@ -666,7 +666,7 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
 
       const guideName = interest === "The TRADE HUSTL3 Book"
         ? "free 2026-2027 trade guide preview"
-        : "free 2026-2027 Top 10 Trades guide";
+        : "free 2026-2027 Top 10 Trades guide preview";
       const message = emailDelivered
         ? `Your ${guideName} is ready, and a download link is on its way to your inbox.`
         : emailQueued
