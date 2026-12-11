@@ -84,8 +84,11 @@ export function HelpBot() {
 
   if (isHelpBotHiddenOn(pathname)) return null;
 
+  // Keeps the last few exchanges so the panel never grows without limit.
+  const addTurns = (...added: Turn[]) => setTurns((previous) => [...previous, ...added].slice(-12));
+
   const showEntry = (entry: HelpEntry, asked: string, related: HelpEntry[] = []) => {
-    setTurns((previous) => [...previous, { kind: "asked", text: asked }, { kind: "answer", entry, related }].slice(-12));
+    addTurns({ kind: "asked", text: asked }, { kind: "answer", entry, related });
   };
 
   const pick = (entryId: string, label: string) => {
@@ -103,7 +106,7 @@ export function HelpBot() {
     const [best, ...rest] = searchHelp(text);
     if (!best) {
       trackHelp("no_match", "none");
-      setTurns((previous) => [...previous, { kind: "asked", text }, { kind: "fallback" }].slice(-12));
+      addTurns({ kind: "asked", text }, { kind: "fallback" });
       return;
     }
     trackHelp("typed_match", best.entry.id);

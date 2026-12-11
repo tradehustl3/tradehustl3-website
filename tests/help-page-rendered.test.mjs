@@ -55,7 +55,7 @@ test("the HUSTL3 BOT launcher is on public pages and off checkout and builder st
 test("the book FAQ names all five formats", async () => {
   const html = await (await renderPath("/book")).text();
   assert.match(html, /Five: the paperback/);
-  assert.match(html, /Google Play eBook \(\$(?:<!-- -->)?9\.99\)/);
+  assert.match(html, /Google Play eBook \(\$(?:<!-- -->)?9\.99(?:<!-- -->)?\)/);
   assert.doesNotMatch(html, /Four: the paperback/);
 });
 

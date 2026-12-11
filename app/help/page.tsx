@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { brandText } from "../brand-text";
 import { PolicyPage, PolicySection } from "../policy-page";
-import { SITE_URL } from "../site";
 import { HELP_ENTRIES, HELP_SUPPORT_EMAIL, HELP_TOPICS } from "./knowledge-base";
 import { helpFaqStructuredData, jsonForScript } from "./structured-data";
 
@@ -13,7 +12,6 @@ export const metadata: Metadata = {
   title: { absolute: "Help and FAQ | TRADE HUSTL3" },
   description: PAGE_DESCRIPTION,
   alternates: { canonical: "/help" },
-  openGraph: { title: "Help and FAQ | TRADE HUSTL3", description: PAGE_DESCRIPTION, url: `${SITE_URL}/help` },
 };
 
 export default function HelpPage() {
