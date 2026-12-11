@@ -44,7 +44,7 @@ export function ResourceFooter({
         <div className={styles.footerBrand}>
           <Link href="/" className={styles.footerLogo}>TRADE <i className="brand-hustl3">HUSTL3</i></Link>
           <div className={styles.footerMotto}>ENTER <b>•</b> EARN <b>•</b> ELEVATE</div>
-          <p className={styles.footerTag}>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADE.</p>
+          <p className={styles.footerTag}>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
           <p className={styles.footerIntro}>Real trades. Real credentials. Real opportunities.</p>
         </div>
         <div className={styles.footerSectionTitle}>EXPLORE RESOURCES</div>

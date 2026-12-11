@@ -22,6 +22,7 @@ import {
   BOOK_PAPERBACK_PAGES,
   BOOK_PARTNERSHIPS_EMAIL,
   DIRECT_EBOOK,
+  GOOGLE_PLAY_EBOOK,
   TEACHERS_GUIDE,
 } from "./editions";
 
@@ -237,7 +238,7 @@ const faqs: Array<{ question: string; answer: ReactNode }> = [
     question: "What formats can I buy?",
     answer: (
       <>
-        Four: the paperback (${AMAZON_PAPERBACK.price}, {BOOK_PAPERBACK_PAGES} pages), the hardcover (${AMAZON_HARDCOVER.price}, {AMAZON_HARDCOVER.pages} pages), and the Kindle eBook (${AMAZON_KINDLE.price}) are sold on Amazon. The direct eBook (${DIRECT_EBOOK.price}) is a PDF sold by TRADE HUSTL3 through secure Stripe checkout.
+        Five: the paperback (${AMAZON_PAPERBACK.price}, {BOOK_PAPERBACK_PAGES} pages), the hardcover (${AMAZON_HARDCOVER.price}, {AMAZON_HARDCOVER.pages} pages), and the Kindle eBook (${AMAZON_KINDLE.price}) are sold on Amazon. The Google Play eBook (${GOOGLE_PLAY_EBOOK.price}) is sold on Google Play Books. The direct eBook (${DIRECT_EBOOK.price}) is a PDF sold by TRADE HUSTL3 through secure Stripe checkout.
       </>
     ),
   },

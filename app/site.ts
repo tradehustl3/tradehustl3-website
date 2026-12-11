@@ -7,6 +7,9 @@ export const SITE_DESCRIPTION =
 
 export const SITE_NAME = "TRADE HUSTL3";
 
+/** Resume Builder unlock price shown to visitors. Must match RESUME_PRICE_CENTS in worker/resume-builder-base.ts (tests enforce it). */
+export const RESUME_BUILDER_PRICE = "9.99";
+
 /** Parent-brand description (hub). SITE_DESCRIPTION stays the Resume Builder product description. */
 export const BRAND_DESCRIPTION =
   "TRADE HUSTL3 is a skilled-trades career and resource hub: free trade guides, sourced certification and license guides, and job-outlook data, plus a trade resume builder.";

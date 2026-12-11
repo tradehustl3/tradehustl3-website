@@ -49,6 +49,7 @@ export function PolicyPage({
           <Link href="/book/refund-policy">eBook policy</Link>
           <Link href="/data-deletion">Data requests</Link>
           <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
+          <Link href="/help">Help and FAQ</Link>
           <Link href="/contact">Support</Link>
         </div>
         <small>© 2026 TRADE <i className="brand-hustl3">HUSTL3</i> LLC. All grit reserved.</small>

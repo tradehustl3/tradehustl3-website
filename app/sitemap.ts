@@ -110,6 +110,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/resume-builder/refund-policy",
     "/book/refund-policy",
     "/contact",
+    "/help",
     "/data-deletion",
     "/resume-builder/ai-disclosure",
   ].map((path) => ({

@@ -8,6 +8,7 @@ import { MarketingPixels } from "./marketing-pixels";
 import { MetaCampaignViewTracker } from "./meta-view-content";
 import { AUTHOR_PORTRAIT } from "./author-portrait";
 import { FooterEnhancements } from "./footer-enhancements";
+import { HelpBot } from "./help/help-bot";
 import { BRAND_DESCRIPTION, BRAND_LOGO_512, HOME_DESCRIPTION, HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./site";
 
 const display = Anton({
@@ -211,6 +212,7 @@ export default function RootLayout({
 
         {children}
         <FooterEnhancements />
+        <HelpBot />
 
         {/* Google Analytics */}
         <GoogleAnalytics />

@@ -160,8 +160,8 @@ export function buildTradeLandingJsonLd(content: TradeLandingContent) {
 // `corrections` lets a trade use its reviewed wording; the others keep the shared sentence.
 const HOW_IT_WORKS = (tradeLabel: string, intakeTrade: string, botFocus: string, corrections = "Up to 3 corrections.") => [
   {
-    title: "Create a verified account",
-    body: "No password — confirm a secure magic link by email. Your intake saves to your account, not just this browser.",
+    title: "Start without an email",
+    body: "No email for the first four steps. When there's work to save, confirm a 6-digit code sent to your email. No password.",
   },
   {
     title: `Answer the guided ${tradeLabel} intake`,
@@ -428,8 +428,8 @@ export const HVAC_LANDING: TradeLandingContent = {
 
   howItWorks: [
     {
-      title: "Create a verified account",
-      body: "No password — confirm a secure magic link by email. Your intake saves to your account, not just this browser.",
+      title: "Start without an email",
+      body: "No email for the first four steps. When there's work to save, confirm a 6-digit code sent to your email. No password.",
     },
     {
       title: "Answer the guided HVAC intake",
