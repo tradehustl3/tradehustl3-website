@@ -59,7 +59,7 @@ export function SocialLinks() {
         href={TIKTOK_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Follow Da Maintenance Mane on TikTok"
+        aria-label="Follow Zachary Ellis on TikTok"
         title="TikTok"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
