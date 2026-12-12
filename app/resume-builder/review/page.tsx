@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ReviewPage() {
   return (
-    <main className="rb-page rb-review-page">
+    <main data-th3-page="" className="rb-page rb-review-page">
       <ResumeReviewAnalytics />
       <ResumeBuilderHeader />
       <FlowSteps current={3} />

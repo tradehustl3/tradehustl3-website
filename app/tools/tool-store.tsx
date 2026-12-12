@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -41,7 +42,7 @@ export function toolStoreTradeMetadata(slug: ToolStoreTradeSlug): Metadata {
 
 function StoreHeader() {
   return (
-    <header className={styles.header}><div className={styles.headerInner}>
+    <header data-th3-bar="" className={styles.header}><div className={styles.headerInner}>
       <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
         <Image src="/optimized/th3-logo-header.webp" alt="" width={124} height={80} priority />
         <span>Tools for<br />the trades</span>
@@ -49,7 +50,7 @@ function StoreHeader() {
       <nav className={styles.nav} aria-label="Tool store navigation">
         <Link href={toolStorePath()}>Tool picks</Link>
         <Link href="/book" data-cta="the-book" data-cta-location="tools_header">The book</Link>
-        <Link className={styles.navCta} href="/resume-builder/start" data-cta="resume_builder" data-cta-location="tools_header">Free resume preview</Link>
+        <Link data-th3-action="" className={styles.navCta} href="/resume-builder/start" data-cta="resume_builder" data-cta-location="tools_header">Free resume preview</Link>
       </nav>
     </div></header>
   );
@@ -64,7 +65,9 @@ function Disclosure({ live }: { live: boolean }) {
 }
 function StoreFooter() {
   return (
-    <footer className={styles.footer}>
+    <>
+    <SiteSignature />
+    <footer data-th3-footer="" className={styles.footer}>
       <div className={styles.footerInner}>
         <div><Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i></Link><p>Built by Hustle, Backed by Trades</p><span>ENTER • EARN • ELEVATE</span></div>
         <nav aria-label="Footer links">
@@ -75,13 +78,14 @@ function StoreFooter() {
       </div>
       <p className={styles.legal}>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Built for the people who build, maintain, repair, and move America</p>
     </footer>
+    </>
   );
 }
 function PickCard({ pick, placement, location, review = false }: { pick: ToolPick; placement: ToolPlacement; location: string; review?: boolean }) {
   const href = amazonProductUrl(pick.asin, placement);
   const analytics = { "data-analytics-event": "cta_click", "data-location": location, "data-item": pick.id, "data-destination": "amazon" };
   return (
-    <article className={[styles.pick, !pick.image && styles.textPick].filter(Boolean).join(" ")} data-product-id={pick.id}>
+    <article data-th3-card="" className={[styles.pick, !pick.image && styles.textPick].filter(Boolean).join(" ")} data-product-id={pick.id}>
       {pick.image && <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
         <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" />
       </a>}
@@ -92,7 +96,7 @@ function PickCard({ pick, placement, location, review = false }: { pick: ToolPic
         <p className={styles.whoFor}>{pick.whoFor}</p>
         {pick.features && <ul className={styles.productFeatures} aria-label="Product features">{pick.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}
         <p className={styles.why}>{pick.why}</p>
-        <a className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
+        <a data-th3-action="" className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
         <p className={styles.productRetailer}>Paid link · Opens in a new tab</p>
       </div>
     </article>
@@ -162,7 +166,7 @@ function NextMove() {
       <div className={styles.nextCopy}>
         <p className={styles.eyebrow}>THE TOOLS. THE KNOWLEDGE. THE NEXT MOVE.</p><h2 id="next-title">Put a plan <br />behind the hustle.</h2>
         <p>Explore the TRADE <i className="brand-hustl3">HUSTL3</i> book and Teacher’s Guide. Then turn your real skills and experience into a resume built for the trades.</p>
-        <Link className={styles.primaryButton} href="/book" data-analytics-event="cta_click" data-location="tools_next_move" data-item="the_book" data-primary-cta="true">Explore the book &amp; Teacher’s Guide</Link>
+        <Link data-th3-action="" className={styles.primaryButton} href="/book" data-analytics-event="cta_click" data-location="tools_next_move" data-item="the_book" data-primary-cta="true">Explore the book &amp; Teacher’s Guide</Link>
         <Link className={styles.lightButton} href="/resume-builder/start" data-analytics-event="cta_click" data-location="tools_next_move" data-item="resume_builder">Start my free resume preview</Link>
         <p className={styles.previewNote}>See your resume preview free · $9.99 one-time to unlock</p>
       </div>
@@ -187,7 +191,7 @@ export function ToolStoreHub() {
     url: `${SITE_URL}${toolStorePath()}`, name: HUB_TITLE, description: HUB_DESCRIPTION, isPartOf: { "@id": `${SITE_URL}/#website` },
   };
   return (
-    <main className={pageClassName}>
+    <main data-th3-page="" className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href="#trades" className={styles.skipLink}>Skip to trade categories</a><StoreHeader />
       {review && <p className={styles.catalogReview}>Catalog preview · 27 products approved · 14 trades · Product photos in progress</p>}
@@ -197,7 +201,7 @@ export function ToolStoreHub() {
           <h1 id="tools-title">Build your kit.<span>Build your future.</span></h1>
           <p className={styles.lede}>Tools with a purpose. Explore the gear, see what it does, and go straight to the retailer when you’re ready.</p>
           <div className={styles.heroActions}>
-            <a className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
+            <a data-th3-action="" className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
             <a className={styles.secondaryButton} href={live || review ? "#tool-picks" : "#starter-kit"} data-cta="trade_guides" data-cta-location="tools_hero">{live || review ? "Explore the starter essentials" : "Start my tool checklist"}</a>
           </div>
           <p className={styles.experience}><strong>Built from field experience</strong><span>By Zachary Ellis · 10+ years in HVAC &amp; facilities maintenance</span></p>
@@ -215,7 +219,7 @@ export function ToolStoreHub() {
       <section className={styles.trades} id="trades" aria-labelledby="trades-title">
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>14 TRADES. THREE STAGES.</p><h2 id="trades-title">Gear up for your lane.</h2></div><p>Choose your trade. <br />Start with Enter, then build toward Earn and Elevate.</p></div>
         <div className={styles.tradeGrid}>{TOOL_STORE_TRADES.map((trade) => (
-          <Link key={trade.slug} className={styles.tradeCard} href={toolStorePath(trade.slug)} data-analytics-event="cta_click" data-location="tools_hub_trades" data-item={`tools_${trade.slug}`}>
+          <Link key={trade.slug} data-th3-card="" className={styles.tradeCard} href={toolStorePath(trade.slug)} data-analytics-event="cta_click" data-location="tools_hub_trades" data-item={`tools_${trade.slug}`}>
             <ToolSilhouette name={trade.icon} size={150} className={styles.tradeArt} />
             <span className={styles.tradeKicker}>{trade.focus}</span>
             <h3>{trade.name}</h3>
@@ -253,7 +257,7 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
     url: `${SITE_URL}${toolStorePath(slug)}`, name: trade.pageTitle, description: trade.description, isPartOf: { "@id": `${SITE_URL}/#website` },
   };
   return (
-    <main className={pageClassName}>
+    <main data-th3-page="" className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href={showPicks ? "#stage-enter" : "#starter-kit"} className={styles.skipLink}>Skip to {showPicks ? "the products" : "the starter checklist"}</a><StoreHeader />
       {review && <p className={styles.catalogReview}>Catalog preview · Products approved · Product photos in progress</p>}
@@ -261,7 +265,7 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
         <p className={styles.eyebrow}><Link href={toolStorePath()}>Tool guides</Link><span aria-hidden="true"> / </span>{trade.name}</p>
         <h1 id="trade-title">{trade.kitTitle}<span>Built for the work.</span></h1>
         <p className={styles.lede}>{trade.intro}</p>
-        <a className={styles.primaryButton} href={showPicks ? "#stage-enter" : "#starter-kit"} data-cta="starter_checklist" data-cta-location={`tools_${slug}_hero`}>{showPicks ? "Explore my tool picks" : "Build my starter checklist"}</a>
+        <a data-th3-action="" className={styles.primaryButton} href={showPicks ? "#stage-enter" : "#starter-kit"} data-cta="starter_checklist" data-cta-location={`tools_${slug}_hero`}>{showPicks ? "Explore my tool picks" : "Build my starter checklist"}</a>
         {!showPicks && <p className={styles.reviewNote}>Free planning guide · Specific product picks are being reviewed</p>}
       </section>
       {showPicks && <nav className={styles.stageNav} aria-label="Choose your career stage">{TOOL_TIERS.map((tier) => <a key={tier.id} href={`#stage-${tier.id}`}>{tier.label}<span>{tier.question}</span></a>)}</nav>}

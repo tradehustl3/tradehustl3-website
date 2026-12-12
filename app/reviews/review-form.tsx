@@ -93,12 +93,12 @@ export function ReviewForm() {
   }
 
   if (state === "loading") {
-    return <section className={styles.card}><p className={styles.status}>Verifying your customer review link…</p></section>;
+    return <section data-th3-card="" className={styles.card}><p className={styles.status}>Verifying your customer review link…</p></section>;
   }
 
   if (state === "invalid") {
     return (
-      <section className={styles.card}>
+      <section data-th3-card="" className={styles.card}>
         <p className={styles.kicker}>LINK NOT AVAILABLE</p>
         <h2>We could not verify this review request.</h2>
         <p className={styles.status}>{message}</p>
@@ -109,7 +109,7 @@ export function ReviewForm() {
 
   if (state === "submitted") {
     return (
-      <section className={styles.card}>
+      <section data-th3-card="" className={styles.card}>
         <div className={styles.successMark}>✓</div>
         <p className={styles.kicker}>FEEDBACK RECEIVED</p>
         <h2>Thank you for keeping it real.</h2>

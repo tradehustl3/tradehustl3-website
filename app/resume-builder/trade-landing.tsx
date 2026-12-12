@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import { brandText } from "../brand-text";
 import Image from "next/image";
 import { CtaAnalytics } from "../cta-analytics";
@@ -36,7 +37,7 @@ function ChipCards({ groups }: { groups: LabeledGroup[] }) {
   return (
     <div className={styles.groupGrid}>
       {groups.map((group) => (
-        <article key={group.label} className={styles.groupCard}>
+        <article key={group.label} data-th3-card="" className={styles.groupCard}>
           <h3>{group.label}</h3>
           <ul className={styles.chipList}>{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
         </article>
@@ -87,11 +88,11 @@ function CompleteResumeExample({ content }: { content: TradeLandingContent }) {
         <aside className={styles.resumeGuidance} aria-labelledby="resume-guidance-title">
           <h3 id="resume-guidance-title">Choose the right emphasis</h3>
           {example.guidance.map((note) => (
-            <div className={styles.groupCard} key={note.label}>
+            <div data-th3-card="" className={styles.groupCard} key={note.label}>
               <h4>{note.label}</h4><p>{note.body}</p>
             </div>
           ))}
-          <div className={styles.groupCard}>
+          <div data-th3-card="" className={styles.groupCard}>
             <h4>Use numbers you can verify</h4><p>{example.bulletTip}</p>
           </div>
         </aside>
@@ -118,7 +119,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
   };
 
   return (
-    <main className={`rb-page ${styles.page}`}>
+    <main data-th3-page="" className={`rb-page ${styles.page}`}>
       <script type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildTradeLandingJsonLd(content)) }} />
       <CtaAnalytics />
@@ -186,7 +187,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </header>
         <div className={styles.valueGrid}>
           {content.valueProps.items.map((prop, index) => (
-            <article key={prop.label} className={styles.valueCard}>
+            <article key={prop.label} data-th3-card="" className={styles.valueCard}>
               <span>{String(index + 1).padStart(2, "0")}</span><h3>{prop.label}</h3>
               {prop.items.map((item) => <p key={item}>{item}</p>)}
             </article>
@@ -281,7 +282,8 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
       </section>
 
       <SiblingGuides content={content} />
-      <footer className="rb-footer">
+      <SiteSignature />
+      <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <div className="rb-footer-links"><a href={HUB_HREF}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a>

@@ -1,4 +1,4 @@
-import { Barlow, Barlow_Condensed } from "next/font/google";
+import { Manrope, Barlow, Barlow_Condensed } from "next/font/google";
 
 /**
  * Homepage first-impression typefaces (approved mockup, October 2026).
@@ -18,3 +18,5 @@ export const homeBodyFont = Barlow({
   variable: "--font-home-body",
   display: "swap",
 });
+
+export const manrope = Manrope({subsets:['latin'],weight:['400','600','700','800'],display:'swap',variable:'--home-manrope'});

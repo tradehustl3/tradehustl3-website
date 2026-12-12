@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import Link from "next/link";
 import styles from "./resources.module.css";
 import { BrandLockup } from "../brand-lockup";
@@ -7,7 +8,7 @@ type Current = "resources" | "certifications" | "start-here" | "pathways" | "edu
 /** Header shared by the Resource Center pages. */
 export function ResourceHeader({ current }: { current: Current }) {
   return (
-    <header className={styles.header}>
+    <header data-th3-bar="" className={styles.header}>
       <div className={styles.headerInner}>
         <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
@@ -19,11 +20,11 @@ export function ResourceHeader({ current }: { current: Current }) {
           <Link className={styles.navLink} href="/resources/certifications" aria-current={current === "certifications" ? "page" : undefined}>Certifications &amp; Licenses</Link>
           <Link className={styles.navLink} href="/book">The Book</Link>
           <Link
-            className={styles.navCta}
-            href="/#resume-start"
+            data-th3-action="" className={styles.navCta}
+            href="/resume-builder/start"
             data-analytics-event="cta_click"
             data-location={`${current}_header`}
-            data-destination="/#resume-start"
+            data-destination="/resume-builder/start"
             data-item="resume_builder"
           >
             Resume Builder
@@ -40,7 +41,9 @@ export function ResourceFooter({
   ctaLocation = "resources_footer",
 }: { joinHref?: string; ctaLocation?: string } = {}) {
   return (
-    <footer className={styles.footer}>
+    <>
+    <SiteSignature />
+    <footer data-th3-footer="" className={styles.footer}>
       <div className={styles.footerInner}>
         <div className={styles.footerBrand}>
           <Link href="/" className={styles.footerLogo}>TRADE <i className="brand-hustl3">HUSTL3</i></Link>
@@ -53,7 +56,7 @@ export function ResourceFooter({
           <Link href="/resources/certifications"><span aria-hidden="true">▣</span>Certifications</Link>
           <Link href="/book"><span aria-hidden="true">▤</span>The Book</Link>
           <Link href="/resume-examples"><span aria-hidden="true">⚒</span>Career Paths</Link>
-          <Link href="/#resume-start"><span aria-hidden="true">▦</span>Resume Builder</Link>
+          <Link href="/resume-builder/start"><span aria-hidden="true">▦</span>Resume Builder</Link>
           <Link href="/start-here"><span aria-hidden="true">➜</span>Start Here</Link>
           <Link href="/educators"><span aria-hidden="true">✎</span>For Educators</Link>
         </nav>
@@ -72,5 +75,6 @@ export function ResourceFooter({
         <p className={styles.footerCopyright}>© {new Date().getFullYear()} TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia</p>
       </div>
     </footer>
+    </>
   );
 }

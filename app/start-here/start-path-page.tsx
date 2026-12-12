@@ -53,7 +53,7 @@ export function StartPathPage({ slug }: { slug: string }) {
   const location = `start_here_${path.hubId}`;
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

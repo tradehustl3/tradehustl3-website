@@ -79,7 +79,7 @@ export default function ResourceCenterPage() {
   const featured = FEATURED_CREDENTIALS.map((slug) => credentialBySlug(slug)).filter((record) => record !== undefined);
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
       <ResourceHeader current="resources" />
@@ -119,7 +119,7 @@ export default function ResourceCenterPage() {
           {TRADE_CAREER_FAMILIES.map((family) => (
             <li key={family.slug}>
               <Link
-                className={styles.tradeCard}
+                data-th3-card="" className={styles.tradeCard}
                 href={`/resume-examples#${family.slug}`}
                 data-analytics-event="select_content"
                 data-location="resources_trades"
@@ -161,7 +161,7 @@ export default function ResourceCenterPage() {
         <ul className={styles.credGrid}>
           {featured.map((record) => (
             <li key={record.slug}>
-              <article className={styles.credCard}>
+              <article data-th3-card="" className={styles.credCard}>
                 <span className={styles.badgeRow}>
                   <span className={`${styles.badge} ${styles[`badge-${record.kind}`]}`}>{CREDENTIAL_KIND_LABELS[record.kind]}</span>
                   <span className={`${styles.badge} ${styles.badgeReq}`}>{CREDENTIAL_REQUIREMENT_LABELS[record.requirement]}</span>

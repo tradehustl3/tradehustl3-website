@@ -1,6 +1,6 @@
 import {Experience,BrandFooter} from './home-experience';
 import {homeGuide} from './home-guide';
-import {Manrope} from 'next/font/google';
+import { manrope } from './home-fonts';
 import './home-experience.css';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const manrope = Manrope({subsets:['latin'],weight:['400','600','700','800'],display:'swap',variable:'--home-manrope'});
+
 function HubHome() {
   return (
     <>
@@ -108,7 +108,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       <ResumeBuilderStartAnalytics trigger={isCampaignVisit ? 'mount' : 'visible'} />
       <ResumeStartClickAnalytics />
       <div id="top" className={`${fi.top} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
-        <header className={fi.header}>
+        <header data-th3-bar="" className={fi.header}>
           <div className={fi.headerInner}>
             <Link className={fi.brand} href="#top" aria-label="TRADE HUSTL3 home">
               <BrandLockup />
@@ -126,7 +126,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
       {isCampaignVisit ? <ResumeFirstBody /> : null}
 
-      <footer className={`${styles.footer} ${footerPolish.footerPolish}`} data-site-footer data-campaign-footer={isCampaignVisit || undefined}>
+      <footer data-th3-footer="" className={`${styles.footer} ${footerPolish.footerPolish}`} data-site-footer data-campaign-footer={isCampaignVisit || undefined}>
         {!isCampaignVisit ? <BrandFooter/> : <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>}
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">

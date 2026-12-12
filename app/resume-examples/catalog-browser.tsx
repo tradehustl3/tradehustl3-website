@@ -85,7 +85,7 @@ export function CatalogBrowser() {
           {results.map(({ family, visibleRoles }, index) => {
             const builderHref = intakeEntryHref(family.builderTrack);
             return (
-              <article className={styles.familyCard} id={family.slug} key={family.slug}>
+              <article data-th3-card="" className={styles.familyCard} id={family.slug} key={family.slug}>
                 <div className={styles.familyTopline}>
                   <span>{String(index + 1).padStart(2, "0")}</span>
                   <strong>{family.guideHref ? "DETAILED GUIDE + BUILDER" : "GUIDED BUILDER TRACK"}</strong>

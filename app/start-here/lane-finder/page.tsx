@@ -40,7 +40,7 @@ export default async function LaneFinderPage({ searchParams }: { searchParams: S
   const missingIds = new Set(missing.map((question) => question.id));
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

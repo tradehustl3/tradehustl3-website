@@ -13,7 +13,7 @@ import { BrandLockup } from "../brand-lockup";
  */
 export function ResumeBuilderHeader({ action }: { action?: ReactNode } = {}) {
   return (
-    <header className="rb-header">
+    <header className="rb-header" data-th3-bar="">
       <div className="rb-header-inner">
         <a className="rb-brand" href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup size="sm" />
