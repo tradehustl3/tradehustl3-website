@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { TRADE_LANDING_PAGES, tradeLandingPath } from "./resume-builder/trade-landing-content";
 import { CREDENTIAL_GUIDE_PAGES, credentialGuidePath } from "./resources/credential-library";
+import { PATHWAYS } from "./pathways/pathway-data";
+import { START_PATHS } from "./start-here/start-here-data";
+import { LANE_FINDER_PATH, START_HERE_PATH, startPathHref } from "./start-here/paths";
 import SITEMAP_LASTMOD from "./sitemap-lastmod.json";
 import { SITE_URL } from "./site";
 import { liveTrades, toolStorePath } from "./tools/tool-catalog";
@@ -59,6 +62,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.9,
     },
+    { url: `${SITE_URL}${START_HERE_PATH}`, changeFrequency: "weekly", priority: 0.9 },
+    // One plan per choice on the homepage path selector.
+    ...START_PATHS.map((path) => ({
+      url: `${SITE_URL}${startPathHref(path.slug)}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    { url: `${SITE_URL}${LANE_FINDER_PATH}`, changeFrequency: "weekly", priority: 0.8 },
+    ...PATHWAYS.map((pathway) => ({
+      url: `${SITE_URL}${pathway.path}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    { url: `${SITE_URL}/educators`, changeFrequency: "weekly", priority: 0.8 },
     // One page per credential with a full record.
     ...CREDENTIAL_GUIDE_PAGES.map((record) => ({
       url: `${SITE_URL}${credentialGuidePath(record.slug)}`,

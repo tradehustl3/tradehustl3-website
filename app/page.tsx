@@ -121,6 +121,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         <nav aria-label="Footer links">
           <Link href="#resume-start">Resume Builder</Link>
           <Link href="/resources">Resource Center</Link>
+          <Link href="/start-here">Start Here</Link>
+          <Link href="/start-here/lane-finder">Lane Finder</Link>
+          <Link href="/pathways/hvac">HVAC Career Path</Link>
+          <Link href="/pathways/facilities-maintenance">Maintenance Career Path</Link>
           <Link href="/resume-examples">Trade Career Catalog</Link>
           {/* Server-rendered links to pages that the client-side stage picker
               only shows after a click, so crawlers can always reach them. */}
@@ -128,6 +132,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <Link href="/resume-examples/maintenance-resume-tips">Maintenance Resume Tips</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
           <Link href="/book">The Book</Link>
+          <Link href="/educators">For Educators</Link>
           {isToolStoreLive() ? <Link href={toolStorePath()}>Tool Lists</Link> : null}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

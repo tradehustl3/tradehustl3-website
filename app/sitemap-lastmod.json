@@ -2,12 +2,12 @@
   "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
   "pages": {
     "/": {
-      "lastModified": "2026-12-05",
-      "fingerprint": "b50f47b49390e32b"
+      "lastModified": "2026-12-11",
+      "fingerprint": "825dd26aeb1e1c18"
     },
     "/book": {
       "lastModified": "2026-12-11",
-      "fingerprint": "4782f58447befab3"
+      "fingerprint": "44a42f087e826649"
     },
     "/book/refund-policy": {
       "lastModified": "2026-10-22",
@@ -25,13 +25,25 @@
       "lastModified": "2026-10-22",
       "fingerprint": "c4a6202c4c8c11d5"
     },
+    "/educators": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "23a536e62ea2ad77"
+    },
     "/help": {
       "lastModified": "2026-12-11",
-      "fingerprint": "7627694af735c6e2"
+      "fingerprint": "7a3576ea074ba4e2"
     },
     "/join": {
       "lastModified": "2026-11-22",
       "fingerprint": "266bedcf647a5380"
+    },
+    "/pathways/facilities-maintenance": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "2b663f9f0186323d"
+    },
+    "/pathways/hvac": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "9ecbbd9b8bfb361c"
     },
     "/privacy": {
       "lastModified": "2026-10-22",
@@ -132,6 +144,34 @@
     "/resume-examples/skilled-trades": {
       "lastModified": "2026-10-14",
       "fingerprint": "a41454cee969f84b"
+    },
+    "/start-here": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "944ef5d6c3c885cf"
+    },
+    "/start-here/already-in-the-field": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "6dcf52a3a7a63278"
+    },
+    "/start-here/changing-careers": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "2ee37d7227e6644a"
+    },
+    "/start-here/in-school": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "61b9f008cf6b0fae"
+    },
+    "/start-here/lane-finder": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "99bb563b8ea83c1e"
+    },
+    "/start-here/new-to-the-trades": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "8fc56a20cb416dc2"
+    },
+    "/start-here/ready-to-lead": {
+      "lastModified": "2026-12-11",
+      "fingerprint": "e0b62195a6337a77"
     },
     "/terms": {
       "lastModified": "2026-10-22",

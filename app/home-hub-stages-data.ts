@@ -1,4 +1,5 @@
 import { CATALOG_METRICS } from "./resume-examples/catalog-metrics";
+import { startPathHref } from "./start-here/paths";
 
 export type HubStep = { title: string; sub: string; href: string };
 export type HubStageIcon = "student" | "new" | "working" | "leading" | "changer";
@@ -10,6 +11,8 @@ export type HubStage = {
   headline: string;
   copy: string;
   steps: readonly HubStep[];
+  /** The full free plan for this choice, under /start-here. */
+  planHref: string;
 };
 
 const FAMILIES = CATALOG_METRICS.careerFamilies;
@@ -28,6 +31,7 @@ const ROLES = CATALOG_METRICS.mappedRoles;
 export const HUB_STAGES: readonly HubStage[] = [
   {
     id: "student",
+    planHref: startPathHref("in-school"),
     label: "In School",
     sublabel: "Exploring a career",
     icon: "student",
@@ -41,6 +45,7 @@ export const HUB_STAGES: readonly HubStage[] = [
   },
   {
     id: "new",
+    planHref: startPathHref("new-to-the-trades"),
     label: "New to the Trades",
     sublabel: "Get started",
     icon: "new",
@@ -54,6 +59,7 @@ export const HUB_STAGES: readonly HubStage[] = [
   },
   {
     id: "working",
+    planHref: startPathHref("already-in-the-field"),
     label: "Already in the Field",
     sublabel: "Build skills",
     icon: "working",
@@ -67,6 +73,7 @@ export const HUB_STAGES: readonly HubStage[] = [
   },
   {
     id: "leading",
+    planHref: startPathHref("ready-to-lead"),
     label: "Ready to Lead",
     sublabel: "Take the next step",
     icon: "leading",
@@ -80,6 +87,7 @@ export const HUB_STAGES: readonly HubStage[] = [
   },
   {
     id: "changer",
+    planHref: startPathHref("changing-careers"),
     label: "Changing Careers",
     sublabel: "Start a new path",
     icon: "changer",

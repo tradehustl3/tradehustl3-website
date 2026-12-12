@@ -1,0 +1,132 @@
+/* Start Here plans, the lane finder, pathway maps, and /educators.
+   Page frame, hero, header, and footer come from ../resources/resources.module.css;
+   this file holds only the pieces those pages add. */
+
+.wrap { max-width: 1000px; margin: 0 auto; padding: 48px 24px 16px; display: flex; flex-direction: column; gap: 22px; }
+.wrapWide { max-width: 1200px; }
+
+/* Stage tags: ENTER / EARN / ELEVATE */
+.stageTag { display: inline-block; flex: none; padding: 4px 9px; border-radius: 4px; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; line-height: 1.2; }
+.stage-enter { background: var(--gold); color: var(--navy); }
+.stage-earn { background: var(--navy); color: var(--gold); }
+.stage-elevate { background: var(--red); color: #fff; }
+
+.legend { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.legend li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+
+/* Ordered plan steps */
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 12px; }
+.step { counter-increment: step; position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 14px; padding: 18px 20px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.step::before { content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: var(--gold); font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 20px; }
+.stepBody { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.stepHead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.stepTitle { margin: 0; font-size: 19px; line-height: 1.3; }
+.stepTitle a { color: var(--navy); }
+.stepTitle a:hover { color: var(--red); }
+.stepText { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+
+/* The single paid offer at the end of a plan */
+.offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 26px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; }
+.offer > div { flex: 1 1 380px; display: flex; flex-direction: column; gap: 6px; }
+.offer h2 { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 28px; line-height: 1.05; text-transform: uppercase; }
+.offer p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.offerLabel { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; color: var(--muted); }
+
+/* Path cards on /start-here */
+.pathGrid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.pathCard { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 22px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); text-decoration: none; }
+.pathCard:hover { border-color: var(--navy); }
+.pathCard strong { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 24px; line-height: 1.05; text-transform: uppercase; }
+.pathCard span { font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.pathCard em { margin-top: auto; font-style: normal; font-weight: 700; color: #0b2c49; }
+
+/* Lane finder */
+.finder { display: flex; flex-direction: column; gap: 16px; }
+.question { margin: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.question[data-missing="true"] { border-color: var(--red); box-shadow: inset 4px 0 0 var(--red); }
+.question legend { padding: 0; font-weight: 700; font-size: 18px; line-height: 1.35; color: var(--navy); }
+.questionNumber { display: block; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; color: var(--muted); }
+.choice { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-size: 16px; line-height: 1.4; }
+.choice:hover { background: var(--cream); }
+.choice input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--red); }
+.choice:has(input:checked) { border-color: var(--navy); background: var(--cream); }
+.finderActions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.submit { border: 0; cursor: pointer; font: inherit; }
+.notice { margin: 0; padding: 14px 16px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.noticeError { border-color: var(--red); color: var(--navy); }
+.privacyNote { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+.results { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.result { padding: 22px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.result h3 { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 28px; line-height: 1.05; text-transform: uppercase; }
+.result p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.reasons { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
+.resultLinks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.resultLinks a { font-weight: 700; color: #0b2c49; }
+.share { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 10px; background: var(--navy); color: var(--cream); }
+.share p { margin: 0; font-size: 15px; line-height: 1.5; }
+.shareRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.shareUrl { flex: 1 1 320px; min-width: 0; padding: 10px 12px; border-radius: 6px; border: 0; background: var(--cream); color: var(--navy); font: inherit; font-size: 14px; }
+.shareButton { padding: 10px 16px; border-radius: 6px; border: 2px solid var(--gold); background: transparent; color: var(--gold); font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Pathway maps */
+.factStrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin: 0; }
+.factStrip div { padding: 18px; border-radius: 10px; background: var(--navy); color: var(--cream); display: flex; flex-direction: column-reverse; gap: 4px; }
+.factStrip dt { font-size: 14px; line-height: 1.4; color: var(--sky); }
+.factStrip dd { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 36px; line-height: 1; color: var(--gold); }
+.stageNav { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.stageNav a { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--navy); font-weight: 700; font-size: 14px; text-decoration: none; }
+.stageNav a:hover { border-color: var(--navy); }
+.stageCard { scroll-margin-top: 24px; padding: 24px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.stageCard h2 { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: clamp(28px, 4vw, 36px); line-height: 1; text-transform: uppercase; }
+.stageCard h3 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.stageCard p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-soft); }
+.stageMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.stageQuestion { font-size: 15px; font-weight: 700; color: var(--muted); }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.source { font-size: 13px !important; color: var(--muted) !important; }
+.source a { color: var(--muted); }
+.roleList { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.roleList li { font-size: 13px; font-weight: 700; background: var(--cream); color: var(--navy); padding: 5px 10px; border-radius: 999px; }
+.credList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.credList li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 8px; background: var(--cream); }
+.credList a { font-weight: 700; color: var(--navy); }
+.credList span { font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.stateFlag { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; border: 2px dashed var(--red); font-size: 15px; line-height: 1.45; color: var(--navy); }
+.stateFlag b { flex: none; color: var(--red); letter-spacing: 1px; font-size: 12px; padding-top: 2px; }
+.adviceBox { padding: 14px 16px; border-radius: 8px; background: var(--navy); color: var(--cream); display: flex; flex-direction: column; gap: 6px; }
+.adviceBox p { color: var(--cream) !important; }
+.adviceLabel { font-size: 12px; font-weight: 800; letter-spacing: 1.4px; color: var(--gold); }
+.stageLinks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.stageLinks a { font-weight: 700; color: #0b2c49; }
+
+/* Educators */
+.chapterTable { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 15px; line-height: 1.45; }
+.chapterTable caption { text-align: left; padding: 0 0 10px; color: var(--muted); font-size: 14px; }
+.chapterTable th, .chapterTable td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.chapterTable thead th { background: var(--navy); color: var(--gold); font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; }
+.chapterTable tbody th { font-weight: 700; color: var(--navy); }
+.chapterTable td a { font-weight: 700; color: #0b2c49; }
+.partRow th { background: var(--cream); font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted) !important; }
+.guideCard { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 24px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; }
+.guideCard > div { flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px; }
+.guideCard dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
+.guideCard dt { font-weight: 700; color: var(--muted); }
+.guideCard dd { margin: 0; color: var(--navy); }
+.formPanel { padding: clamp(20px, 3vw, 36px); border-radius: 12px; background: #071a2b; box-shadow: inset 0 6px 0 var(--red); }
+.formPanel h2 { margin: 0 0 6px; color: var(--cream); font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 30px; text-transform: uppercase; }
+.formPanel > p { margin: 0 0 18px; color: var(--sky); font-size: 15px; line-height: 1.5; }
+
+@media (max-width: 640px) {
+  .step { grid-template-columns: 1fr; }
+  .chapterTable { font-size: 14px; }
+  .chapterTable th, .chapterTable td { padding: 10px; }
+}
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* The shared program form (app/book/program-inquiry-form.tsx) is styled in
+   page-shell.css with the /book palette; give it that palette and button here. */
+.formPanel { --gold: #d6a52a; --muted: #a9b3bc; --cream: #f4f0e7; --navy: #071a2b; --white: #fff; }
+.formPanel > p a { color: var(--gold); font-weight: 800; overflow-wrap: anywhere; }
+.formPanel :global(.form-button) { display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border: 2px solid var(--red); border-radius: 0; background: var(--red); color: var(--white); text-transform: uppercase; cursor: pointer; }
+.formPanel :global(.form-button):hover { background: #c9141c; }

@@ -14,7 +14,14 @@ type Status = "idle" | "submitting" | "success" | "error";
 
 const IDLE_MESSAGE = "We reply by email with the options available for your program.";
 
-export function ProgramInquiryForm({ fallbackEmail }: { fallbackEmail: string }) {
+export function ProgramInquiryForm({
+  fallbackEmail,
+  placement = "book_schools",
+}: {
+  fallbackEmail: string;
+  /** Where the form sits, for the confirmed-request analytics event. */
+  placement?: "book_schools" | "educators";
+}) {
   const id = useId();
   const isSubmitting = useRef(false);
   const [status, setStatus] = useState<Status>("idle");
@@ -57,7 +64,7 @@ export function ProgramInquiryForm({ fallbackEmail }: { fallbackEmail: string })
       setStatus("success");
       setMessage(payload.message || "Thanks. Your request is in.");
       form.reset();
-      trackProgramInquiry();
+      trackProgramInquiry(placement);
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : `We could not send your request. Please email ${fallbackEmail}.`);
@@ -122,7 +129,7 @@ export function ProgramInquiryForm({ fallbackEmail }: { fallbackEmail: string })
         type="submit"
         disabled={status === "submitting"}
         data-cta="schools-inquiry-form"
-        data-cta-location="book-schools"
+        data-cta-location={placement === "educators" ? "educators" : "book-schools"}
       >
         {status === "submitting" ? "Sending…" : "Send program request"} <span aria-hidden="true">↗</span>
       </button>
