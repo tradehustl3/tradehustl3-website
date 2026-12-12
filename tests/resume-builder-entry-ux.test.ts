@@ -48,10 +48,10 @@ test("guests see Start from scratch before the upload option; signed-in visitors
 
 test("the hub sticky button stays out of the book hero and every offer section", () => {
   const cta = read("app/cta-analytics.tsx");
-  for (const selector of ["#free-guides form", "#resume-quick-start", '[aria-labelledby="book-next-move"]', "#opportunity", "#resume-start", "#join-the-movement"]) {
+  for (const selector of ["#book", "#book-preview", ".aftercv", "#free-guides form", "#resume-quick-start", '[aria-labelledby="book-next-move"]', "#opportunity", "#resume-start", "#join-the-movement"]) {
     assert.ok(cta.includes(selector), `excludes ${selector}`);
   }
-  assert.match(cta, /stickyLayout === "hub" \? document\.getElementById\("book-preview"\)/);
+  assert.match(cta, /stickyLayout === "hub" \? document\.getElementById\("homepage-help"\)/);
   assert.match(cta, /stickyCta\.tabIndex = shouldShow \? 0 : -1;/);
   // Visibility follows the boundary's real position, so an instant jump back to
   // the top (no observer callback) still hides the button over the book hero.

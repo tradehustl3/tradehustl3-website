@@ -152,7 +152,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </footer>
 
       {/* Phone-only sticky Resume Builder button. On the hub it starts hidden and
-          CtaAnalytics shows it only after the book hero, and never while a book
+          CtaAnalytics shows it only after the homepage actions, and never while a book
           or other offer section is on screen. */}
       <Link
         href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}
