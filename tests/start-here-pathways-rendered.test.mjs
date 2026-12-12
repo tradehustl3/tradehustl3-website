@@ -73,40 +73,32 @@ test("homepage path selector, footer, header and llms.txt link the new pages", a
   }
 });
 
-test("lane finder works without JavaScript: GET answers render results and a shareable link", async () => {
-  const blank = await page("/start-here/lane-finder");
-  assert.match(blank, /<form[^>]+id="lane-finder-form"[^>]+method="get"/);
-  assert.equal((blank.match(/<fieldset/g) ?? []).length, 10);
-  assert.doesNotMatch(blank, /type="email"/, "no email field");
-  assert.doesNotMatch(blank, /id="results"/);
-
-  const long = "q1=a&q2=b&q3=a&q4=a&q5=b&q6=a&q7=c&q8=b&q9=b&q10=c";
-  const html = await page(`/start-here/lane-finder?${long}`);
-  assert.match(html, /id="results"/);
-  const suggestions = (html.match(/SUGGESTION \d/g) ?? []).length;
-  assert.ok(suggestions === 2 || suggestions === 3, `got ${suggestions} suggestions`);
-  assert.match(html, /You answered “Inside buildings, like homes, offices, and apartments” to “Where would you most like to work\?”/);
-  assert.ok(html.includes(`${origin}/start-here/lane-finder?a=abaabacbbc#results`), "share link uses the short code");
-  // The radios come back checked so the person can change one answer and resubmit.
-  assert.match(html, /<input type="radio"[^>]*name="q1"[^>]*checked=""[^>]*value="a"/);
-
-  const shared = await page("/start-here/lane-finder?a=abaabacbbc");
-  assert.equal((shared.match(/SUGGESTION \d/g) ?? []).length, suggestions, "short link shows the same results");
+test("lane finder renders a private browser-only questionnaire", async () => {
+  const response = await render("/start-here/lane-finder");
+  assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const html = await response.text();
+  assert.equal((html.match(/<fieldset/g) ?? []).length, 10);
+  assert.doesNotMatch(html, /<form[^>]+lane-finder|type="email"/);
+  assert.doesNotMatch(html, /id="results"/);
+  assert.match(html, /without submitting them/);
+  assert.match(html, /This quiz needs JavaScript/);
 });
 
-test("lane finder handles partial and malformed answers without results", async () => {
-  const partial = await page("/start-here/lane-finder?q1=a&q2=b");
-  assert.doesNotMatch(partial, /id="results"/);
-  assert.match(partial, /Answer 8 more questions/);
-  assert.equal((partial.match(/data-missing="true"/g) ?? []).length, 8);
-
-  for (const query of ["a=zzzzzzzzzz", "a=%3Cscript%3Elanexss1%3C%2Fscript%3E", "q1=%22%3E%3Cimg%20src%3Dx%20onerror%3Dlanexss2%3E"]) {
+test("legacy results migrate to fragments without rendering or retaining the query", async () => {
+  const long = "q1=a&q2=b&q3=a&q4=a&q5=b&q6=a&q7=c&q8=b&q9=b&q10=c";
+  for (const query of [long, "a=abaabacbbc", "a=abaabacbbc&unrelated=example"]) {
     const res = await render(`/start-here/lane-finder?${query}`);
-    assert.equal(res.status, 200, query);
-    const html = await res.text();
-    assert.doesNotMatch(html, /id="results"/, query);
-    // The framework may echo the query inside its JSON bootstrap, escaped (\u003c); never as live markup.
-    assert.doesNotMatch(html, /<script>lanexss1|<img src=x onerror=lanexss2/, `${query} is reflected unescaped`);
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), origin + "/start-here/lane-finder#answers=abaabacbbc");
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    assert.equal(await res.text(), "");
+  }
+  for (const query of ["a=zzzzzzzzzz", "q1=a&q2=b", "a=%3Cscript%3Eexample%3C%2Fscript%3E"]) {
+    const res = await render(`/start-here/lane-finder?${query}`);
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), origin + "/start-here/lane-finder");
   }
 });
 
