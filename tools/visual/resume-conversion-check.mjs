@@ -84,7 +84,7 @@ try {
     if (width === 390) await screenshot("home-mobile-full", true);
     if (!before) {
       check(`${width}px homepage has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
-      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#resume-quick-start'); return !!covers && covers.querySelectorAll('img').length === 2 && covers.getBoundingClientRect().top < offer.getBoundingClientRect().top; })()`));
+      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#opportunity')?.closest('details'); return !!covers && !!offer && covers.querySelectorAll('img').length === 2 && covers.getBoundingClientRect().top < offer.getBoundingClientRect().top; })()`));
       check(`${width}px Resume Builder navigation is visible`, await evaluate(`(() => { const link = document.querySelector('header a[href="/resume-builder/start"]'); const r = link?.getBoundingClientRect(); return r && r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()`));
       if (width <= 720) {
         check(`${width}px sticky starts hidden and unfocusable`, await evaluate(`(() => { const el = document.querySelector('[data-location="mobile_sticky"]'); return getComputedStyle(el).display === 'none' && el.tabIndex === -1; })()`));
@@ -99,6 +99,18 @@ try {
         check(`${width}px sticky appears for organic visitors`, shown > 0);
         await evaluate("scrollTo(0,0)"); await sleep(100);
         check(`${width}px sticky hides after jumping back to top`, await evaluate("getComputedStyle(document.querySelector('[data-location=mobile_sticky]')).display === 'none'"));
+      }
+      if (width === 1440) {
+        // Both header targets sit inside closed Resources expanders; the click
+        // must open the expander and land on the content, not a dead jump.
+        await evaluate(`document.querySelector('header a[href="#trade-guides"]').click()`);
+        await waitFor(`document.getElementById('trade-guides')?.closest('details')?.open`);
+        await sleep(300);
+        check("header Find Your Lane opens the trades section on screen", await evaluate(`(() => { const r = document.getElementById('find-your-lane-title').getBoundingClientRect(); return r.height > 0 && r.top >= -2 && r.top < innerHeight; })()`));
+        await navigate("/");
+        await evaluate(`document.querySelector('header a[href="#book-preview"]').click()`);
+        await waitFor(`document.activeElement?.matches('#book-preview input[type=email]')`);
+        check("header Free book sample opens the sample and focuses its email box", await evaluate(`document.getElementById('book-preview').closest('details').open && document.activeElement.getBoundingClientRect().height > 0`));
       }
     }
     await navigate("/resume-builder/start");
