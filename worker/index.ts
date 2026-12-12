@@ -1,4 +1,4 @@
-import { sendTransactional } from "./transactional-email";
+import { alertExhaustedJob, sendTransactional, testAgents, type MailEnv } from "./transactional-email";
 /** Cloudflare Worker entry point for the TRADE HUSTL3 website. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
@@ -15,9 +15,9 @@ import { withPublicAssetCache } from "./public-asset-cache";
 import { handleProgramInquiry } from "./book-program-inquiry";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
-import { bookSenderEmail } from "./sender-addresses";
+import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
 
-interface Env extends ResumeBuilderEnv, EbookStripeEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -413,7 +413,7 @@ async function sendBookSampleDeliveryEmail(env: Env, email: string): Promise<voi
       "",
       "ENTER. EARN. ELEVATE.",
     ].join("\n"),
-  });
+  }, "BOOKS");
 
   if (!response.ok) throw new Error(`book-sample delivery failed with status ${response.status}.`);
 }
@@ -517,11 +517,18 @@ export async function runLeadDeliveryRetries(env: Env): Promise<void> {
       const attempts = job.attempts + 1;
       const deadLetter = attempts >= 6;
       const retryDelay = Math.min(21_600, 300 * (2 ** Math.min(attempts, 6)));
-      await env.DB.prepare(
+      const update = await env.DB.prepare(
         `UPDATE lead_delivery_jobs
          SET attempts = ?, status = ?, next_attempt_at = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE job_id = ?`,
-      ).bind(attempts, deadLetter ? "dead_letter" : "pending", now + retryDelay, deliveryError(error), job.job_id).run();
+         WHERE job_id = ? AND status = 'pending' AND attempts = ?`,
+      ).bind(attempts, deadLetter ? "dead_letter" : "pending", now + retryDelay, deliveryError(error), job.job_id, job.attempts).run();
+      if (deadLetter && update.meta.changes === 1) {
+        try {
+          await alertExhaustedJob(env, job.kind, attempts);
+        } catch {
+          console.error(operationalEvent("delivery_queue", "operations_alert_failed", "error", { kind: job.kind }));
+        }
+      }
       console.error(operationalEvent(
         "delivery_queue",
         deadLetter ? "lead_delivery_dead_letter" : "lead_delivery_retry_failed",
@@ -759,6 +766,12 @@ async function serveBookSample(request: Request, env: Env): Promise<Response> {
 const worker = {
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     console.log("eBook launch sweep invoked", new Date().toISOString());
+    if (env.ZOHO_AGENT_MODE?.startsWith("test-")) {
+      ctx.waitUntil(testAgents(env, {
+        RESUME: resumeSenderEmail(env), BOOKS: bookSenderEmail(env),
+        EDUCATION: bookSenderEmail(env), OPERATIONS: "updates@tradehustl3.com",
+      }).catch(() => console.error("Zoho agent check unavailable")));
+    }
     const jobs = [runResumeBuilderRetention(env), runLeadDeliveryRetries(env), runReviewRequestEmails(env)];
     if (Date.now() >= EBOOK_RELEASE_AT) jobs.push(runEbookLaunchDelivery(env));
     ctx.waitUntil(Promise.all(jobs).then(() => undefined));

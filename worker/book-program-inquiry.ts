@@ -241,7 +241,7 @@ async function sendPartnersNotification(env: ProgramInquiryEnv, inquiry: Program
     replyTo: { email: inquiry.email, name: inquiry.contactName },
     subject,
     htmlContent,
-  });
+  }, "EDUCATION");
   if (!response.ok) throw new Error(`notification failed with status ${response.status}.`);
 }
 
