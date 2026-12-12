@@ -77,11 +77,14 @@ test("homepage header promotes the book preview while campaign navigation stays 
   assert.match(campaign, /href="#resume-start"[^>]*>Build my free preview/);
 });
 
-test("the hub homepage has the five approved sections in order", async () => {
+test("the homepage leads with resume styles, tools and books while preserving the resource sections", async () => {
   const html = await renderHome();
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(html, /<h1[^>]*id="storefront-heading"[^>]*>TRADE <i class="brand-hustl3">HUSTL3<\/i><\/h1>/);
-  const order = ["storefront-heading", "opportunity-title", "lane-title", "free-guides-title", "movement-title"]
+  assert.match(html, /<h1>Build your future<br\s*\/>in the <span>skilled trades<\/span><\/h1>/);
+  assert.match(html, /aria-roledescription="carousel"/);
+  assert.match(html, /id="homepage-help"/);
+  assert.match(html, /<h2[^>]*id="storefront-heading"[^>]*>TRADE <i class="brand-hustl3">HUSTL3<\/i><\/h2>/);
+  const order = ["homepage-help", "tools", "book", "storefront-heading", "opportunity-title", "lane-title", "free-guides-title", "movement-title"]
     .map((id) => html.indexOf(`id="${id}"`));
   order.forEach((index, i) => assert.ok(index > (order[i - 1] ?? -1), `hub section ${i + 1} out of order`));
   for (const id of ["top", "hub-mission", "start-here", "trade-guides", "first-steps", "know-your-trade", "free-guides", "opportunity", "resume-start", "built-by-a-tradesman"]) {
