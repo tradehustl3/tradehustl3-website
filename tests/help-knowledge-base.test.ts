@@ -165,15 +165,24 @@ test("the floating helper stays off checkout, builder steps, admin and the Help 
 });
 
 test("phone launcher clears the band the homepage sticky CTA keeps free", () => {
-  // CtaAnalytics hides the sticky Resume Builder button while any visible control
-  // sits in the bottom N px of the viewport. If the launcher sat in that band the
-  // sticky button would never appear for phone visitors.
+  // CtaAnalytics hides the sticky action button while any visible control sits in
+  // the bottom N px of the viewport. The help launcher sits low in the corner on
+  // phones, so CtaAnalytics must ignore it, flag when the button shows, and the
+  // launcher must then step up above that band.
   const analytics = readFileSync(new URL("../app/cta-analytics.tsx", import.meta.url), "utf8");
   const band = Number(/rect\.bottom > bottom - (\d+)/.exec(analytics)?.[1]);
   assert.ok(band > 0, "sticky reserve band found in cta-analytics.tsx");
+  assert.match(analytics, /closest\([^)]*\[data-floating-help\]/, "sticky check ignores the floating help launcher");
+  assert.match(analytics, /dataset\.mobileSticky = "shown"/, "sticky check flags when the button shows");
+  assert.match(analytics, /delete document\.documentElement\.dataset\.mobileSticky/, "flag is cleared when the button hides");
+
+  const bot = readFileSync(new URL("../app/help/help-bot.tsx", import.meta.url), "utf8");
+  assert.match(bot, /className=\{styles\.root\} data-floating-help=""/, "launcher root carries data-floating-help");
+
   const css = readFileSync(new URL("../app/help/help-bot.module.css", import.meta.url), "utf8");
   const phone = css.slice(css.indexOf("@media (max-width: 720px)"));
-  const rootBlock = /\.root\s*\{([^}]*)\}/.exec(phone)?.[1] ?? "";
-  const offset = Number(/bottom:\s*(?:calc\()?(\d+)px/.exec(rootBlock)?.[1]);
-  assert.ok(offset > band, `launcher bottom offset ${offset}px must exceed the ${band}px sticky band`);
+  const resting = Number(/\n  \.root\s*\{[^}]*bottom:\s*(?:calc\()?(\d+)px/.exec(phone)?.[1]);
+  assert.ok(resting > 0 && resting <= 24, `launcher rests low in the corner (${resting}px)`);
+  const raised = Number(/html\[data-mobile-sticky="shown"\]\) \.root\s*\{[^}]*bottom:\s*(?:calc\()?(\d+)px/.exec(phone)?.[1]);
+  assert.ok(raised > band, `launcher bottom offset ${raised}px must exceed the ${band}px sticky band while the button shows`);
 });

@@ -74,6 +74,12 @@ const chrome = spawn(process.env.CHROME_BIN || "google-chrome", ["--headless=new
 let socket;
 const results = [];
 const problems = [];
+// Guards fail the run whatever the mode: each one is a phone problem that was
+// fixed and must not come back. Problems are the wider report, kept for review.
+const guards = [];
+const LAUNCHER = String.raw`(() => { const root = document.querySelector('[data-floating-help]'); const b = root?.querySelector('button'); if (!b) return null; const r = b.getBoundingClientRect(); if (!r.width) return null; return { gapBelow: Math.round(innerHeight - r.bottom), stickyShown: document.documentElement.dataset.mobileSticky === 'shown' }; })()`;
+const FINGER_LINKS = String.raw`[...document.querySelectorAll('footer a[href], .policy-header nav a[href], .help-topics a[href]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden'; }).map(el => ({ text: el.textContent.trim().slice(0, 30), h: Math.round(el.getBoundingClientRect().height) })).filter(x => x.h < 44)`;
+const HUB_ROW = String.raw`(() => { const links = [...document.querySelectorAll('nav[aria-label="Primary navigation"] a[href]:not([data-location="sticky_header"])')]; if (!links.length) return null; const tops = new Set(links.map(a => Math.round(a.getBoundingClientRect().top))); return { rows: tops.size, shortest: Math.min(...links.map(a => Math.round(a.getBoundingClientRect().height))) }; })()`;
 try {
   let target;
   for (let attempt = 0; attempt < 300 && !target; attempt++) {
@@ -141,7 +147,17 @@ try {
       results.push(record);
       console.log(`AUDIT ${JSON.stringify(record)}`);
       if (audit.scrollWidth > audit.innerWidth + 1) problems.push(`${phone.width}px ${path} scrolls sideways (${audit.scrollWidth}px)`);
-      if (audit.zoomInputs.length) problems.push(`${phone.width}px ${path} has ${audit.zoomInputs.length} input(s) under 16px that make iPhone zoom in`);
+      if (audit.zoomInputs.length) guards.push(`${phone.width}px ${path} has input(s) under 16px that make iPhone zoom in: ${audit.zoomInputs.map((z) => z.el).join(", ")}`);
+      const launcher = await evaluate(LAUNCHER);
+      if (launcher && !launcher.stickyShown && launcher.gapBelow > 40) guards.push(`${phone.width}px ${path} help button floats ${launcher.gapBelow}px up over the page with no sticky button below it`);
+      if (path === "/book" || path === "/help") {
+        const short = await evaluate(FINGER_LINKS);
+        if (short.length) guards.push(`${phone.width}px ${path} footer/menu links under 44px tall: ${short.map((x) => `${x.text} ${x.h}px`).join(", ")}`);
+      }
+      if (path === "/") {
+        const row = await evaluate(HUB_ROW);
+        if (row && (row.rows !== 1 || row.shortest < 44)) guards.push(`${phone.width}px homepage header links use ${row.rows} row(s), shortest ${row.shortest}px`);
+      }
       if (audit.under24) problems.push(`${phone.width}px ${path} has ${audit.under24} tap target(s) under 24px`);
       if (!audit.viewportMeta || !/width=device-width/.test(audit.viewportMeta)) problems.push(`${path} has no device-width viewport`);
       if (phone.width === 360 && SHOT_WIDTHS.has(360)) await shot(`first-${phone.name}${path.replace(/\//g, "_") || "_home"}`);
@@ -190,6 +206,9 @@ try {
       await evaluate("document.querySelector('.rb-wiz-nav .rb-button-primary')?.click()");
       if (await waitFor("document.querySelector('.rb-chip')")) {
         await shot("intake-skills-iphone");
+        const placement = await evaluate(`(() => { const intro = document.querySelector('.rb-wiz-intro'); const h = document.querySelector('.rb-wiz-step h1'); return { introShown: intro ? getComputedStyle(intro).display !== 'none' : false, questionTop: Math.round(h?.getBoundingClientRect().top ?? 9999) }; })()`);
+        if (placement.introShown) guards.push("intake intro still repeats above the third question on a phone");
+        if (placement.questionTop > phone.height * 0.45) guards.push(`intake question starts ${placement.questionTop}px down a ${phone.height}px phone screen`);
         console.log(`AUDIT ${JSON.stringify({ phone: phone.name, width: phone.width, path: "/resume-builder/intake#skills", ...(await evaluate(AUDIT)) })}`);
       }
     }
@@ -199,9 +218,12 @@ try {
   await navigate("/help");
   await shot("help-iphone");
 
-  await writeFile(join(outDir, "phone-audit.json"), JSON.stringify({ results, interactions, problems }, null, 2));
+  await writeFile(join(outDir, "phone-audit.json"), JSON.stringify({ results, interactions, problems, guards }, null, 2));
   console.log(`PROBLEMS ${problems.length}`);
   for (const p of problems) console.log(`PROBLEM ${p}`);
+  console.log(`GUARDS ${guards.length}`);
+  for (const g of guards) console.log(`GUARD ${g}`);
+  assert.equal(guards.length, 0, `Phone guards failed:\n${guards.join("\n")}`);
   if (strict) assert.equal(problems.length, 0, problems.join("\n"));
 } finally {
   socket?.close(); chrome.kill();
