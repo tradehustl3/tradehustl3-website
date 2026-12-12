@@ -37,6 +37,23 @@ const vinextShimsSingleChunk = {
   },
 };
 
+// vinext names client chunks "[name]-[hash].js", so a chunk takes its source
+// file's name: google-analytics-*.js, meta-pixel-*.js, cta-analytics-*.js.
+// Ad and privacy blockers match URLs on words like those, and a blocked client
+// chunk is a failed client-reference load, which React reports to the root
+// error boundary: the whole page becomes "This page couldn't load". meta-pixel
+// is also shared by forms and the lane finder. Hash-only chunk names give
+// blockers nothing to match; entry files (index-*.js) keep vinext's naming.
+// tests/client-chunk-names.test.mjs keeps tracker words out of every client file.
+const NEUTRAL_CHUNK_FILE_NAMES = "_next/static/chunks/[hash].js";
+const neutralClientChunkNames = {
+  name: "neutral-client-chunk-names",
+  configEnvironment(name: string) {
+    if (name !== "client") return;
+    return { build: { rolldownOptions: { output: { chunkFileNames: NEUTRAL_CHUNK_FILE_NAMES } } } };
+  },
+};
+
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 
@@ -100,6 +117,7 @@ export default defineConfig(async () => {
     plugins: [
       vinext(),
       vinextShimsSingleChunk,
+      neutralClientChunkNames,
       sites(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
