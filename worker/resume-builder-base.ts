@@ -1,3 +1,4 @@
+import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
 import { reportingExclusions } from './funnel-reporting-exclusions';
@@ -51,6 +52,7 @@ import {
 export interface ResumeBuilderEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
   BREVO_AUTH_SENDER_EMAIL?: string;
@@ -532,7 +534,7 @@ export function requestIp(request: Request): string {
  * deployed Worker (HTTPS custom domain, no opt-in) always sends real email.
  */
 function localDevMagicLinkOrigin(request: Request, env: ResumeBuilderEnv): string | null {
-  if (env.RESUME_DEV_MAGIC_LINK_CONSOLE?.trim() !== "1" || env.BREVO_API_KEY?.trim()) return null;
+  if (env.RESUME_DEV_MAGIC_LINK_CONSOLE?.trim() !== "1" || mailConfigured(env)) return null;
   const url = new URL(request.url);
   return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1") ? url.origin : null;
 }
@@ -640,53 +642,42 @@ async function requireUser(request: Request, env: ResumeBuilderEnv): Promise<Aut
 }
 
 async function sendMagicLinkEmail(env: ResumeBuilderEnv, email: string, confirmationUrl: string, code: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo authentication email is not configured.");
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: resumeSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: resumeSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "Your TRADE HUSTL3 Resume Builder sign-in code",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your sign-in code</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">Type this code on the Resume Builder page you just left:</p>
-            <p style="margin:20px 0;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;color:#ffffff">${code}</p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.</p>
-            <p style="font-size:15px;line-height:1.6;color:#c5ced5;margin-top:28px">On a different device? Open the confirmation page instead, then press the confirmation button.</p>
-            <p style="margin:16px 0"><a href="${confirmationUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:14px 20px;text-decoration:none;font-weight:700">OPEN CONFIRMATION PAGE</a></p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">This link expires in 20 minutes and can only be used once. The extra confirmation step keeps automated email security scanners from signing in as you.</p>
-          </div>
-        </div>`,
-      // Plain-text part: HTML-only mail is a common spam-filter signal.
-      textContent: [
-        "TRADE HUSTL3 Resume Builder",
-        "",
-        `Your sign-in code: ${code}`,
-        "",
-        "Type this code on the Resume Builder page you just left. The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.",
-        "",
-        "On a different device? Open the confirmation page instead, then press the confirmation button:",
-        confirmationUrl,
-        "",
-        "This link expires in 20 minutes and can only be used once.",
-      ].join("\n"),
-    }),
+    to: [{ email }],
+    subject: "Your TRADE HUSTL3 Resume Builder sign-in code",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your sign-in code</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">Type this code on the Resume Builder page you just left:</p>
+          <p style="margin:20px 0;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;color:#ffffff">${code}</p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.</p>
+          <p style="font-size:15px;line-height:1.6;color:#c5ced5;margin-top:28px">On a different device? Open the confirmation page instead, then press the confirmation button.</p>
+          <p style="margin:16px 0"><a href="${confirmationUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:14px 20px;text-decoration:none;font-weight:700">OPEN CONFIRMATION PAGE</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">This link expires in 20 minutes and can only be used once. The extra confirmation step keeps automated email security scanners from signing in as you.</p>
+        </div>
+      </div>`,
+    // Plain-text part: HTML-only mail is a common spam-filter signal.
+    textContent: [
+      "TRADE HUSTL3 Resume Builder",
+      "",
+      `Your sign-in code: ${code}`,
+      "",
+      "Type this code on the Resume Builder page you just left. The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.",
+      "",
+      "On a different device? Open the confirmation page instead, then press the confirmation button:",
+      confirmationUrl,
+      "",
+      "This link expires in 20 minutes and can only be used once.",
+    ].join("\n"),
   });
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 300);
-    console.error("Resume Builder magic-link delivery failed", response.status, detail);
+    console.error("Resume Builder magic-link delivery failed", response.status);
     throw new Error("Magic-link delivery failed.");
   }
 }
@@ -2126,50 +2117,40 @@ async function queuePaidReviewRequest(env: ResumeBuilderEnv, orderId: string): P
 }
 
 async function sendReviewRequestEmail(env: ResumeBuilderEnv, email: string, reviewUrl: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo review email is not configured.");
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: resumeSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: resumeSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "How did TRADE HUSTL3 work for you?",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">TRADE HUSTL3 RESUME BUILDER</p>
-            <h1 style="margin:16px 0;color:#ffffff">Tell us how the builder worked for you.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.</p>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.</p>
-            <p style="margin:28px 0"><a href="${reviewUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">LEAVE HONEST FEEDBACK</a></p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">This private review link can be used once and expires 30 days after it is sent.</p>
-          </div>
-        </div>`,
-      textContent: [
-        "TRADE HUSTL3 Resume Builder",
-        "",
-        "Tell us how the builder worked for you.",
-        "",
-        "We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.",
-        "",
-        "You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.",
-        "",
-        `Leave honest feedback: ${reviewUrl}`,
-        "",
-        "This private review link can be used once and expires 30 days after it is sent.",
-      ].join("\n"),
-    }),
+    to: [{ email }],
+    subject: "How did TRADE HUSTL3 work for you?",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">TRADE HUSTL3 RESUME BUILDER</p>
+          <h1 style="margin:16px 0;color:#ffffff">Tell us how the builder worked for you.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.</p>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.</p>
+          <p style="margin:28px 0"><a href="${reviewUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">LEAVE HONEST FEEDBACK</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">This private review link can be used once and expires 30 days after it is sent.</p>
+        </div>
+      </div>`,
+    textContent: [
+      "TRADE HUSTL3 Resume Builder",
+      "",
+      "Tell us how the builder worked for you.",
+      "",
+      "We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.",
+      "",
+      "You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.",
+      "",
+      `Leave honest feedback: ${reviewUrl}`,
+      "",
+      "This private review link can be used once and expires 30 days after it is sent.",
+    ].join("\n"),
   });
   if (!response.ok) {
-    // Log only the status: Brevo error bodies can echo recipient details.
+    // Log only the status: error bodies can echo recipient details.
     console.error("Resume Builder review email failed", response.status);
     throw new Error("Review email delivery failed.");
   }
