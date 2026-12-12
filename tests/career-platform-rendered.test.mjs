@@ -54,7 +54,10 @@ test("each Start Here hub renders its steps with stage badges and one offer per 
 test("the lane finder works without JavaScript: a GET form with every question", async () => {
   const html = await render("/start-here/lane-finder");
   assertCleanPage(html, "/start-here/lane-finder");
-  assert.match(html, /<form[^>]*method="get"[^>]*action="\/start-here\/lane-finder"/);
+  // React writes a form's action before its method, whatever the prop order.
+  const form = html.match(/<form\b[^>]*>/)?.[0] ?? "";
+  assert.match(form, /\bmethod="get"/);
+  assert.match(form, /\baction="\/start-here\/lane-finder"/);
   assert.equal((html.match(/<fieldset/g) ?? []).length, 10, "all ten questions server-rendered");
   assert.match(html, /name="q0"/);
   assert.match(html, /name="q9"/);

@@ -19,7 +19,7 @@ function titleFor(name: string) {
 export function pathwayMetadata(slug: PathwaySlug): Metadata {
   const pathway = pathwayBySlug(slug);
   const title = titleFor(pathway.title);
-  const description = `How to get into ${pathway.title.toLowerCase()} work: training routes, first credentials, job readiness, and where it leads, with every requirement linked to its official source.`;
+  const description = `How to get into ${pathway.title} work, step by step: training, first credentials, job readiness, and moving up. Every requirement links to its source.`;
   return {
     title: { absolute: title },
     description,

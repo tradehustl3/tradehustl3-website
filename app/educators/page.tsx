@@ -14,7 +14,7 @@ import { EDUCATOR_PATH, LANE_FINDER_PATH, START_HERE_PATH } from "../start-here/
 import { CURRICULUM_MAP } from "./curriculum-map";
 
 const PAGE_TITLE = "For Teachers and Programs: Skilled-Trades Curriculum Map | TRADE HUSTL3";
-const PAGE_DESCRIPTION = `Use the TRADE HUSTL3 book and Teacher's Guide in your class: a chapter-by-chapter map of all ${BOOK_CHAPTER_COUNT} chapters to free trade-career pages students can use without an account.`;
+const PAGE_DESCRIPTION = `Use the TRADE HUSTL3 book and Teacher's Guide in class: a map of all ${BOOK_CHAPTER_COUNT} chapters to free trade-career pages students can use with no account.`;
 
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },
