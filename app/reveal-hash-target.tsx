@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /**
  * Homepage sections that are folded inside <details> are not rendered, so a
- * plain anchor such as "#book-preview", "#lane-title" or "/#resume-start"
+ * plain anchor such as "#book-preview", "#trade-guides" or "/#resume-start"
  * cannot scroll to them and the click looks dead. This opens every closed
  * <details> around the target, then scrolls to it. It runs for same-page link
  * clicks and for a hash in the address on arrival (for example the /resume

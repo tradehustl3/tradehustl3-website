@@ -25,26 +25,19 @@ test("hub header links to the Resume Builder entry and keeps the book sample but
   const header = html.slice(html.indexOf("<header"), html.indexOf("</header>"));
   // Every header link except the brand (#top) and the book sample button (#book-preview), in order.
   const links = [...header.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]).filter((href) => href !== "#top" && href !== "#book-preview");
-  assert.deepEqual(links, ["/book", "/resume-builder/start", "#tools", "#lane-title", "/resources"]);
+  assert.deepEqual(links, ["/book", "/resume-builder/start", "#tools", "#trade-guides", "/resources"]);
   assert.match(header, /href="\/resume-builder\/start"[^>]*>Resume Builder</);
   assert.match(header, /data-location="header_nav"/);
   assert.match(header, /href="#book-preview"[^>]*data-item="book_sample"[^>]*>Free book sample/);
 });
 
-test("hub shows the free-preview entry right after the book hero, with the current price terms", async () => {
+test("hub first screen states the scaffold's price line and links the builder entry once", async () => {
   const html = await render();
-  const hero = html.indexOf('id="storefront-heading"');
-  const bookForm = html.indexOf('id="book-preview"');
-  const quick = html.indexOf('id="resume-quick-start"');
-  const benefits = html.indexOf('id="book-next-move"');
-  assert.ok(hero >= 0 && bookForm > hero && quick > bookForm && benefits > quick, "book hero, then quick start, then book benefits");
-  const section = html.slice(quick, html.indexOf("</section>", quick));
-  assert.match(section, /See it free before you pay\./);
-  assert.match(section, /Free preview · \$9\.99 one-time to unlock · No subscription/);
-  const link = tagWith(section, 'data-location="homepage_resume_quick_start"');
-  assert.match(link, /href="\/resume-builder\/start"/);
-  assert.match(link, /data-primary-cta="true"/);
-  assert.match(section, /Start My Free Preview/);
+  const hero = html.slice(html.indexOf("<h1"), html.indexOf('id="homepage-help"'));
+  assert.match(hero, /Free preview · \$9\.99 one-time download/);
+  assert.doesNotMatch(hero, /Preview free · \$9\.99 one-time resume download/);
+  // The separate quick-start band below the book was a duplicate of the hero button.
+  assert.doesNotMatch(html, /id="resume-quick-start"|data-location="homepage_resume_quick_start"/);
   // #resume-start (which drives resume_builder_start) stays single and unchanged.
   assert.equal((html.match(/id="resume-start"/g) ?? []).length, 1);
 });

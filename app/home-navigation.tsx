@@ -18,7 +18,7 @@ const HUB_LINKS = [
   ["The Book", "/book"],
   ["Resume Builder", "/resume-builder/start"],
   ["Tools", "#tools"],
-  ["Find Your Lane", "#lane-title"],
+  ["Find Your Lane", "#trade-guides"],
   ["Resources", "/resources"],
 ] as const;
 
