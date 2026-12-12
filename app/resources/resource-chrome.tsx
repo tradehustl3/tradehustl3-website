@@ -2,7 +2,7 @@ import Link from "next/link";
 import styles from "./resources.module.css";
 import { BrandLockup } from "../brand-lockup";
 
-type Current = "resources" | "certifications";
+type Current = "resources" | "certifications" | "start-here" | "pathways" | "educators";
 
 /** Header shared by the Resource Center pages. */
 export function ResourceHeader({ current }: { current: Current }) {
@@ -13,6 +13,7 @@ export function ResourceHeader({ current }: { current: Current }) {
           <BrandLockup />
         </Link>
         <nav className={styles.nav} aria-label="Resource Center navigation">
+          <Link className={styles.navLink} href="/start-here" aria-current={current === "start-here" ? "page" : undefined}>Start Here</Link>
           <Link className={styles.navLink} href="/resources" aria-current={current === "resources" ? "page" : undefined}>Resource Center</Link>
           <Link className={styles.navLink} href="/resume-examples">Explore Trades</Link>
           <Link className={styles.navLink} href="/resources/certifications" aria-current={current === "certifications" ? "page" : undefined}>Certifications &amp; Licenses</Link>

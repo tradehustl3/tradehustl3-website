@@ -65,9 +65,10 @@ function StageIcon({ name }: { name: HubStageIcon }) {
   }
 }
 
-export function HubStagePicker({ stages, organization }: { stages: readonly HubStage[]; organization: Organization }) {
+export function HubStagePicker({ stages, organization, hubLinks = {} }: { stages: readonly HubStage[]; organization: Organization; hubLinks?: Readonly<Record<string, string>> }) {
   const [stageId, setStageId] = useState(stages[0].id);
   const stage = stages.find((candidate) => candidate.id === stageId) ?? stages[0];
+  const hubHref = hubLinks[stage.id];
 
   return (
     <section className={styles.band} id="start-here" aria-labelledby="stage-title">
@@ -123,6 +124,18 @@ export function HubStagePicker({ stages, organization }: { stages: readonly HubS
               </li>
             ))}
           </ol>
+          {hubHref ? (
+            <Link
+              className={styles.hubLink}
+              href={hubHref}
+              data-analytics-event="select_content"
+              data-location={`hub_stage_${stage.id}`}
+              data-destination={hubHref}
+              data-item="full_path"
+            >
+              See the full {stage.label} path <span aria-hidden="true">→</span>
+            </Link>
+          ) : null}
         </div>
 
         <p className={styles.organization}>

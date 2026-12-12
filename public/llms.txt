@@ -6,6 +6,11 @@ Every answer below restates a page on https://tradehustl3.com. The Help page has
 
 ## Start here
 - [Career hub](https://tradehustl3.com/): Free resources and career tools.
+- [Start Here](https://tradehustl3.com/start-here): Step-by-step skilled-trades career paths for students, new workers, career changers, working techs and future leads.
+- [Lane finder](https://tradehustl3.com/start-here/lane-finder): Free quiz that suggests trade families to explore, with reasons. No account.
+- [HVAC pathway map](https://tradehustl3.com/pathways/hvac-refrigeration): How to get into HVAC work and move up, with official sources.
+- [Facilities maintenance pathway map](https://tradehustl3.com/pathways/facilities-maintenance): How to get into facilities maintenance and move up, with official sources.
+- [For teachers and programs](https://tradehustl3.com/educators): Chapter-by-chapter curriculum map of the book to free pages.
 - [Help and FAQ](https://tradehustl3.com/help): Answers about the book, the Resume Builder and support.
 - [Resource Center](https://tradehustl3.com/resources): Trade and credential resources.
 - [Trade Explorer](https://tradehustl3.com/resume-examples): Trade families and resume examples.
@@ -33,8 +38,20 @@ TRADE HUSTL3 LLC in Atlanta, Georgia, founded by Zachary Ellis, known as Mr. HUS
 Source: https://tradehustl3.com/book#author
 
 ### I'm new to the trades. Where should I start?
-Start with Find Your Lane on the homepage or the free Resource Center. When you're ready, read the free 7-page sample of the TRADE HUSTL3 book.
-Source: https://tradehustl3.com/resources
+Open Start Here and pick New to the Trades. It lays out the free steps in order: the lane finder, a pathway map, a paid apprenticeship search, your first credential, a starter tool list and trade resume examples.
+Source: https://tradehustl3.com/start-here/new-to-the-trades
+
+### Which trade is right for me?
+Take the free lane finder: short questions about how you like to work, with no account or email. It suggests two or three trade families to look at first and shows the reasons. It's a starting point, not a test of what you can do.
+Source: https://tradehustl3.com/start-here/lane-finder
+
+### How do I become an HVAC technician?
+Most start with a technical school or community college program, which generally lasts 6 months to 2 years. Some train through a paid apprenticeship, and new hires typically learn alongside experienced technicians. The EPA requires nearly all HVAC technicians to be certified in refrigerant handling, and some states and localities require a license. The HVAC pathway map links each step to its official source.
+Source: https://tradehustl3.com/pathways/hvac-refrigeration
+
+### How do I get into facilities or apartment maintenance?
+A high school diploma or equivalent is typically required, and most workers learn on the job, starting with simple repairs alongside skilled maintenance workers. Some learn as helpers on repair or construction crews, and others complete apprenticeships. Licensing rules vary by state and locality. The facilities maintenance pathway map shows each step with its source.
+Source: https://tradehustl3.com/pathways/facilities-maintenance
 
 ## The book
 
@@ -73,6 +90,10 @@ Source: https://tradehustl3.com/book#teachers-guide
 ### I run a school or program. How do I get copies?
 Use the schools and programs form on the book page. Tell us about your program, the format and about how many copies, and we'll reply by email with options. You can also email partners@tradehustl3.com.
 Source: https://tradehustl3.com/book#schools
+
+### How can I use TRADE HUSTL3 in my class?
+The page for teachers and programs maps every chapter of the book to free pages students can use without an account, like the lane finder, pathway maps and the Credential Center. The book's chapters open with learning objectives, and the Teacher's Guide is a separate printed companion.
+Source: https://tradehustl3.com/educators
 
 ## Resume Builder
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CREDENTIAL_KIND_LABELS, CREDENTIAL_REQUIREMENT_LABELS, credentialBySlug, credentialHref } from "./resources/credential-library";
 import styles from "./home-pathway.module.css";
+import { FIRST_STEP_SOURCES } from "./home-first-steps-sources";
 
 /**
  * Homepage section 4 — YOUR FIRST STEPS.
@@ -11,11 +12,7 @@ import styles from "./home-pathway.module.css";
  * cards. Credential labels come from the Credential Library, never from here.
  */
 
-export const FIRST_STEP_SOURCES = {
-  apprenticeship: { label: "Apprenticeship.gov — Registered Apprenticeship", url: "https://www.apprenticeship.gov/registered-apprenticeship" },
-  apprenticeshipFinder: { label: "Apprenticeship Job Finder", url: "https://www.apprenticeship.gov/apprenticeship-job-finder" },
-  licenseFinder: { label: "CareerOneStop License Finder", url: "https://www.careeronestop.org/Toolkit/Training/find-licenses.aspx" },
-} as const;
+export { FIRST_STEP_SOURCES } from "./home-first-steps-sources";
 
 /** Entry-level credentials featured here; each must exist in the library (tested). */
 export const FIRST_STEP_CREDENTIALS = ["osha-outreach-10-30", "epa-608", "forklift-operator", "cdl"] as const;
