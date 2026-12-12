@@ -1,3 +1,4 @@
+import { sendTransactional } from "./transactional-email";
 /** Cloudflare Worker entry point for the TRADE HUSTL3 website. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
@@ -20,6 +21,7 @@ interface Env extends ResumeBuilderEnv, EbookStripeEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_LIST_ID?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
@@ -351,90 +353,69 @@ async function syncBrevoContact(
 }
 
 async function sendTopTradesDeliveryEmail(env: Env, email: string, sampleUrl: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo guide delivery is not configured.");
-
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: env.BREVO_SAMPLE_SENDER_EMAIL?.trim() || "updates@tradehustl3.com",
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: env.BREVO_SAMPLE_SENDER_EMAIL?.trim() || "updates@tradehustl3.com",
-      },
-      to: [{ email }],
-      subject: "Your TRADE HUSTL3 Top 10 Trades guide is ready",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your free Top 10 Trades guide is ready.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">Open the six-page 2026-2027 preview (cover included) for power-line and HVAC profiles, national pay context, the guide's source standard, and practical next steps.</p>
-            <p style="margin:28px 0"><a href="${sampleUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">OPEN THE FREE GUIDE</a></p>
-            <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
-          </div>
-        </div>`,
-      // Plain-text part: HTML-only mail is a common spam-filter signal.
-      textContent: [
-        "Your free Top 10 Trades guide is ready.",
-        "",
-        "Open the six-page 2026-2027 preview (cover included) for power-line and HVAC profiles, national pay context, the guide's source standard, and practical next steps:",
-        sampleUrl,
-        "",
-        "BUILT BY HUSTL3. BACKED BY TRADES.",
-      ].join("\n"),
-    }),
+    to: [{ email }],
+    subject: "Your TRADE HUSTL3 Top 10 Trades guide is ready",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your free Top 10 Trades guide is ready.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">Open the six-page 2026-2027 preview (cover included) for power-line and HVAC profiles, national pay context, the guide's source standard, and practical next steps.</p>
+          <p style="margin:28px 0"><a href="${sampleUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">OPEN THE FREE GUIDE</a></p>
+          <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        </div>
+      </div>`,
+    // Plain-text part: HTML-only mail is a common spam-filter signal.
+    textContent: [
+      "Your free Top 10 Trades guide is ready.",
+      "",
+      "Open the six-page 2026-2027 preview (cover included) for power-line and HVAC profiles, national pay context, the guide's source standard, and practical next steps:",
+      sampleUrl,
+      "",
+      "BUILT BY HUSTL3. BACKED BY TRADES.",
+    ].join("\n"),
   });
 
-  if (!response.ok) throw new Error(`Brevo guide delivery failed with status ${response.status}.`);
+  if (!response.ok) throw new Error(`guide delivery failed with status ${response.status}.`);
 }
 
 async function sendBookSampleDeliveryEmail(env: Env, email: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo book-sample delivery is not configured.");
 
   const readerUrl = `${SITE_URL}${BOOK_SAMPLE_READER_PATH}`;
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: bookSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: bookSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "Your free 7-page TRADE HUSTL3 book sample is ready",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">BUILT BY HUSTL3. BACKED BY TRADES.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your 7-page book sample is ready.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">This is the free seven-page sample of TRADE HUSTL3 &mdash; the cover, opening pages, table of contents, and the beginning of Chapter 1.</p>
-            <p style="margin:28px 0"><a href="${readerUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">${BOOK_SAMPLE_OPEN_LABEL}</a></p>
-            <p style="color:#d6a52a;font-weight:700">ENTER. EARN. ELEVATE.</p>
-          </div>
-        </div>`,
-      textContent: [
-        "Your 7-page book sample is ready.",
-        "",
-        "This is the free seven-page sample of TRADE HUSTL3: the cover, opening pages, table of contents, and the beginning of Chapter 1.",
-        "",
-        `${BOOK_SAMPLE_OPEN_LABEL}: ${readerUrl}`,
-        "",
-        "ENTER. EARN. ELEVATE.",
-      ].join("\n"),
-    }),
+    to: [{ email }],
+    subject: "Your free 7-page TRADE HUSTL3 book sample is ready",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">BUILT BY HUSTL3. BACKED BY TRADES.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your 7-page book sample is ready.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">This is the free seven-page sample of TRADE HUSTL3 &mdash; the cover, opening pages, table of contents, and the beginning of Chapter 1.</p>
+          <p style="margin:28px 0"><a href="${readerUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">${BOOK_SAMPLE_OPEN_LABEL}</a></p>
+          <p style="color:#d6a52a;font-weight:700">ENTER. EARN. ELEVATE.</p>
+        </div>
+      </div>`,
+    textContent: [
+      "Your 7-page book sample is ready.",
+      "",
+      "This is the free seven-page sample of TRADE HUSTL3: the cover, opening pages, table of contents, and the beginning of Chapter 1.",
+      "",
+      `${BOOK_SAMPLE_OPEN_LABEL}: ${readerUrl}`,
+      "",
+      "ENTER. EARN. ELEVATE.",
+    ].join("\n"),
   });
 
-  if (!response.ok) throw new Error(`Brevo book-sample delivery failed with status ${response.status}.`);
+  if (!response.ok) throw new Error(`book-sample delivery failed with status ${response.status}.`);
 }
 
 type LeadDeliveryKind = "brevo_contact" | "top_trades_email" | "book_sample_email";

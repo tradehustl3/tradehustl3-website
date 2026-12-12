@@ -1,7 +1,7 @@
 /**
  * From addresses for transactional email, one per product line, so replies and
  * inbox filtering stay with the right team. All are on tradehustl3.com, which is
- * authenticated in Brevo; each is also registered as a Brevo sender.
+ * authenticated in Zoho CPaaS and Brevo.
  *
  * - Book: 7-page sample delivery, eBook preorder/delivery, school/program inquiries.
  * - Resume Builder: sign-in codes and review requests.

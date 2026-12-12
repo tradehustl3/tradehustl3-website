@@ -1,3 +1,4 @@
+import { sendTransactional } from "./transactional-email";
 import {
   PROGRAM_FORMATS,
   PROGRAM_INQUIRY_HONEYPOT,
@@ -191,6 +192,7 @@ type D1Like = {
 
 export type ProgramInquiryEnv = {
   DB?: D1Like;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
   BREVO_BOOK_SENDER_EMAIL?: string;
@@ -232,21 +234,15 @@ function ensureSchema(db: D1Like): Promise<void> {
 }
 
 async function sendPartnersNotification(env: ProgramInquiryEnv, inquiry: ProgramInquiry, inquiryId: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo notification is not configured.");
   const { subject, htmlContent } = renderProgramInquiryNotification(inquiry, inquiryId);
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "api-key": apiKey },
-    body: JSON.stringify({
-      sender: { name: "TRADE HUSTL3 Website", email: bookSenderEmail(env) },
-      to: [{ email: BOOK_PARTNERSHIPS_EMAIL }],
-      replyTo: { email: inquiry.email, name: inquiry.contactName },
-      subject,
-      htmlContent,
-    }),
+  const response = await sendTransactional(env, {
+    sender: { name: "TRADE HUSTL3 Website", email: bookSenderEmail(env) },
+    to: [{ email: BOOK_PARTNERSHIPS_EMAIL }],
+    replyTo: { email: inquiry.email, name: inquiry.contactName },
+    subject,
+    htmlContent,
   });
-  if (!response.ok) throw new Error(`Brevo notification failed with status ${response.status}.`);
+  if (!response.ok) throw new Error(`notification failed with status ${response.status}.`);
 }
 
 export async function handleProgramInquiry(
