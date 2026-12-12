@@ -1,6 +1,9 @@
 export type MetaLeadContentName = "newsletter" | "top_10_trades" | "book_sample";
 export type MetaViewContentName = MetaLeadContentName | "book_sample_reader";
-type AnalyticsEventName = "generate_lead" | "form_start" | "cta_click" | "select_content" | "resource_open" | "cta_view";
+type AnalyticsEventName = "generate_lead" | "form_start" | "cta_click" | "select_content" | "resource_open" | "cta_view" | JourneyEventName;
+
+/** Career-platform journey events (Start Here hubs, lane finder, pathway maps, educator page). */
+export type JourneyEventName = "journey_view" | "lane_finder_start" | "lane_finder_complete";
 
 type MetaPixelWindow = Window & {
   fbq?: (
@@ -66,6 +69,14 @@ export function trackNavigationEvent(
   parameters: { location: string; destination: string; item?: string } & Record<string, string | undefined>,
 ): boolean {
   return safelyTrack(eventName, Object.fromEntries(Object.entries(parameters).filter((entry): entry is [string, string] => typeof entry[1] === "string")));
+}
+
+/**
+ * Career-platform journey steps. Parameters are IDs only (journey, stage,
+ * trade-family slugs): never names, emails, or free text a visitor typed.
+ */
+export function trackJourneyEvent(eventName: JourneyEventName, parameters: Record<string, string>): boolean {
+  return safelyTrack(eventName, parameters);
 }
 
 export function createFormStartTracker(contentName: MetaLeadContentName, placement?: string): () => boolean {

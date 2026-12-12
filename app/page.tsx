@@ -120,6 +120,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
           <Link href="#resume-start">Resume Builder</Link>
+          <Link href="/start-here">Start Here</Link>
           <Link href="/resources">Resource Center</Link>
           <Link href="/resume-examples">Trade Career Catalog</Link>
           {/* Server-rendered links to pages that the client-side stage picker
@@ -128,6 +129,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <Link href="/resume-examples/maintenance-resume-tips">Maintenance Resume Tips</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
           <Link href="/book">The Book</Link>
+          <Link href="/educators">For Teachers</Link>
           {isToolStoreLive() ? <Link href={toolStorePath()}>Tool Lists</Link> : null}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

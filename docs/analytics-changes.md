@@ -3,6 +3,33 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-11 — career platform Phase 1: new journey events (no existing event changes)
+
+**New pages:** `/start-here`, five Start Here hubs (`/start-here/<path>`),
+`/start-here/lane-finder`, `/pathways/hvac-refrigeration`,
+`/pathways/facilities-maintenance`, and `/educators`.
+
+| Event | Fires when | Parameters (IDs only) |
+|---|---|---|
+| `journey_view` | a career-platform page loads (once per load) | `journey_page` (`start_here`, `journey_hub`, `lane_finder`, `pathway_map`, `educators`), `journey_id` (hub or pathway slug), `career_stage` when the page serves one stage |
+| `lane_finder_start` | the first answer on the one-question-per-screen quiz (not sent by the no-JavaScript form) | `journey_id=lane_finder` |
+| `lane_finder_complete` | results open from the quiz (`done=1`); the parameter is then removed so a saved or shared link doesn't count again | `result_families` (comma-separated family slugs), `result_count` |
+
+Links on these pages use the existing listener: `select_content` for steps and
+cards, `cta_click` for offers. `data-location` values start with `start_here_`,
+`journey_<path>`, `lane_finder_`, `pathway_<slug>`, or `educators_`. Offer buttons
+(`data-item` `book` or `resume_builder`, location ending `_offer`) are primary CTAs,
+so they also send `cta_view`. The homepage path selector adds
+`data-item="full_path"` (location `hub_stage_<stage>`) for its new "See the full
+path" link.
+
+**Funnel to watch:** `journey_view` (hub) → `select_content` on a step →
+`cta_click` with `item` `book` / `resume_builder` (location ending `_offer`) →
+`resume_start_click` or book purchase. No quiz answers, names, or emails are sent.
+
+**Reporting impact:** none on existing events. Homepage `select_content` with
+location `hub_stage_*` can rise slightly because each open stage now has one more link.
+
 ## 2026-12-06 — guests answer four steps before the email code
 
 **Before (from 2026-12-04):** a signed-out visitor answered trade and

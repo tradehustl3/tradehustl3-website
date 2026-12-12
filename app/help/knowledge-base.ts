@@ -84,6 +84,12 @@ const LINK = {
   dataRequests: { label: "Make a data request", href: "/data-deletion" },
   privacy: { label: "Read the privacy policy", href: "/privacy" },
   terms: { label: "Read the terms", href: "/terms" },
+  startHere: { label: "Open Start Here", href: "/start-here" },
+  newToTrades: { label: "See the New to the Trades path", href: "/start-here/new-to-the-trades" },
+  laneFinder: { label: "Take the lane finder", href: "/start-here/lane-finder" },
+  hvacPathway: { label: "Open the HVAC pathway map", href: "/pathways/hvac-refrigeration" },
+  facilitiesPathway: { label: "Open the facilities maintenance pathway map", href: "/pathways/facilities-maintenance" },
+  educators: { label: "See the page for teachers and programs", href: "/educators" },
 } as const satisfies Record<string, HelpLink>;
 
 const resumeLooks = PICKER_TEMPLATES.map((key) => TEMPLATE_LABELS[key].label);
@@ -127,10 +133,40 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     topic: "start",
     question: "I'm new to the trades. Where should I start?",
     answer:
-      "Start with Find Your Lane on the homepage or the free Resource Center. When you're ready, read the free 7-page sample of the TRADE HUSTL3 book.",
-    keywords: ["new", "start", "beginner", "get into", "which trade", "career", "no experience", "where do i start", "begin", "change careers"],
-    links: [LINK.resources, LINK.sample],
-    source: "/resources",
+      "Open Start Here and pick New to the Trades. It lays out the free steps in order: the lane finder, a pathway map, a paid apprenticeship search, your first credential, a starter tool list and trade resume examples.",
+    keywords: ["new", "start", "beginner", "get into", "career", "no experience", "where do i start", "begin", "change careers", "start here"],
+    links: [LINK.newToTrades, LINK.startHere],
+    source: "/start-here/new-to-the-trades",
+  },
+  {
+    id: "which-trade-fits-me",
+    topic: "start",
+    question: "Which trade is right for me?",
+    answer:
+      "Take the free lane finder: short questions about how you like to work, with no account or email. It suggests two or three trade families to look at first and shows the reasons. It's a starting point, not a test of what you can do.",
+    keywords: ["which trade", "what trade", "right for me", "quiz", "lane finder", "find my lane", "fits me", "choose a trade", "pick a trade", "test"],
+    links: [LINK.laneFinder],
+    source: "/start-here/lane-finder",
+  },
+  {
+    id: "how-to-become-hvac",
+    topic: "start",
+    question: "How do I become an HVAC technician?",
+    answer:
+      "Most start with a technical school or community college program, which generally lasts 6 months to 2 years. Some train through a paid apprenticeship, and new hires typically learn alongside experienced technicians. The EPA requires nearly all HVAC technicians to be certified in refrigerant handling, and some states and localities require a license. The HVAC pathway map links each step to its official source.",
+    keywords: ["hvac", "become hvac", "hvac technician", "hvac school", "refrigeration", "air conditioning", "epa 608", "hvac license"],
+    links: [LINK.hvacPathway],
+    source: "/pathways/hvac-refrigeration",
+  },
+  {
+    id: "how-to-get-into-maintenance",
+    topic: "start",
+    question: "How do I get into facilities or apartment maintenance?",
+    answer:
+      "A high school diploma or equivalent is typically required, and most workers learn on the job, starting with simple repairs alongside skilled maintenance workers. Some learn as helpers on repair or construction crews, and others complete apprenticeships. Licensing rules vary by state and locality. The facilities maintenance pathway map shows each step with its source.",
+    keywords: ["maintenance", "facilities", "apartment maintenance", "property maintenance", "maintenance technician", "building maintenance", "make ready"],
+    links: [LINK.facilitiesPathway],
+    source: "/pathways/facilities-maintenance",
   },
 
   // The book
@@ -225,6 +261,16 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     keywords: ["school", "program", "teach a class", "i teach", "teach", "bulk", "job corps", "workforce", "trade school", "cte", "apprenticeship", "employer", "copies", "order for", "partner"],
     links: [LINK.schools],
     source: "/book#schools",
+  },
+  {
+    id: "teaching-with-the-book",
+    topic: "book",
+    question: "How can I use TRADE HUSTL3 in my class?",
+    answer:
+      "The page for teachers and programs maps every chapter of the book to free pages students can use without an account, like the lane finder, pathway maps and the Credential Center. The book's chapters open with learning objectives, and the Teacher's Guide is a separate printed companion.",
+    keywords: ["class", "classroom", "curriculum map", "lesson plan", "students", "high school", "cte", "teaching", "use in class"],
+    links: [LINK.educators, LINK.teachersGuide],
+    source: "/educators",
   },
 
   // Resume Builder

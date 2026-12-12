@@ -1,0 +1,116 @@
+/*
+ * TRADE HUSTL3 career platform (Start Here hubs, lane finder, pathway maps,
+ * educator page). Builds on the Resource Center palette in
+ * app/resources/resources.module.css: pages put that module's .page class on
+ * <main>, so the color variables below resolve.
+ *
+ * Phone first: one main action per screen, tap targets of at least 44px, and
+ * no wide tables (the curriculum map stacks into cards on phones).
+ */
+
+/* Stage badge: ENTER / EARN / ELEVATE + stage number */
+.stageBadge { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--navy); color: var(--gold); }
+.stageBadge[data-word="EARN"] { background: #174f7e; color: #fff; }
+.stageBadge[data-word="ELEVATE"] { background: var(--red); color: #fff; }
+
+/* Six-stage path strip */
+.stageStrip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 10px; }
+.stageStrip li { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.stageStrip strong { font-size: 17px; }
+.stageStrip span:last-child { font-size: 15px; line-height: 1.4; color: var(--ink-soft); }
+
+/* Path chooser cards */
+.cardGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
+.card { box-sizing: border-box; height: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); text-decoration: none; }
+.card:hover { border-color: var(--navy); }
+.card h3 { margin: 0; font-size: 22px; line-height: 1.15; }
+.card p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.cardCta { margin-top: auto; font-weight: 800; color: var(--red); }
+.cardDark { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+.cardDark p { color: var(--sky); }
+.cardDark .cardCta { color: var(--gold); }
+
+/* Ordered journey steps */
+.stepList { list-style: none; counter-reset: step; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.stepItem { counter-increment: step; display: grid; grid-template-columns: 44px 1fr; gap: 14px; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.stepItem::before { content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: var(--gold); font-weight: 800; font-size: 18px; }
+.stepBody { display: flex; flex-direction: column; gap: 6px; }
+.stepBody h3 { margin: 0; font-size: 20px; line-height: 1.2; }
+.stepBody p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.stepLink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; color: #0b2c49; }
+.stepLink:hover { color: var(--red); }
+
+/* Paid product offers: shown once, after the free steps */
+.offerGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.offer { display: flex; flex-direction: column; gap: 10px; padding: 22px; border-radius: 10px; background: var(--navy); color: var(--cream); }
+.offer h3 { margin: 0; font-size: 22px; line-height: 1.2; }
+.offer p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--sky); }
+.offerKicker { font-size: 13px; font-weight: 800; letter-spacing: 2px; color: var(--gold); }
+.offerCta { align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 8px; background: var(--red); color: #fff; font-weight: 800; text-decoration: none; }
+.offerCta:hover { background: #b3151b; }
+
+.note { margin: 0; padding: 14px 16px; border-left: 4px solid var(--gold); background: #fff; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.adviceLabel { font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+
+/* Pathway map */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.timelineStage { display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #fff; border: 1px solid var(--line); border-radius: 12px; scroll-margin-top: 16px; }
+.timelineStage h2 { margin: 0; font-size: clamp(26px, 4vw, 34px); line-height: 1.05; text-transform: uppercase; font-family: var(--font-home-display), Impact, sans-serif; }
+.timelineStage h3 { margin: 0; font-size: 18px; }
+.timelineStage p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-soft); }
+.factList { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.routeGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.route { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); }
+.linkList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.linkList a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: #0b2c49; }
+.linkList a:hover { color: var(--red); }
+.linkList small { display: block; margin-top: -8px; margin-bottom: 6px; font-size: 14px; color: var(--muted); }
+.roleList { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.roleList li { font-size: 14px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: var(--cream); }
+.figures { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.figures div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 14px; border-radius: 10px; background: var(--cream); }
+.figures dt { font-size: 15px; color: var(--ink-soft); }
+.figures dd { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-size: 34px; line-height: 1; color: var(--navy); }
+
+/* Curriculum map: a table on wide screens, stacked cards on phones */
+.curriculum { width: 100%; border-collapse: collapse; background: #fff; font-size: 16px; }
+.curriculum caption { text-align: left; padding: 0 0 10px; font-size: 15px; color: var(--muted); }
+.curriculum th, .curriculum td { text-align: left; vertical-align: top; padding: 12px; border-bottom: 1px solid var(--line); line-height: 1.45; }
+.curriculum thead th { background: var(--navy); color: var(--cream); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+.curriculum ul { margin: 0; padding-left: 18px; }
+.curriculum a { color: #0b2c49; font-weight: 700; }
+.partRow th { background: var(--cream); font-size: 15px; letter-spacing: 1px; text-transform: uppercase; }
+.muted { color: var(--muted); }
+@media (max-width: 720px) {
+  .curriculum thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .curriculum, .curriculum tbody, .curriculum tr, .curriculum th, .curriculum td { display: block; width: 100%; box-sizing: border-box; }
+  .curriculum tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .curriculum td, .curriculum th { border-bottom: 0; padding: 6px 12px; }
+  .curriculum td[data-label]::before { content: attr(data-label); display: block; font-size: 13px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+}
+
+/* Lane finder */
+.quiz { display: flex; flex-direction: column; gap: 18px; }
+.question { margin: 0; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.question legend { padding: 0; margin-bottom: 6px; font-size: 21px; font-weight: 800; line-height: 1.25; color: var(--navy); }
+.questionCount { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
+.option { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; font-size: 17px; line-height: 1.3; }
+.option:has(input:checked) { border-color: var(--navy); background: var(--sky); }
+.option:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.option input { width: 22px; height: 22px; flex: none; accent-color: var(--navy); }
+.quizActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 8px; background: var(--red); color: #fff; font: inherit; font-size: 17px; font-weight: 800; cursor: pointer; text-decoration: none; }
+.button:hover { background: #b3151b; }
+.button:disabled { background: #9aa5af; cursor: not-allowed; }
+.buttonGhost { background: transparent; color: var(--navy); border: 2px solid var(--navy); }
+.buttonGhost:hover { background: var(--navy); color: var(--cream); }
+.progress { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--red); transition: width 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { .progress span { transition: none; } }
+.resultList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.result { display: flex; flex-direction: column; gap: 10px; padding: 22px; background: #fff; border: 1px solid var(--line); border-left: 6px solid var(--red); border-radius: 10px; }
+.result h3 { margin: 0; font-size: 24px; line-height: 1.15; }
+.result p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink-soft); }
+.shareBox { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 10px; background: #fff; border: 1px dashed var(--navy-line); font-size: 16px; }
+.shareBox code { overflow-wrap: anywhere; font-size: 14px; }
+.spacer { height: 48px; }

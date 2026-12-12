@@ -72,6 +72,7 @@
   transition: border-color .2s ease, background .2s ease, transform .2s ease;
 }
 .steps a:hover { transform: translateY(-2px); }
+.hubLink { flex: 1 1 100%; display: inline-flex; align-items: center; min-height: 44px; color: #ffda8d; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .organization { margin: 0; color: #c9ddee; font-size: .92rem; }
 .organization a { display: inline-flex; align-items: center; min-height: 44px; color: #ffda8d; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) {

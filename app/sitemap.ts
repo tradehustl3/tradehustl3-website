@@ -4,6 +4,8 @@ import { CREDENTIAL_GUIDE_PAGES, credentialGuidePath } from "./resources/credent
 import SITEMAP_LASTMOD from "./sitemap-lastmod.json";
 import { SITE_URL } from "./site";
 import { liveTrades, toolStorePath } from "./tools/tool-catalog";
+import { EDUCATOR_PATH, JOURNEYS, LANE_FINDER_PATH, START_HERE_PATH, journeyPath } from "./start-here/journeys";
+import { PATHWAYS } from "./pathways/pathway-data";
 
 /**
  * <lastmod> comes from app/sitemap-lastmod.json, never from dates typed here.
@@ -49,6 +51,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "daily",
       priority: 0.9,
     },
+    // Career platform: Start Here hubs, lane finder, pathway maps, educator page.
+    { url: `${SITE_URL}${START_HERE_PATH}`, changeFrequency: "weekly", priority: 0.9 },
+    ...JOURNEYS.map((journey) => ({ url: `${SITE_URL}${journeyPath(journey.slug)}`, changeFrequency: "weekly" as const, priority: 0.8 })),
+    { url: `${SITE_URL}${LANE_FINDER_PATH}`, changeFrequency: "monthly", priority: 0.8 },
+    ...PATHWAYS.map((pathway) => ({ url: `${SITE_URL}${pathway.path}`, changeFrequency: "monthly" as const, priority: 0.8 })),
+    { url: `${SITE_URL}${EDUCATOR_PATH}`, changeFrequency: "monthly", priority: 0.8 },
     {
       url: `${SITE_URL}/resources`,
       changeFrequency: "weekly",
