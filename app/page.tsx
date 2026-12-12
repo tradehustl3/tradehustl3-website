@@ -9,22 +9,18 @@ import { BrandLockup } from './brand-lockup';
 import { CtaAnalytics } from './cta-analytics';
 import { RevealHashTarget } from './reveal-hash-target';
 import { homeBodyFont, homeDisplayFont } from './home-fonts';
-import { HomeStorefront } from './home-storefront';
-import { BookBenefits } from './book-benefits';
 import { HomeNavigation } from './home-navigation';
+import { HomeStorefront } from './home-storefront';
+import { TurnSkillsIntoOpportunity } from './home-opportunity';
 import { HubOutlook } from './home-hub';
-import { HubStages } from './home-hub-stages';
 import { FindYourLane } from './home-find-your-lane';
 import { FirstSteps } from './home-first-steps';
 import { HomeNewsletter } from './home-newsletter';
 import footerPolish from './home-footer-polish.module.css';
 import hubStyles from './home-storefront.module.css';
 import { FreeGuides } from './home-free-guides';
-import { TurnSkillsIntoOpportunity } from './home-opportunity';
-import { HomeToolStore } from './home-tool-store';
 import { isToolStoreLive, toolStorePath } from './tools/tool-catalog';
 import { ResumeFirstBody, ResumeFirstTop } from './home-resume-first';
-import { ResumeQuickStart } from './home-resume-quick-start';
 import { KnowYourTrade } from './home-know-your-trade';
 import { knowYourTradeMyths, knowYourTradeTrades } from './home-know-your-trade-data';
 import { heroTradeFromParam } from './home-hero-trades';
@@ -55,38 +51,55 @@ export const metadata: Metadata = {
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 
+/**
+ * The hub follows the design scaffold's eight sections (header, first screen,
+ * resume, shortcuts, build your kit, books, resources, footer). Section 07,
+ * Resources, is the links inside <Experience> followed by these expandable
+ * guides and signup forms. Ids inside them stay stable because other pages and
+ * redirects link to them: /#resume-start (/resume, /resume-builder, articles,
+ * structured data), /#trade-guides (trade landing pages), /#join-the-movement
+ * (help bot and /join) and #book-preview (header "Free book sample").
+ * RevealHashTarget opens the closed <details> around any of them when a link
+ * or the address names it.
+ */
+function HubResourcesMore() {
+  return (
+    <div className="home-resources-more" role="group" aria-label="Free guides and signups">
+      <details className="home-extra">
+        <summary>Free 7-page book sample</summary>
+        <HomeStorefront />
+      </details>
+      <details className="home-extra">
+        <summary>How the Resume Builder works: preview, price and protection</summary>
+        <TurnSkillsIntoOpportunity />
+      </details>
+      <details className="home-extra">
+        <summary>Explore eight skilled trades</summary>
+        <FindYourLane />
+        <HubOutlook />
+      </details>
+      <details id="trade-training" className="home-extra">
+        <summary>Find training, apprenticeships &amp; credentials</summary>
+        <FirstSteps />
+        <KnowYourTrade trades={knowYourTradeTrades()} myths={knowYourTradeMyths()} />
+      </details>
+      <details className="home-extra">
+        <summary>Free guide: Top 10 Trades 2026–2027</summary>
+        <FreeGuides />
+      </details>
+      <details className="home-extra">
+        <summary>Join the HUSTL3 email list</summary>
+        <HomeNewsletter />
+      </details>
+    </div>
+  );
+}
+
 function HubHome() {
   return (
     <>
       <Experience guide={homeGuide()}/>
-      <details className="home-extra">
-      <summary>Free book sample, editions and resume details</summary>
-      <HomeStorefront />
-      <ResumeQuickStart />
-      <BookBenefits />
-      <TurnSkillsIntoOpportunity />
-      <HomeToolStore />
-      </details>
-      <details className="home-extra"><summary>Explore trades, free guides and training</summary>
-      <section className={`${hubStyles.lane} ${hubStyles.goldDivider}`} aria-labelledby="lane-title">
-        <div className={`${hubStyles.laneIntro} ${hubStyles.sectionHeading}`}>
-          <h2 id="lane-title">Choose Your Path</h2>
-        </div>
-        <HubStages />
-        <details className={hubStyles.discovery} name="trade-discovery">
-          <summary>Explore eight skilled trades</summary>
-          <FindYourLane />
-          <HubOutlook />
-        </details>
-        <details id="trade-training" className={hubStyles.discovery} name="trade-discovery">
-          <summary>Find training, apprenticeships &amp; credentials</summary>
-          <FirstSteps />
-          <KnowYourTrade trades={knowYourTradeTrades()} myths={knowYourTradeMyths()} />
-        </details>
-      </section>
-      <FreeGuides />
-      <HomeNewsletter />
-      </details>
+      <HubResourcesMore />
     </>
   );
 }

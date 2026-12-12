@@ -1655,3 +1655,23 @@ footer .thHome {
 .thHome .intro h1{font-family:var(--font-home-display),Impact,sans-serif}
 .thHome .intro h1 span{color:#ffc756}
 .thHome .sheet section{padding:0;margin:0}
+
+/* Section 07 Resources, continued: expandable guides and signup forms
+   (app/page.tsx HubResourcesMore). Summaries line up with the .wrap column. */
+.home-resources-more {
+  background: #fff;
+  border-top: 1px solid #ced9e5;
+  font-family: var(--home-manrope), Arial, sans-serif;
+}
+.home-resources-more > .home-extra > summary {
+  padding: 16px max(4%, calc((100% - 1140px) / 2));
+  color: #0a2443;
+  font-weight: 800;
+}
+.home-resources-more > .home-extra > summary:focus-visible {
+  outline: 3px solid #ffc756;
+  outline-offset: -3px;
+}
+.home-resources-more [id] {
+  scroll-margin-top: 16px;
+}

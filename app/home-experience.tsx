@@ -313,7 +313,7 @@ export function Experience({ guide }: { guide: HomeGuide }) {
                 </a>
               </div>
               <div className="fine">
-                Preview free · ${RESUME_BUILDER_PRICE} one-time resume download
+                Free preview · ${RESUME_BUILDER_PRICE} one-time download
               </div>
               <button
                 type="button"

@@ -65,3 +65,13 @@
 .footerPolish.footerPolish > nav a:focus-visible { color: #b52e43; }
 .footerPolish.footerPolish > nav { border-color: #bfd9e9; }
 .footerPolish.footerPolish::after { z-index: 0; height: 3px; background: #6fa7d7; box-shadow: none; }
+
+/* Scaffold: footer text uses Manrope in normal case. Overrides the global
+   `footer { font: 10px monospace; text-transform: uppercase }` in globals.css. */
+.footerPolish.footerPolish {
+  font-family: var(--home-manrope), Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+}
