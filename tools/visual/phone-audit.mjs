@@ -76,7 +76,7 @@ const results = [];
 const problems = [];
 try {
   let target;
-  for (let attempt = 0; attempt < 100 && !target; attempt++) {
+  for (let attempt = 0; attempt < 300 && !target; attempt++) {
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((item) => item.type === "page"); } catch { /* starting */ }
     if (!target) await sleep(100);
   }

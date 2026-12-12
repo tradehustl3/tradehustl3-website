@@ -35,7 +35,11 @@ jobs:
           node tools/visual/resume-conversion-check.mjs http://127.0.0.1:5175/ outputs/conversion-review/after
       - name: Phone audit (Android and iPhone sizes, touch)
         if: always()
-        run: node tools/visual/phone-audit.mjs http://127.0.0.1:5175/ outputs/conversion-review/phone-audit
+        run: |
+          test -f dist/server/index.js || npm run build
+          node --import tsx tools/visual/serve-review.mjs 5176 > "$RUNNER_TEMP/review-phone.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5176/ -o /dev/null && break; sleep 1; done
+          node tools/visual/phone-audit.mjs http://127.0.0.1:5176/ outputs/conversion-review/phone-audit
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
