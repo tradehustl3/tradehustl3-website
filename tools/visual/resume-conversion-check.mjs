@@ -84,7 +84,8 @@ try {
     if (width === 390) await screenshot("home-mobile-full", true);
     if (!before) {
       check(`${width}px homepage has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
-      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#opportunity')?.closest('details'); return !!covers && !!offer && covers.querySelectorAll('img').length === 2 && covers.getBoundingClientRect().top < offer.getBoundingClientRect().top; })()`));
+      // Both sit in closed Resources expanders, so compare page order, not position.
+      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#opportunity'); return !!covers && !!offer && covers.querySelectorAll('img').length === 2 && !!(covers.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING); })()`));
       check(`${width}px Resume Builder navigation is visible`, await evaluate(`(() => { const link = document.querySelector('header a[href="/resume-builder/start"]'); const r = link?.getBoundingClientRect(); return r && r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()`));
       if (width <= 720) {
         check(`${width}px sticky starts hidden and unfocusable`, await evaluate(`(() => { const el = document.querySelector('[data-location="mobile_sticky"]'); return getComputedStyle(el).display === 'none' && el.tabIndex === -1; })()`));
