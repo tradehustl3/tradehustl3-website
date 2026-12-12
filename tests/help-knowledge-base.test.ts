@@ -181,7 +181,7 @@ test("phone launcher clears the band the homepage sticky CTA keeps free", () => 
 
   const css = readFileSync(new URL("../app/help/help-bot.module.css", import.meta.url), "utf8");
   const phone = css.slice(css.indexOf("@media (max-width: 720px)"));
-  const resting = Number(/\n  \.root\s*\{[^}]*bottom:\s*(?:calc\()?(\d+)px/.exec(phone)?.[1]);
+  const resting = Number(/\n {2}\.root\s*\{[^}]*bottom:\s*(?:calc\()?(\d+)px/.exec(phone)?.[1]);
   assert.ok(resting > 0 && resting <= 24, `launcher rests low in the corner (${resting}px)`);
   const raised = Number(/html\[data-mobile-sticky="shown"\]\) \.root\s*\{[^}]*bottom:\s*(?:calc\()?(\d+)px/.exec(phone)?.[1]);
   assert.ok(raised > band, `launcher bottom offset ${raised}px must exceed the ${band}px sticky band while the button shows`);
