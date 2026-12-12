@@ -675,7 +675,7 @@ async function sendMagicLinkEmail(env: ResumeBuilderEnv, email: string, confirma
       "",
       "This link expires in 20 minutes and can only be used once.",
     ].join("\n"),
-  });
+  }, "RESUME");
   if (!response.ok) {
     console.error("Resume Builder magic-link delivery failed", response.status);
     throw new Error("Magic-link delivery failed.");
@@ -2148,7 +2148,7 @@ async function sendReviewRequestEmail(env: ResumeBuilderEnv, email: string, revi
       "",
       "This private review link can be used once and expires 30 days after it is sent.",
     ].join("\n"),
-  });
+  }, "RESUME");
   if (!response.ok) {
     // Log only the status: error bodies can echo recipient details.
     console.error("Resume Builder review email failed", response.status);

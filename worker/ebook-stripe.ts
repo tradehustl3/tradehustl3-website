@@ -128,7 +128,7 @@ async function sendEbookDeliveryEmail(env: EbookStripeEnv, email: string, downlo
       "",
       "BUILT BY HUSTL3. BACKED BY TRADES.",
     ].join("\n"),
-  });
+  }, "BOOKS");
 
   if (!response.ok) {
     console.error("eBook delivery failed", response.status);
@@ -163,7 +163,7 @@ async function sendEbookPreorderConfirmationEmail(env: EbookStripeEnv, email: st
       "",
       "BUILT BY HUSTL3. BACKED BY TRADES.",
     ].join("\n"),
-  });
+  }, "BOOKS");
 
   if (!response.ok) {
     console.error("eBook preorder confirmation failed", response.status);
