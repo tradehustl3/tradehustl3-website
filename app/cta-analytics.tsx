@@ -89,11 +89,10 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     const stickyCta = document.querySelector<HTMLElement>('[data-location="mobile_sticky"]');
     const hero = document.getElementById("top");
     const finalCta = document.querySelector<HTMLElement>('[aria-labelledby="final-cta-title"]');
-    const stickyBoundary = stickyLayout === "hub" ? document.getElementById("book-preview") : hero;
+    const stickyBoundary = stickyLayout === "hub" ? document.getElementById("homepage-help") : hero;
     const stickyExclusions = stickyLayout === "hub"
-      // Book offers (#book-preview is the boundary above; the book benefits strip is
-      // excluded here) and every other offer section keep the sticky button out of the way.
-      ? document.querySelectorAll<HTMLElement>('#free-guides form, #resume-quick-start, [aria-labelledby="book-next-move"], #opportunity, #resume-start, #join-the-movement')
+      // The inline bot closes the first-screen action group. Keep other offers unobstructed.
+      ? document.querySelectorAll<HTMLElement>('#book, #book-preview, .aftercv, #free-guides form, #resume-quick-start, [aria-labelledby="book-next-move"], #opportunity, #resume-start, #join-the-movement')
       : [];
     const visibleExclusions = new Set<Element>();
     const mobileQuery = window.matchMedia("(max-width: 720px)");

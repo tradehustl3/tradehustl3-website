@@ -17,6 +17,7 @@ const CAMPAIGN_LINKS = [
 const HUB_LINKS = [
   ["The Book", "/book"],
   ["Resume Builder", "/resume-builder/start"],
+  ["Tools", "#tools"],
   ["Find Your Lane", "#lane-title"],
   ["Resources", "/resources"],
 ] as const;

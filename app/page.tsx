@@ -1,3 +1,7 @@
+import {Experience,BrandFooter} from './home-experience';
+import {homeGuide} from './home-guide';
+import {Manrope} from 'next/font/google';
+import './home-experience.css';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -49,14 +53,20 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+const manrope = Manrope({subsets:['latin'],weight:['400','600','700','800'],display:'swap',variable:'--home-manrope'});
 function HubHome() {
   return (
     <>
+      <Experience guide={homeGuide()}/>
+      <details className="home-extra">
+      <summary>Free book sample, editions and resume details</summary>
       <HomeStorefront />
       <ResumeQuickStart />
       <BookBenefits />
       <TurnSkillsIntoOpportunity />
       <HomeToolStore />
+      </details>
+      <details className="home-extra"><summary>Explore trades, free guides and training</summary>
       <section className={`${hubStyles.lane} ${hubStyles.goldDivider}`} aria-labelledby="lane-title">
         <div className={`${hubStyles.laneIntro} ${hubStyles.sectionHeading}`}>
           <h2 id="lane-title">Choose Your Path</h2>
@@ -75,6 +85,7 @@ function HubHome() {
       </section>
       <FreeGuides />
       <HomeNewsletter />
+      </details>
     </>
   );
 }
@@ -91,12 +102,12 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   const isCampaignVisit = campaignTrack !== null;
 
   return (
-    <main className={`${styles.page} ${isCampaignVisit ? "" : hubStyles.hubPage}`}>
+    <main className={`${manrope.variable} ${styles.page} ${isCampaignVisit ? "" : hubStyles.hubPage}`}>
       <CtaAnalytics stickyLayout={isCampaignVisit ? "campaign" : "hub"} />
       {/* Campaign visits land on the builder itself; hub visits count only once the start section is on screen. */}
       <ResumeBuilderStartAnalytics trigger={isCampaignVisit ? 'mount' : 'visible'} />
       <ResumeStartClickAnalytics />
-      <div className={`${fi.top} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+      <div id="top" className={`${fi.top} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
         <header className={fi.header}>
           <div className={fi.headerInner}>
             <Link className={fi.brand} href="#top" aria-label="TRADE HUSTL3 home">
@@ -116,7 +127,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       {isCampaignVisit ? <ResumeFirstBody /> : null}
 
       <footer className={`${styles.footer} ${footerPolish.footerPolish}`} data-site-footer data-campaign-footer={isCampaignVisit || undefined}>
-        <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>
+        {!isCampaignVisit ? <BrandFooter/> : <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>}
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
           <Link href="#resume-start">Resume Builder</Link>
@@ -141,7 +152,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       </footer>
 
       {/* Phone-only sticky Resume Builder button. On the hub it starts hidden and
-          CtaAnalytics shows it only after the book hero, and never while a book
+          CtaAnalytics shows it only after the homepage actions, and never while a book
           or other offer section is on screen. */}
       <Link
         href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}

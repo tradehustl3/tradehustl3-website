@@ -64,7 +64,9 @@ export function HelpBot() {
 
   const close = useCallback(() => {
     setOpenOn(null);
-    launcherRef.current?.focus();
+    const trigger = document.getElementById("homepage-help");
+    if (trigger && trigger.getBoundingClientRect().bottom > 0) trigger.focus();
+    else launcherRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -81,6 +83,28 @@ export function HelpBot() {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
   }, [turns]);
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const trigger = document.getElementById("homepage-help");
+    const launcher = launcherRef.current;
+    const sync = () => {
+      if (launcher && trigger) launcher.style.display = !open && trigger.getBoundingClientRect().bottom > 0 ? "none" : "";
+    };
+    sync();
+    const observer = trigger && typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(sync) : null;
+    if (trigger) observer?.observe(trigger);
+    const show = () => {
+      trackHelp("open", "homepage");
+      setOpenOn(pathname);
+    };
+    window.addEventListener("th3:help", show);
+    return () => {
+      observer?.disconnect();
+      if (launcher) launcher.style.display = "";
+      window.removeEventListener("th3:help", show);
+    };
+  }, [pathname, open]);
 
   if (isHelpBotHiddenOn(pathname)) return null;
 

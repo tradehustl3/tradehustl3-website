@@ -7,7 +7,7 @@ import promotion from './book-promotion.module.css';
 
 export function HomeStorefront() {
   return (
-    <section className={`${styles.storefront} ${promotion.home}`} id="top" aria-labelledby="storefront-heading">
+    <section className={`${styles.storefront} ${promotion.home}`} id="book-details" aria-labelledby="storefront-heading">
       <div className={`${styles.pexFrame} ${promotion.homeArtwork}`} aria-hidden="true">
         <span className={`${styles.pexPipe} ${styles.pexHot}`} />
         <span className={`${styles.pexPipe} ${styles.pexCold}`} />
@@ -19,7 +19,7 @@ export function HomeStorefront() {
       <div className={`${styles.hero} ${promotion.homeHero}`}>
         <div className={`${styles.bookCopy} ${promotion.homeCopy}`}>
           <p className={`${styles.kicker} ${styles.bookEyebrow} ${promotion.homeEyebrow}`}>THE BOOK · YOUR NEXT CHAPTER</p>
-          <h1 className={`${styles.bookTitle} ${promotion.homeTitle}`} id="storefront-heading">TRADE <i className="brand-hustl3">HUSTL3</i></h1>
+          <h2 className={`${styles.bookTitle} ${promotion.homeTitle}`} id="storefront-heading">TRADE <i className="brand-hustl3">HUSTL3</i></h2>
           <p className={`${styles.bookAuthor} ${promotion.homeAuthor}`}>By Zachary Ellis<span>10+ years in HVAC &amp; facilities maintenance</span></p>
           <div className={promotion.homeCover} role="group" aria-label="The book and Teacher’s Guide">
             <Link className={promotion.productLink} href="/book" data-cta="the-book" data-cta-location="homepage_book_hero">

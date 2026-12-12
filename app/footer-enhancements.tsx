@@ -39,6 +39,12 @@ function SocialIcon({ type }: { type: (typeof socials)[number]["icon"] }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4 19 20M19 4 5 20" /></svg>;
 }
 
+export function SocialProfiles(){
+return <div className="profiles">{socials.map(s=><a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" onClick={e=>{
+const icon=e.currentTarget.querySelector('svg');
+if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && icon?.animate)icon.animate([{transform:'scale(.88)'},{transform:'translateY(-4px) rotate(6deg) scale(1.1)'},{transform:'none'}],{duration:320,easing:'ease-out'});
+}}><SocialIcon type={s.icon}/>{s.label}</a>)}</div>
+}
 export function SocialLinks() {
   return (
     <nav className={styles.socials} aria-label="TRADE HUSTL3 social media links">
