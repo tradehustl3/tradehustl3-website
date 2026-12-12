@@ -7,6 +7,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BrandLockup } from './brand-lockup';
 import { CtaAnalytics } from './cta-analytics';
+import { RevealHashTarget } from './reveal-hash-target';
 import { homeBodyFont, homeDisplayFont } from './home-fonts';
 import { HomeStorefront } from './home-storefront';
 import { BookBenefits } from './book-benefits';
@@ -104,6 +105,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
   return (
     <main className={`${manrope.variable} ${styles.page} ${isCampaignVisit ? "" : hubStyles.hubPage}`}>
       <CtaAnalytics stickyLayout={isCampaignVisit ? "campaign" : "hub"} />
+      <RevealHashTarget />
       {/* Campaign visits land on the builder itself; hub visits count only once the start section is on screen. */}
       <ResumeBuilderStartAnalytics trigger={isCampaignVisit ? 'mount' : 'visible'} />
       <ResumeStartClickAnalytics />
@@ -130,7 +132,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
         {!isCampaignVisit ? <BrandFooter/> : <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>}
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
-          <Link href="#resume-start">Resume Builder</Link>
+          <Link href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}>Resume Builder</Link>
           <Link href="/resources">Resource Center</Link>
           <Link href="/start-here">Start Here</Link>
           <Link href="/start-here/lane-finder">Lane Finder</Link>
