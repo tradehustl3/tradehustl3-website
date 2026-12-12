@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function IntakePage() {
   return (
-    <main className="rb-page rb-intake-page rb-wiz-page">
+    <main data-th3-page="" className="rb-page rb-intake-page rb-wiz-page">
       <ResumeIntakeAnalytics />
       <ResumeBuilderHeader />
       <IntakeShell

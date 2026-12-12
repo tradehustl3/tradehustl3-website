@@ -39,7 +39,7 @@ function StartPageValue() {
 /** Dedicated Resume Builder entry: start as a guest, or verify the email first. */
 export default function ResumeStartPage() {
   return (
-    <main className="rb-page rb-flow-page">
+    <main data-th3-page="" className="rb-page rb-flow-page">
       <ResumeBuilderStartAnalytics />
       <ResumeEmailPageAnalytics />
       <ResumeBuilderHeader />

@@ -728,3 +728,10 @@
 @media (prefers-reduced-motion: reduce) {
   .navIndicator, .navLink, .navLink::after, .headerCta { transition: none; }
 }
+
+/* Give the five shortcuts a second row on narrow phones. */
+@media (max-width: 380px) {
+  .headerInner .hubNav { min-width: 0; max-width: 100%; }
+  .headerInner .hubNav .navLinks { flex-wrap: wrap; gap: 0 12px; justify-content: center; }
+  .headerInner .hubNav .navLink { min-height: 36px; display: inline-flex; align-items: center; }
+}

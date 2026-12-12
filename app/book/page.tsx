@@ -1,10 +1,11 @@
+import { SiteSignature } from "../site-signature";
 import { brandText } from "../brand-text";
 import { AUTHOR_PORTRAIT } from "../author-portrait";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { SocialLinks } from "../social-links";
+
 import { SITE_NAME, SITE_URL } from "../site";
 import { ResourceForm } from "../resource-form";
 import LaunchPurchaseButton from "./launch-purchase-button";
@@ -281,14 +282,14 @@ function HolidayGiftBanner() {
 export default function BookPage() {
   const showGiftBanner = isHolidayGiftSeason();
   return (
-    <main className={`book-page ${promotion.bookPage}`}>
+    <main data-th3-page="" className={`book-page ${promotion.bookPage}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(bookStructuredData) }}
       />
       <CtaAnalytics />
 
-      <header className="site-header book-site-header">
+      <header data-th3-bar="" className="site-header book-site-header">
         <Link className="brand-link" href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
@@ -670,8 +671,9 @@ export default function BookPage() {
         </a>
       </div>
 
-      <footer>
-        <div className="footer-brand"><div className="wordmark">TRADE <i className="brand-hustl3">HUSTL3</i></div><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p><SocialLinks /></div>
+      <SiteSignature />
+      <footer data-th3-footer="">
+        <div className="footer-brand"><div className="wordmark">TRADE <i className="brand-hustl3">HUSTL3</i></div><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p></div>
         <div className="footer-links"><Link href="/">Home</Link><a href="#sample">Free sample</a><Link href="/book/sample">Sample page</Link><a href="#author">Author</a><a href="#faq">FAQ</a><a href="#availability">Buy the Book</a><a href="#schools">Schools &amp; programs</a><a href={`mailto:${BOOK_PARTNERSHIPS_EMAIL}`}>Partnerships</a></div>
         <div className="footer-legal"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/book/refund-policy">eBook policy</Link><Link href="/data-deletion">Data requests</Link><Link href="/contact">Support</Link></div>
         <p className="copyright">© 2026 TRADE <i className="brand-hustl3">HUSTL3</i>. ALL GRIT RESERVED.</p>

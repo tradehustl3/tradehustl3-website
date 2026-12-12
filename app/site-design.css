@@ -1,0 +1,122 @@
+/* Public site chrome. Keep reader content, resume templates and admin independent. */
+:root {
+  --th3-navy: #071f40;
+  --th3-ink: #0a2443;
+  --th3-gold: #ffc756;
+  --th3-red: #df2228;
+  --th3-mist: #f1f6fb;
+  --th3-bar: linear-gradient(110deg, #102e50, #071c30);
+  --th3-depth: inset 0 1px 0 #fff6, 0 4px 0 #071f4021, 0 12px 26px #071f4014;
+}
+@media screen {
+  body {
+    --th3-ui: var(--home-manrope), Arial, sans-serif;
+    --site-header-gradient: var(--th3-bar);
+    --site-header-cta: var(--th3-gold);
+  }
+  body main[data-th3-page] {
+    --font-home-body: var(--home-manrope);
+    --font-body: var(--home-manrope);
+    --font-display: var(--font-home-display);
+    --navy: var(--th3-navy);
+    --navy-deep: var(--th3-navy);
+    --cream: var(--th3-mist);
+    --red: var(--th3-red);
+    --gold: var(--th3-gold);
+    --rb-font: var(--th3-ui);
+    --rb-red: var(--th3-red);
+    --rb-navy: var(--th3-navy);
+    --rb-bg: var(--th3-mist);
+    font-family: var(--th3-ui);
+  }
+  body main[data-th3-page]:not(.rb-page) :is(h1,h2,h3),
+  body main.rb-page[data-th3-page] h1 {
+    font-family: var(--font-home-display), Impact, sans-serif;
+    font-weight: 800;
+    letter-spacing: -.012em;
+    overflow-wrap: anywhere;
+  }
+  body main header[data-th3-bar] {
+    background: var(--th3-bar);
+    color: white;
+    border-bottom: 1px solid #6fa7d766;
+    font-family: var(--th3-ui);
+  }
+  body main header[data-th3-bar] [data-appearance] {
+    background: transparent;
+    box-shadow: none;
+  }
+  body main[data-th3-page] header[data-th3-bar] nav a[href]:not([data-th3-action],.button,.rb-button,[data-cta]) {
+    color: #f1f6fb;
+  }
+  body main[data-th3-page] header[data-th3-bar] nav a[href]:is(:hover,[aria-current=page]):not([data-th3-action],.button,.rb-button) {
+    color: var(--th3-gold);
+  }
+  body main[data-th3-page] footer[data-th3-footer] {
+    --ink: white;
+    --muted: #ccdaec;
+    color: white;
+    background: var(--th3-navy);
+    font-family: var(--th3-ui);
+    border-top: 1px solid #6fa7d766;
+  }
+  body main[data-th3-page] :is([data-th3-action],.rb-button-primary,.button:not(.button-small)) {
+    border-radius: 10px;
+    font-family: var(--th3-ui);
+    font-weight: 800;
+    min-height: 44px;
+    transition: transform 240ms ease, background-color 240ms ease;
+  }
+  body main[data-th3-page] :is([data-th3-action],.rb-button-primary):not(:disabled,[aria-disabled=true]) {
+    color: white;
+    background: var(--th3-red);
+    border-color: var(--th3-red);
+    box-shadow: inset 0 1px 0 #fff5, 0 3px 0 #a2131b, 0 8px 18px #071f4021;
+  }
+  body main[data-th3-page] [data-th3-card] {
+    border-radius: 12px;
+    box-shadow: var(--th3-depth);
+    transition: transform 240ms ease;
+  }
+  body main[data-th3-page] :is(a,button,summary):focus-visible {
+    outline: 3px solid var(--th3-gold);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px var(--th3-navy);
+  }
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    body main[data-th3-page] :is(a[data-th3-card],[data-th3-action],.rb-button-primary:enabled):hover {
+      transform: translateY(-2px);
+    }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    body main[data-th3-page] :is([data-th3-card],[data-th3-action],.rb-button,.button) {
+      transition: none;
+      transform: none;
+    }
+  }
+}
+
+.th3-signature {
+  background: var(--th3-navy);
+  padding: 24px 4%;
+  color: white;
+}
+.th3-signature > div {
+  max-width: 1140px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.th3-signature nav { gap: 10px; }
+.th3-signature nav a { border-radius: 12px; }
+body main header[data-th3-bar] > a[href="/contact"] { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .th3-signature nav a:active { transform: translateY(2px) scale(.93); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th3-signature nav a:is(:hover,:active) { transform: none; transition: none; }
+}
+@media print { .th3-signature { display: none; } }

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function ConfirmPage() {
   return (
-    <main className="rb-page rb-flow-page">
+    <main data-th3-page="" className="rb-page rb-flow-page">
       <ResumeBuilderHeader />
       <FlowSteps current={1} />
       <section className="rb-centered-stage">

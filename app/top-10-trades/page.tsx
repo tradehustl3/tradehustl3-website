@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -63,14 +64,14 @@ const structuredData = {
 
 export default function TopTenTradesPage() {
   return (
-    <main className={styles.page}>
+    <main data-th3-page="" className={styles.page}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <CtaAnalytics />
 
-      <header className={styles.header}>
+      <header data-th3-bar="" className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
@@ -151,7 +152,8 @@ export default function TopTenTradesPage() {
 
       <FindYourLaneArticle />
 
-      <footer className={styles.footer}>
+      <SiteSignature />
+      <footer data-th3-footer="" className={styles.footer}>
         <Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">

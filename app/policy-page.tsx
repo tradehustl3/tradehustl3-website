@@ -1,3 +1,4 @@
+import { SiteSignature } from "./site-signature";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "./page-shell.css";
@@ -21,8 +22,8 @@ export function PolicyPage({
   showUpdated?: boolean;
 }) {
   return (
-    <main className="policy-page">
-      <header className="policy-header">
+    <main data-th3-page="" className="policy-page">
+      <header data-th3-bar="" className="policy-header">
         <Link className="policy-brand" href="/" aria-label="TRADE HUSTL3 home"><BrandLockup size="sm" /></Link>
         <nav aria-label="Policy navigation">
           <Link href="/book">The Book</Link>
@@ -40,7 +41,8 @@ export function PolicyPage({
 
       <article className="policy-content">{children}</article>
 
-      <footer className="policy-footer">
+      <SiteSignature />
+      <footer data-th3-footer="" className="policy-footer">
         <div><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong><p>Atlanta, Georgia · BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p></div>
         <div className="policy-footer-links">
           <Link href="/privacy">Privacy</Link>
