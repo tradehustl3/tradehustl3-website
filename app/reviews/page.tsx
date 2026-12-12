@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReviewForm } from "./review-form";
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function ReviewsPage() {
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
+    <main data-th3-page="" className={styles.page}>
+      <header data-th3-bar="" className={styles.header}>
         <Link href="/" className={styles.brand} aria-label="TRADE HUSTL3 home"><BrandLockup size="sm" /></Link>
         <Link href="/contact" className={styles.support}>Support</Link>
       </header>
@@ -29,7 +30,8 @@ export default function ReviewsPage() {
 
       <ReviewForm />
 
-      <footer className={styles.footer}>
+      <SiteSignature />
+      <footer data-th3-footer="" className={styles.footer}>
         <p>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia</p>
         <div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Support</Link></div>
       </footer>

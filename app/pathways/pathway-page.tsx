@@ -35,7 +35,7 @@ export function PathwayPage({ slug }: { slug: string }) {
   const location = `pathway_${map.slug}`;
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -170,7 +170,7 @@ export function PathwayPage({ slug }: { slug: string }) {
             <h2 id="next-title">Get a step-by-step plan</h2>
             <p>Pick where you are now, from in school to ready to lead, and follow the free steps in order.</p>
           </div>
-          <Link className={styles.primaryCta} href={START_HERE_PATH} data-analytics-event="cta_click" data-location={`${location}_next`} data-destination={START_HERE_PATH} data-item="start_here">
+          <Link data-th3-action="" className={styles.primaryCta} href={START_HERE_PATH} data-analytics-event="cta_click" data-location={`${location}_next`} data-destination={START_HERE_PATH} data-item="start_here">
             Choose my plan <span aria-hidden="true">→</span>
           </Link>
         </aside>

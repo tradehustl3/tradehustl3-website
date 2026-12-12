@@ -1,3 +1,4 @@
+import { SiteSignature } from "../../../site-signature";
 import { brandText } from "../../../brand-text";
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -181,17 +182,17 @@ function renderBodyLine(line: string, key: string) {
 
 export default function BookSampleReaderPage() {
   return (
-    <main className={styles.page}>
+    <main data-th3-page="" className={styles.page}>
       <CtaAnalytics />
 
-      <header className={styles.header}>
+      <header data-th3-bar="" className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
         <nav aria-label="Book sample reader navigation">
           <Link href="/book">The full book</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
-          <a className={styles.navCta} href="#read">Read 7 pages</a>
+          <a data-th3-action="" className={styles.navCta} href="#read">Read 7 pages</a>
         </nav>
       </header>
 
@@ -300,12 +301,13 @@ export default function BookSampleReaderPage() {
           <h2>KEEP READING. BUILD YOUR NEXT MOVE.</h2>
           <p>The full TRADE <i className="brand-hustl3">HUSTL3</i> book runs 21 chapters, each opening with learning objectives, plus a directory of 200 skilled trades, earning leverage, ownership, and a 90-Day Action Plan.</p>
         </div>
-        <Link className={styles.primaryButton} href="/book" data-cta="the-book" data-cta-location="book-sample-reader">
+        <Link data-th3-action="" className={styles.primaryButton} href="/book" data-cta="the-book" data-cta-location="book-sample-reader">
           Explore the full book <span aria-hidden="true">→</span>
         </Link>
       </section>
 
-      <footer className={styles.footer}>
+      <SiteSignature />
+      <footer data-th3-footer="" className={styles.footer}>
         <Link href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">

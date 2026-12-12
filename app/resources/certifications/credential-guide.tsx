@@ -129,7 +129,7 @@ export function CredentialGuidePage({ slug }: { slug: string }) {
   ];
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(record)) }} />
       <CtaAnalytics />
       <ResourceHeader current="certifications" />

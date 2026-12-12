@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function OrderConfirmedPage() {
   return (
-    <main className="order-confirmed-page">
+    <main data-th3-page="" className="order-confirmed-page">
       <section className="order-confirmed-card">
         <OrderConfirmationCopy />
         <Link className="button button-secondary" href="/book">Return to the book page</Link>

@@ -1,3 +1,4 @@
+import { SiteSignature } from "../../site-signature";
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -51,7 +52,7 @@ const structuredData = {
 
 export default function BookSamplePage() {
   return (
-    <main className={styles.page}>
+    <main data-th3-page="" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
       <script
         dangerouslySetInnerHTML={{
@@ -60,14 +61,14 @@ export default function BookSamplePage() {
       />
       <CtaAnalytics />
 
-      <header className={styles.header}>
+      <header data-th3-bar="" className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
         <nav aria-label="Book sample navigation">
           <Link href="/book">The full book</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
-          <a className={styles.navCta} href="#get-sample">Get 7 pages free</a>
+          <a data-th3-action="" className={styles.navCta} href="#get-sample">Get 7 pages free</a>
         </nav>
       </header>
 
@@ -117,12 +118,13 @@ export default function BookSamplePage() {
             After you submit your email, open the sample right here. We&rsquo;ll also email you the same link. Confirm separately by email to join book and career updates.
           </p>
         </div>
-        <Link className={styles.primaryButton} href="/book" data-cta="the-book" data-cta-location="book-sample-landing">
+        <Link data-th3-action="" className={styles.primaryButton} href="/book" data-cta="the-book" data-cta-location="book-sample-landing">
           Explore the full book <span aria-hidden="true">→</span>
         </Link>
       </section>
 
-      <footer className={styles.footer}>
+      <SiteSignature />
+      <footer data-th3-footer="" className={styles.footer}>
         <Link href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <nav aria-label="Footer links">

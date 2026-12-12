@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Anton, Space_Grotesk } from "next/font/google";
+import { homeDisplayFont, manrope } from "./home-fonts";
 import "./globals.css";
+import "./site-design.css";
 import "./mobile-header-tune.css";
 import "./proof-section-enhance.css";
 import { GoogleAnalytics } from "./google-analytics";
@@ -195,7 +197,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
       </head>
-      <body className={`${display.variable} ${body.variable}`}>
+      <body className={`${display.variable} ${body.variable} ${homeDisplayFont.variable} ${manrope.variable}`}>
 
         <MarketingPixels />
 

@@ -46,8 +46,8 @@ function BenefitIcon({ number }: { number: string }) {
 
 export default function JoinPage() {
   return (
-    <main className={`${styles.page} ${homeBodyFont.variable} ${homeDisplayFont.variable}`}>
-      <header className={styles.topBar}>
+    <main data-th3-page="" className={`${styles.page} ${homeBodyFont.variable} ${homeDisplayFont.variable}`}>
+      <header data-th3-bar="" className={styles.topBar}>
         <Link href="/" className={styles.brand} aria-label="TRADE HUSTL3 home"><BrandLockup size="lg" appearance="transparent" /></Link>
         <nav aria-label="Community page navigation">
           <Link href="/resources">Resources</Link>
@@ -70,7 +70,7 @@ export default function JoinPage() {
             </p>
             <p className={styles.lead}><strong className={styles.futureEmphasis}>Your future is worth building.</strong>{" "}Find practical trade resources, clearer credential guidance, and ideas for your next move — wherever you&apos;re starting from.</p>
             <div className={styles.heroActions}>
-              <Link className={styles.heroCta} href="/#join-the-movement"><span>Join the <i className="brand-hustl3">HUSTL3</i></span> <span aria-hidden="true">→</span></Link>
+              <Link data-th3-action="" className={styles.heroCta} href="/#join-the-movement"><span>Join the <i className="brand-hustl3">HUSTL3</i></span> <span aria-hidden="true">→</span></Link>
               <a className={styles.secondaryCta} href="#join-benefits">See what&apos;s inside <span aria-hidden="true">↓</span></a>
             </div>
             <p className={styles.freePill}><span aria-hidden="true">✓</span> Free to join · No purchase required</p>

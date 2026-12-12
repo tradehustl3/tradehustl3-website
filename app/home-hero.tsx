@@ -121,7 +121,7 @@ export function HomeHero({
             return (
               <article
                 key={trade.id}
-                className={styles.exampleCard}
+                data-th3-card="" className={styles.exampleCard}
                 aria-label={`Example ${trade.title} resume`}
                 aria-hidden={!active}
                 inert={!active}
