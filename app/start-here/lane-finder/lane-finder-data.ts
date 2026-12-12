@@ -10,9 +10,9 @@
  *   follows the "How to become one" text already on the site
  *   (app/home-find-your-lane-data.ts, from the BLS Occupational Outlook Handbook).
  *
- * Answers travel only in the page address (?a=...), so a results link can be
- * shared. Nothing here is personal data, and nothing is stored on a server.
- * This module has no imports so the browser script can share it.
+ * The browser calculates suggestions. New share links put choices after #,
+ * which a browser does not transmit in HTTP requests. Legacy query links
+ * are accepted only to migrate them to the new share format.
  */
 
 export type LaneFamilySlug =
@@ -226,4 +226,34 @@ export function suggestLanes(answers: LaneAnswers): LaneSuggestion[] {
     // Strongest reasons first; ties keep question order.
     reasons: [...(reasons.get(family) ?? [])].sort((a, b) => b.points - a.points).slice(0, MAX_REASONS),
   }));
+}
+
+
+const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function saveLaneAnswers(answers: LaneAnswers) {
+  try {
+    window.localStorage.setItem(LANE_STORAGE_KEY, JSON.stringify({ code: encodeLaneAnswers(answers), savedAt: Date.now() }));
+  } catch {
+    // Browsing restrictions should not prevent a result.
+  }
+}
+
+export function clearLaneAnswers() {
+  try { window.localStorage.removeItem(LANE_STORAGE_KEY); } catch { /* local storage unavailable */ }
+}
+
+export function readLaneAnswers(): LaneAnswers | null {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(LANE_STORAGE_KEY) ?? "null");
+    if (!saved || typeof saved.code !== "string" || !Number.isFinite(saved.savedAt)) return null;
+    if (Date.now() - saved.savedAt > RETENTION_MS) {
+      clearLaneAnswers();
+      return null;
+    }
+    const answers = parseLaneAnswers({ a: saved.code });
+    return hasAnyAnswer(answers) ? answers : null;
+  } catch {
+    return null;
+  }
 }

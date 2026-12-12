@@ -1,3 +1,5 @@
+import { LANE_FINDER_PATH } from "../app/start-here/paths";
+import { encodeLaneAnswers, LANE_QUESTIONS, parseLaneAnswers, unansweredQuestions } from "../app/start-here/lane-finder/lane-finder-data";
 /** Cloudflare Worker entry point for the TRADE HUSTL3 website. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
@@ -93,7 +95,7 @@ function withSecurityHeaders(response: Response, pathname = ""): Response {
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(self)");
   headers.set("Strict-Transport-Security", "max-age=31536000");
   headers.set("Content-Security-Policy", withFrameAncestors(CONTENT_SECURITY_POLICY, frameable));
-  if (pathname === "/resume-builder/confirm") {
+  if (pathname === "/resume-builder/confirm" || pathname === LANE_FINDER_PATH || pathname === LANE_FINDER_PATH + "/") {
     headers.set("Cache-Control", "no-store");
     headers.set("Referrer-Policy", "no-referrer");
   }
@@ -829,6 +831,18 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
   const repaired = malformedUrlTarget(request.url);
   if (repaired) {
     return withSecurityHeaders(Response.redirect(repaired.toString(), 308), url.pathname);
+  }
+
+  if ((url.pathname === LANE_FINDER_PATH || url.pathname === LANE_FINDER_PATH + "/") &&
+      (request.method === "GET" || request.method === "HEAD")) {
+    const keys = ["a", ...LANE_QUESTIONS.map((question) => question.id)];
+    if (keys.some((key) => url.searchParams.has(key))) {
+      const inputs = Object.fromEntries(keys.map((key) => [key, url.searchParams.get(key) ?? undefined]));
+      const answers = parseLaneAnswers(inputs);
+      const next = new URL(LANE_FINDER_PATH, url.origin);
+      if (!unansweredQuestions(answers).length) next.hash = "answers=" + encodeLaneAnswers(answers);
+      return withSecurityHeaders(Response.redirect(next.toString(), 302), url.pathname);
+    }
   }
 
   if (url.pathname === "/resume") {

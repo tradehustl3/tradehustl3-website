@@ -1,12 +1,14 @@
 "use client";
 
 import Script from "next/script";
+import { LANE_FINDER_PATH } from "./start-here/paths";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { optionalTrackingAllowed, subscribeToTrackingPreference } from "./marketing-pixels";
 
 const DEFAULT_MEASUREMENT_ID = "G-PHLN0C7BWF";
 const PRIVATE_PREFIXES = [
+  LANE_FINDER_PATH,
   "/resume-builder/intake",
   "/resume-builder/review",
   "/resume-builder/confirm",

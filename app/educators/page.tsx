@@ -112,7 +112,7 @@ export default function EducatorsPage() {
             ))}
           </table>
           <p className={styles.body}>
-            Two free tools work well with a whole class: the <Link className={styles.textLink} href={LANE_FINDER_PATH}>10-question lane finder</Link>, whose results link students can share with you or a parent,
+            Two free tools work well with a whole class: the <a className={styles.textLink} href={LANE_FINDER_PATH}>10-question lane finder</a>, whose results link students can share with you or a parent,
             and the <Link className={styles.textLink} href={START_HERE_PATH}>Start Here plans</Link>.
           </p>
         </section>

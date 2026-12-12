@@ -53,9 +53,9 @@ export default function StartHerePage() {
             <h2 id="finder-title" className={styles.h2}>Take the lane finder</h2>
             <p className={styles.body}>Ten questions. No account, no email. You get 2 or 3 trade families to look at, with the answers that pointed there.</p>
           </div>
-          <Link className={styles.primaryCta} href={LANE_FINDER_PATH} data-analytics-event="cta_click" data-location="start_here_index" data-destination={LANE_FINDER_PATH} data-item="lane_finder">
+          <a className={styles.primaryCta} href={LANE_FINDER_PATH} data-analytics-event="cta_click" data-location="start_here_index" data-destination={LANE_FINDER_PATH} data-item="lane_finder">
             Start the lane finder <span aria-hidden="true">→</span>
-          </Link>
+          </a>
         </section>
 
         <h2 className={styles.h2}>Walk a whole career path</h2>
