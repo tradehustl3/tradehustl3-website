@@ -3,6 +3,46 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-12 — Start Here plans, lane finder, pathway maps and /educators
+
+New pages, new events, and one new `placement` value. No existing event
+changes meaning.
+
+**New events** (GA4 and Meta custom events, through `safelyTrack`, so GPC and
+the site opt-out still suppress them):
+
+| Event | Fires | Parameters |
+|---|---|---|
+| `lane_finder_start` | first answer chosen on `/start-here/lane-finder`, once per browser session | `content_name: "lane_finder"` |
+| `lane_finder_complete` | results shown | `content_name`, `families` (comma-joined trade-family slugs), `suggestion_count` |
+| `lane_finder_share` | "Copy link" on the results | same as `lane_finder_complete` |
+
+The lane finder never sends answers, the share code, or any identifier. A
+test (`tests/start-here-pathways.test.ts`) fails if any other field is added.
+
+**Changed value:** `generate_lead` with `content_name: "school_program_inquiry"`
+now carries `placement: "educators"` for requests sent from `/educators`.
+Requests from `/book` keep `placement: "book_schools"`. The form also offers
+"Teacher's Guide" and "Book + Teacher's Guide" formats.
+
+**New click locations** (`select_content` / `cta_click`, existing events):
+
+| `data-location` | Where |
+|---|---|
+| `hub_stage_<id>` with `data-item: "full_plan"` | "See the full free plan" in the homepage path selector |
+| `start_here_index` | `/start-here` |
+| `start_here_<hub id>` | steps on each plan page |
+| `start_here_<hub id>_offer` | the single book / Resume Builder offer (`cta_click`, `data-item` `book` or `resume_builder`) |
+| `start_here_<hub id>_switch` | "Not quite you?" cards |
+| `lane_finder_results` | links on lane finder results |
+| `pathway_<slug>`, `pathway_<slug>_next` | `/pathways/hvac`, `/pathways/facilities-maintenance` |
+| `educators`, `educators_chapter_table` | `/educators` |
+
+**Reporting impact:** count school leads from both placements together when
+comparing with periods before this change. `cta_click` with `data-item`
+`resume_builder` now also comes from plan pages; filter on `location` to keep
+earlier Resume Builder click reports comparable.
+
 ## 2026-12-06 — guests answer four steps before the email code
 
 **Before (from 2026-12-04):** a signed-out visitor answered trade and

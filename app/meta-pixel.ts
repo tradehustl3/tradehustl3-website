@@ -1,6 +1,9 @@
 export type MetaLeadContentName = "newsletter" | "top_10_trades" | "book_sample";
 export type MetaViewContentName = MetaLeadContentName | "book_sample_reader";
-type AnalyticsEventName = "generate_lead" | "form_start" | "cta_click" | "select_content" | "resource_open" | "cta_view";
+type AnalyticsEventName = "generate_lead" | "form_start" | "cta_click" | "select_content" | "resource_open" | "cta_view" | LaneFinderEventName;
+
+/** Lane finder events carry no answers and no identifiers: only which families were suggested. */
+export type LaneFinderEventName = "lane_finder_start" | "lane_finder_complete" | "lane_finder_share";
 
 type MetaPixelWindow = Window & {
   fbq?: (
@@ -57,8 +60,8 @@ function safelyTrack(eventName: AnalyticsEventName, parameters: Record<string, s
 }
 
 /** Count only confirmed program requests; send no form fields or identifiers. */
-export function trackProgramInquiry(): boolean {
-  return safelyTrack("generate_lead", { content_name: "school_program_inquiry", placement: "book_schools" });
+export function trackProgramInquiry(placement: "book_schools" | "educators" = "book_schools"): boolean {
+  return safelyTrack("generate_lead", { content_name: "school_program_inquiry", placement });
 }
 
 export function trackNavigationEvent(
@@ -66,6 +69,16 @@ export function trackNavigationEvent(
   parameters: { location: string; destination: string; item?: string } & Record<string, string | undefined>,
 ): boolean {
   return safelyTrack(eventName, Object.fromEntries(Object.entries(parameters).filter((entry): entry is [string, string] => typeof entry[1] === "string")));
+}
+
+export function trackLaneFinderEvent(
+  eventName: LaneFinderEventName,
+  parameters: { families?: readonly string[] } = {},
+): boolean {
+  return safelyTrack(eventName, {
+    content_name: "lane_finder",
+    ...(parameters.families?.length ? { families: parameters.families.join(","), suggestion_count: String(parameters.families.length) } : {}),
+  });
 }
 
 export function createFormStartTracker(contentName: MetaLeadContentName, placement?: string): () => boolean {

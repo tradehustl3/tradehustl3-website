@@ -84,6 +84,11 @@ const LINK = {
   dataRequests: { label: "Make a data request", href: "/data-deletion" },
   privacy: { label: "Read the privacy policy", href: "/privacy" },
   terms: { label: "Read the terms", href: "/terms" },
+  startHere: { label: "Pick your free plan", href: "/start-here" },
+  laneFinder: { label: "Take the 10-question lane finder", href: "/start-here/lane-finder" },
+  hvacPath: { label: "See the HVAC career path", href: "/pathways/hvac" },
+  maintenancePath: { label: "See the facilities maintenance career path", href: "/pathways/facilities-maintenance" },
+  educators: { label: "See the page for educators", href: "/educators" },
 } as const satisfies Record<string, HelpLink>;
 
 const resumeLooks = PICKER_TEMPLATES.map((key) => TEMPLATE_LABELS[key].label);
@@ -127,10 +132,30 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     topic: "start",
     question: "I'm new to the trades. Where should I start?",
     answer:
-      "Start with Find Your Lane on the homepage or the free Resource Center. When you're ready, read the free 7-page sample of the TRADE HUSTL3 book.",
-    keywords: ["new", "start", "beginner", "get into", "which trade", "career", "no experience", "where do i start", "begin", "change careers"],
-    links: [LINK.resources, LINK.sample],
-    source: "/resources",
+      "Start Here has a free step-by-step plan for where you are now, whether you're in school, new to the trades, already working, ready to lead or changing careers. Each step says if it's for the Enter, Earn or Elevate stage.",
+    keywords: ["new", "start", "beginner", "get into", "career", "no experience", "where do i start", "begin", "change careers", "plan", "start here", "student", "in school", "ready to lead"],
+    links: [LINK.startHere, LINK.laneFinder],
+    source: "/start-here",
+  },
+  {
+    id: "which-trade-fits",
+    topic: "start",
+    question: "Which trade is right for me?",
+    answer:
+      "Take the lane finder: 10 questions, no account and no email. It suggests 2 or 3 trade families and shows which of your answers pointed there. You can send the results link to a parent or counselor.",
+    keywords: ["which trade", "right trade", "trade for me", "fit", "quiz", "lane finder", "match", "choose a trade", "pick a trade", "best trade"],
+    links: [LINK.laneFinder, LINK.resumeExamples],
+    source: "/start-here/lane-finder",
+  },
+  {
+    id: "career-path-maps",
+    topic: "start",
+    question: "What does an HVAC or maintenance career path look like?",
+    answer:
+      "The career path maps follow HVAC and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.",
+    keywords: ["career path", "pathway", "hvac career", "maintenance career", "facilities", "how much", "pay", "salary", "stages", "move up", "own business"],
+    links: [LINK.hvacPath, LINK.maintenancePath],
+    source: "/pathways/hvac",
   },
 
   // The book
@@ -213,18 +238,18 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     answer:
       `Yes. The ${TEACHERS_GUIDE.pages}-page TRADE HUSTL3 Teacher's Guide is a separate printed companion for educators and programs, sold on Amazon.`,
     keywords: ["teacher", "teachers guide", "instructor", "educator", "curriculum", "lesson", "answer key", "classroom"],
-    links: [LINK.teachersGuide, { label: "See it on Amazon", href: TEACHERS_GUIDE.url }],
-    source: "/book#teachers-guide",
+    links: [LINK.educators, { label: "See it on Amazon", href: TEACHERS_GUIDE.url }],
+    source: "/educators",
   },
   {
     id: "schools-and-programs",
     topic: "book",
     question: "I run a school or program. How do I get copies?",
     answer:
-      `Use the schools and programs form on the book page. Tell us about your program, the format and about how many copies, and we'll reply by email with options. You can also email ${BOOK_PARTNERSHIPS_EMAIL}.`,
+      `Use the program copies form on the educators page or the book page. Tell us about your program, the format (including the Teacher's Guide) and about how many copies, and we'll reply by email with options. You can also email ${BOOK_PARTNERSHIPS_EMAIL}.`,
     keywords: ["school", "program", "teach a class", "i teach", "teach", "bulk", "job corps", "workforce", "trade school", "cte", "apprenticeship", "employer", "copies", "order for", "partner"],
-    links: [LINK.schools],
-    source: "/book#schools",
+    links: [{ label: "Ask about copies for a program", href: "/educators#program-copies" }, LINK.schools],
+    source: "/educators",
   },
 
   // Resume Builder

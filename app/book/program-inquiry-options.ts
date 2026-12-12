@@ -18,7 +18,7 @@ export const PROGRAM_TYPES = [
   "Other",
 ] as const;
 
-export const PROGRAM_FORMATS = ["Paperback", "Hardcover", "eBook (PDF)", "Not sure yet"] as const;
+export const PROGRAM_FORMATS = ["Paperback", "Hardcover", "eBook (PDF)", "Teacher's Guide", "Book + Teacher's Guide", "Not sure yet"] as const;
 
 export type ProgramType = (typeof PROGRAM_TYPES)[number];
 export type ProgramFormat = (typeof PROGRAM_FORMATS)[number];

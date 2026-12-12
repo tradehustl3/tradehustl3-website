@@ -102,6 +102,16 @@ export function HubStagePicker({ stages, organization }: { stages: readonly HubS
           <div className={styles.panelCopy}>
             <h3>{stage.headline}</h3>
             <p>{stage.copy}</p>
+            <Link
+              className={styles.planLink}
+              href={stage.planHref}
+              data-analytics-event="select_content"
+              data-location={`hub_stage_${stage.id}`}
+              data-destination={stage.planHref}
+              data-item="full_plan"
+            >
+              See the full free plan <span aria-hidden="true">→</span>
+            </Link>
           </div>
           <ol className={styles.steps}>
             {stage.steps.map((step) => (

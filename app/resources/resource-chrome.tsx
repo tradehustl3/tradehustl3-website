@@ -2,7 +2,7 @@ import Link from "next/link";
 import styles from "./resources.module.css";
 import { BrandLockup } from "../brand-lockup";
 
-type Current = "resources" | "certifications";
+type Current = "resources" | "certifications" | "start-here" | "pathways" | "educators";
 
 /** Header shared by the Resource Center pages. */
 export function ResourceHeader({ current }: { current: Current }) {
@@ -13,6 +13,7 @@ export function ResourceHeader({ current }: { current: Current }) {
           <BrandLockup />
         </Link>
         <nav className={styles.nav} aria-label="Resource Center navigation">
+          <Link className={styles.navLink} href="/start-here" aria-current={current === "start-here" ? "page" : undefined}>Start Here</Link>
           <Link className={styles.navLink} href="/resources" aria-current={current === "resources" ? "page" : undefined}>Resource Center</Link>
           <Link className={styles.navLink} href="/resume-examples">Explore Trades</Link>
           <Link className={styles.navLink} href="/resources/certifications" aria-current={current === "certifications" ? "page" : undefined}>Certifications &amp; Licenses</Link>
@@ -53,6 +54,8 @@ export function ResourceFooter({
           <Link href="/book"><span aria-hidden="true">▤</span>The Book</Link>
           <Link href="/resume-examples"><span aria-hidden="true">⚒</span>Career Paths</Link>
           <Link href="/#resume-start"><span aria-hidden="true">▦</span>Resume Builder</Link>
+          <Link href="/start-here"><span aria-hidden="true">➜</span>Start Here</Link>
+          <Link href="/educators"><span aria-hidden="true">✎</span>For Educators</Link>
         </nav>
         <Link className={styles.footerMovement} href={joinHref} data-analytics-event="cta_click" data-location={ctaLocation} data-destination={joinHref} data-item="join_the_hustl3">JOIN THE <i className="brand-hustl3">HUSTL3</i> <span aria-hidden="true">→</span></Link>
         <p className={styles.footerContact}>Have a question? <a href="mailto:support@tradehustl3.com">Email TRADE <i className="brand-hustl3">HUSTL3</i></a></p>

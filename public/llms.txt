@@ -6,6 +6,11 @@ Every answer below restates a page on https://tradehustl3.com. The Help page has
 
 ## Start here
 - [Career hub](https://tradehustl3.com/): Free resources and career tools.
+- [Start Here](https://tradehustl3.com/start-here): Free step-by-step plans for students, newcomers, working tradespeople, future leads and career changers.
+- [Lane finder](https://tradehustl3.com/start-here/lane-finder): 10 questions, no account: suggests 2 or 3 trade families with the reasons.
+- [HVAC career path](https://tradehustl3.com/pathways/hvac): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [Facilities maintenance career path](https://tradehustl3.com/pathways/facilities-maintenance): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [For educators](https://tradehustl3.com/educators): The Teacher's Guide, program copies, and each book chapter paired with a free page.
 - [Help and FAQ](https://tradehustl3.com/help): Answers about the book, the Resume Builder and support.
 - [Resource Center](https://tradehustl3.com/resources): Trade and credential resources.
 - [Trade Explorer](https://tradehustl3.com/resume-examples): Trade families and resume examples.
@@ -33,8 +38,16 @@ TRADE HUSTL3 LLC in Atlanta, Georgia, founded by Zachary Ellis, known as Mr. HUS
 Source: https://tradehustl3.com/book#author
 
 ### I'm new to the trades. Where should I start?
-Start with Find Your Lane on the homepage or the free Resource Center. When you're ready, read the free 7-page sample of the TRADE HUSTL3 book.
-Source: https://tradehustl3.com/resources
+Start Here has a free step-by-step plan for where you are now, whether you're in school, new to the trades, already working, ready to lead or changing careers. Each step says if it's for the Enter, Earn or Elevate stage.
+Source: https://tradehustl3.com/start-here
+
+### Which trade is right for me?
+Take the lane finder: 10 questions, no account and no email. It suggests 2 or 3 trade families and shows which of your answers pointed there. You can send the results link to a parent or counselor.
+Source: https://tradehustl3.com/start-here/lane-finder
+
+### What does an HVAC or maintenance career path look like?
+The career path maps follow HVAC and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.
+Source: https://tradehustl3.com/pathways/hvac
 
 ## The book
 
@@ -68,11 +81,11 @@ Source: https://tradehustl3.com/book#faq
 
 ### Is there a Teacher's Guide?
 Yes. The 364-page TRADE HUSTL3 Teacher's Guide is a separate printed companion for educators and programs, sold on Amazon.
-Source: https://tradehustl3.com/book#teachers-guide
+Source: https://tradehustl3.com/educators
 
 ### I run a school or program. How do I get copies?
-Use the schools and programs form on the book page. Tell us about your program, the format and about how many copies, and we'll reply by email with options. You can also email partners@tradehustl3.com.
-Source: https://tradehustl3.com/book#schools
+Use the program copies form on the educators page or the book page. Tell us about your program, the format (including the Teacher's Guide) and about how many copies, and we'll reply by email with options. You can also email partners@tradehustl3.com.
+Source: https://tradehustl3.com/educators
 
 ## Resume Builder
 
