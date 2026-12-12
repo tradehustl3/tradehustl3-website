@@ -473,8 +473,9 @@ test("homepage routes to the verified account entry and keeps free guide signups
   // The book sample signup is inline on the hub; the header links to it.
   assert.match(html, /href="#book-preview"/i);
   assert.match(html, /id="homepage-book-email"/i);
-  // Remaining in-page builder links still land on the single #resume-start target.
-  assert.ok((html.match(/href="#resume-start"/gi) ?? []).length >= 1);
+  // Hub builder links go to the start page; #resume-start stays the single target
+  // for /#resume-start links and redirects from other pages.
+  assert.doesNotMatch(html, /href="#resume-start"/i);
 });
 
 test("email page shows the sample, next steps and price above the email box", async () => {
