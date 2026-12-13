@@ -589,7 +589,7 @@ test("subscriber endpoint validates and stores normalized signups", async () => 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, message: "You're on the TRADE HUSTL3 list." });
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].values, ["member@example.com", "HUSTL3 PRO", "website"]);
+  assert.deepEqual(calls[0].values, ["member@example.com", "HUSTL3 PRO", "website", "active"]);
   assert.match(calls[0].sql, /ON CONFLICT\(email\) DO UPDATE/i);
   assert.equal(brevoCalls.length, 1);
   assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts");
@@ -873,7 +873,7 @@ test("book sample signup and its delivery email share one reader link", async ()
   assert.doesNotMatch(body.message, /download|pdf/i);
   assert.equal(res.headers.get("set-cookie"), null);
 
-  assert.deepEqual(dbCalls[0].values, ["reader@example.com", "Book 7-Page Sample", "book_sample"]);
+  assert.deepEqual(dbCalls[0].values, ["reader@example.com", "Book 7-Page Sample", "book_sample", "active"]);
   assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts");
   assert.equal(brevoCalls[0].body.attributes.SIGNUP_SOURCE, "book_sample");
 

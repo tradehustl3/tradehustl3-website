@@ -104,7 +104,7 @@ export default function BookSamplePage() {
               signupInterest="Book 7-Page Sample"
             />
             <p className={styles.consent}>
-              No purchase required. By requesting the sample, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.
+              No purchase required. Newsletter signup is optional. Confirm by email if you opt in. Unsubscribe anytime.
             </p>
           </div>
         </div>

@@ -6,16 +6,16 @@
       "fingerprint": "8e23b840a63b66ba"
     },
     "/book": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "43a18043c32ac771"
+      "lastModified": "2026-12-12",
+      "fingerprint": "ac66729f37b0783b"
     },
     "/book/refund-policy": {
       "lastModified": "2026-10-22",
       "fingerprint": "0fd5eb342c6b7dc7"
     },
     "/book/sample": {
-      "lastModified": "2026-11-11",
-      "fingerprint": "5cd6d696c4b4e4f6"
+      "lastModified": "2026-12-12",
+      "fingerprint": "fdc19ed55a3b02a1"
     },
     "/contact": {
       "lastModified": "2026-10-22",
@@ -47,7 +47,7 @@
     },
     "/privacy": {
       "lastModified": "2026-12-12",
-      "fingerprint": "0fe00b66ceb486b2"
+      "fingerprint": "3ac841d0a10c3381"
     },
     "/resources": {
       "lastModified": "2026-12-12",
@@ -182,8 +182,8 @@
       "fingerprint": "f0b1947180aa641d"
     },
     "/top-10-trades": {
-      "lastModified": "2026-11-29",
-      "fingerprint": "0cfeac5cce496bcc"
+      "lastModified": "2026-12-12",
+      "fingerprint": "fa7d590dc0a53044"
     }
   }
 }
