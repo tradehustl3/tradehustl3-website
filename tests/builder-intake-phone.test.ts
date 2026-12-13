@@ -48,6 +48,7 @@ test("step dots, chips, toggles and Exit builder are finger-sized on phones", ()
   assert.match(phone, /\.rb-intake-page \.rb-value-rail-toggle \{ min-height: 44px; \}/);
   assert.match(phone, /\.rb-intake-page \.rb-exit \{ min-height: 44px;/);
   assert.match(phone, /\.rb-intake-page \.rb-brand \{ min-height: 44px; \}/);
+  assert.match(phone, /\.rb-intake-page \.rb-save-progress \.rb-text-button \{ min-height: 44px;/, "Not now, go back to my answers");
 });
 
 test("the question heading takes focus without a dark box on phones", () => {

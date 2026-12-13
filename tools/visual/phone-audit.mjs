@@ -112,7 +112,8 @@ const SIGNED_IN_USER = { user: { email: "marcus.reed.journeyman+hvac-field-crew@
 // the screen, tap targets under 44px (the step dots must be 44px tall and fill their
 // share of the bar), a focus box drawn around the question heading, "Step N of 7"
 // shown twice, cards and buttons that lost their 3D edge, and fields the sticky
-// Back/Continue bar covers once they are focused.
+// Back/Continue bar covers once they are focused (the top 44px, where the visitor
+// types; a tall text box may run on under the bar).
 const INTAKE = String.raw`(async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const vw = screen.width || innerWidth;
@@ -129,7 +130,7 @@ const INTAKE = String.raw`(async () => {
   const nav = document.querySelector('.rb-wiz-nav');
   const fields = [...document.querySelectorAll('.rb-wiz-main input:not([type=checkbox]):not([type=radio]):not([type=file]), .rb-wiz-main textarea')].filter(seen);
   const hidden = [];
-  if (nav && seen(nav) && getComputedStyle(nav).position === 'sticky') for (const f of fields) { scrollTo(0, 0); await wait(60); f.focus(); await wait(160); const n = nav.getBoundingClientRect(); const r = f.getBoundingClientRect(); if (r.bottom > n.top + 2 && r.top < n.bottom - 2) hidden.push(label(f)); }
+  if (nav && seen(nav) && getComputedStyle(nav).position === 'sticky') for (const f of fields) { scrollTo(0, 0); await wait(60); f.focus(); await wait(160); const n = nav.getBoundingClientRect(); const r = f.getBoundingClientRect(); if (r.top < n.bottom - 2 && Math.min(r.bottom, r.top + 44) > n.top + 2) hidden.push(label(f)); }
   if (fields.length) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); scrollTo(0, 0); }
   return { scrollWidth: document.documentElement.scrollWidth, wide, small, focusBox, stepText, flat, hidden: hidden.slice(0, 4) };
 })()`;

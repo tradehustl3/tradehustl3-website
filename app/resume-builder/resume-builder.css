@@ -1166,6 +1166,7 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
     box-shadow: inset 0 2px #fff, 0 4px 0 #d9a63a;
   }
   .rb-intake-page .rb-save-progress .rb-button-primary { min-height: 52px; border-radius: 12px; box-shadow: inset 0 2px 1px #ff7676, 0 5px 0 #850819; }
+  .rb-intake-page .rb-save-progress .rb-text-button { min-height: 44px; margin-top: 8px; }
 
   /* Back/Continue: red Continue on its edge, navy Back, room for the iPhone home bar. */
   .rb-intake-page .rb-wiz-nav { border-radius: 0 0 16px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
