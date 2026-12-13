@@ -87,6 +87,25 @@ const FLAT_COVERS = String.raw`[...document.querySelectorAll('[role="group"][ari
 // layer with no blur that drops below the element), and product photos that stand at an
 // angle. Lists anything visible that has gone flat.
 const FLAT_PARTS = String.raw`(() => { const edged = el => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).some(layer => { const [x, y, blur] = (layer.replace(/\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); return !layer.includes('inset') && blur === 0 && y >= 3; }); const seen = el => el.getBoundingClientRect().width > 0 && !(el.parentElement && el.parentElement.closest('details:not([open])')); const label = el => (el.textContent || el.getAttribute('alt') || el.className).trim().replace(/\s+/g, ' ').slice(0, 30); const flat = [...document.querySelectorAll('.thHome .btn.red, .thHome .careerHero .action .outline, .thHome .paths a, .thHome .work article, .thHome .resources a, .thHome .footrow, .home-resources-more > .home-extra, .book-hero .button-primary, .book-hero .button-secondary, .book-page .nav-cta-buy')].filter(seen).filter(el => !edged(el)).map(label); const level = [...document.querySelectorAll('.thHome .work .grid article img')].filter(seen).filter(img => !getComputedStyle(img).transform.startsWith('matrix3d')).map(label); return [...flat, ...level]; })()`;
+// Start page: anything wider than the screen (catches overflow even where a parent
+// clips it), the verified email shown twice, and the help button covering text
+// once the visitor has scrolled to the end of the card.
+const START_PAGE = String.raw`(async () => {
+  const label = el => (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase());
+  const wide = [...document.querySelectorAll('main *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > innerWidth + 1 || r.left < -1); }).slice(0, 5).map(el => label(el) + ' ' + Math.round(el.getBoundingClientRect().right) + 'px');
+  const ready = document.querySelector('.rb-account-ready');
+  const email = ready ? [...ready.querySelectorAll('strong, small')].filter(el => el.getBoundingClientRect().width > 0 && el.textContent.includes('@')).length : 0;
+  scrollTo(0, document.documentElement.scrollHeight);
+  await new Promise(r => setTimeout(r, 450));
+  const b = document.querySelector('[data-floating-help] button');
+  const lr = b && b.getBoundingClientRect();
+  const covered = !lr || !lr.width ? [] : [...document.querySelectorAll('.rb-start-card p, .rb-start-card li, .rb-start-card a, .rb-start-card button, .rb-start-card input, .rb-start-card strong')].filter(el => { if (el.closest('dialog')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.right > lr.left + 2 && r.left < lr.right - 2 && r.bottom > lr.top + 2 && r.top < lr.bottom - 2; }).map(el => el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
+  scrollTo(0, 0);
+  return { scrollWidth: document.documentElement.scrollWidth, wide, email, covered: [...new Set(covered)].slice(0, 4) };
+})()`;
+// A fictional signed-in visitor with a long address, served to the page by the
+// browser itself: no server, account or email is touched.
+const SIGNED_IN_USER = { user: { email: "marcus.reed.journeyman+hvac-field-crew@example-mechanical.com", fullName: null } };
 const TAP_ROWS = String.raw`[...document.querySelectorAll('[data-th3-footer] nav a[href], [data-th3-footer] .rb-footer-links a[href], .help-links a[href], .book-hero-formats a[href], .book-schools-email a[href], ul[aria-label="BLS Occupational Outlook Handbook pages"] a[href]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('details:not([open])'); }).map(el => ({ text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), h: Math.round(el.getBoundingClientRect().height) })).filter(x => x.h < 44)`;
 const HUB_ROW = String.raw`(() => { const links = [...document.querySelectorAll('nav[aria-label="Primary navigation"] a[href]:not([data-location="sticky_header"])')]; if (!links.length) return null; const tops = new Set(links.map(a => Math.round(a.getBoundingClientRect().top))); return { rows: tops.size, shortest: Math.min(...links.map(a => Math.round(a.getBoundingClientRect().height))) }; })()`;
 try {
@@ -104,6 +123,7 @@ try {
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.id && pending.has(message.id)) { const item = pending.get(message.id); pending.delete(message.id); clearTimeout(item.timeout); if (message.error) item.reject(new Error(message.error.message)); else item.resolve(message.result); }
+    if (message.method === "Fetch.requestPaused") send("Fetch.fulfillRequest", { requestId: message.params.requestId, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }, { name: "Cache-Control", value: "no-store" }], body: Buffer.from(JSON.stringify(SIGNED_IN_USER)).toString("base64") }).catch(() => {});
     if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.exception?.description?.slice(0, 200) || message.params.exceptionDetails.text);
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => {
@@ -143,6 +163,13 @@ try {
   await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 
+  const checkStartPage = (phone, state, result) => {
+    const where = `${phone.width}px /resume-builder/start (${state})`;
+    if (result.scrollWidth > phone.width + 1 || result.wide.length) guards.push(`${where} is wider than the screen: ${result.wide.join(", ") || `${result.scrollWidth}px`}`);
+    if (result.email > 1) guards.push(`${where} shows the verified email ${result.email} times`);
+    if (result.covered.length) guards.push(`${where} help button covers: ${result.covered.join(", ")}`);
+  };
+
   for (const phone of PHONES) {
     await send("Emulation.setDeviceMetricsOverride", { width: phone.width, height: phone.height, deviceScaleFactor: 1, mobile: true, screenWidth: phone.width, screenHeight: phone.height });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -176,6 +203,19 @@ try {
       if (flatCovers.length) guards.push(`${phone.width}px ${path} book covers lost their 3D tilt: ${flatCovers.join(", ")}`);
       const flatParts = await evaluate(FLAT_PARTS);
       if (flatParts.length) guards.push(`${phone.width}px ${path} buttons or cards lost their 3D edge: ${flatParts.join(", ")}`);
+      if (path === "/resume-builder/start") {
+        const startPage = await evaluate(START_PAGE);
+        checkStartPage(phone, "signed out", startPage);
+        await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/resume-builder/me*", requestStage: "Request" }] });
+        await navigate(path);
+        await waitFor("document.querySelector('.rb-account-ready')", 60);
+        const signedIn = await evaluate(START_PAGE);
+        console.log(`AUDIT ${JSON.stringify({ phone: phone.name, width: phone.width, path: `${path}#signed-in`, ...signedIn })}`);
+        checkStartPage(phone, "signed in", signedIn);
+        if (phone.width === 360 || phone.width === 390) await shot(`start-signed-in-${phone.name}`);
+        await send("Fetch.disable");
+        await navigate(path);
+      }
       if (!audit.viewportMeta || !/width=device-width/.test(audit.viewportMeta)) problems.push(`${path} has no device-width viewport`);
       if (phone.width === 360 && SHOT_WIDTHS.has(360)) await shot(`first-${phone.name}${path.replace(/\//g, "_") || "_home"}`);
     }
