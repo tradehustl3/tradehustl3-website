@@ -270,7 +270,9 @@
 
 .rb-account-ready {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* minmax(0, 1fr): a plain 1fr track can't shrink below its longest word, so a
+     long verified email widened the card and the whole page on phones. */
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0 12px;
   align-items: center;
   margin-top: 24px;
@@ -280,6 +282,7 @@
   background: var(--rb-soft);
 }
 .rb-account-ready p, .rb-account-ready strong, .rb-account-ready small { display: block; margin: 0; }
+.rb-account-ready strong, .rb-account-ready small { min-width: 0; overflow-wrap: anywhere; }
 .rb-account-ready p { color: var(--rb-success); font-size: 13px; font-weight: 600; }
 .rb-account-ready small { margin-top: 2px; color: var(--rb-text-2); font-size: 14px; }
 .rb-account-ready .rb-button { grid-column: 1 / -1; margin-top: 16px; }
