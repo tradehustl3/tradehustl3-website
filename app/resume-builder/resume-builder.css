@@ -856,7 +856,6 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-bullet-actions { grid-template-columns: minmax(0, 1fr); }
   .rb-centered-stage { padding: 24px var(--rb-gutter); }
   .rb-start-value { margin: 14px 0 16px; padding: 12px; }
-  .rb-start-value-row { grid-template-columns: 124px minmax(0, 1fr); gap: 12px; }
   .rb-start-sample figcaption { font-size: 11px; }
   .rb-start-next { padding-left: 18px; font-size: 13.5px; line-height: 1.4; }
   .rb-start-next li + li { margin-top: 4px; }
@@ -880,7 +879,6 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 
 @media (max-width: 380px) {
   .rb-brand-text { display: none; }
-  .rb-start-value-row { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -946,4 +944,137 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 @media (prefers-reduced-motion: reduce) {
   .rb-carousel-sample-next, .rb-carousel-sample-prev { animation: none; }
   .rb-carousel-dot span { transition: none; }
+}
+
+/* ============================================================
+   Start page on phones (Dec 2026): one clean column, a full-width sample,
+   and the homepage's raised 3D look (solid unblurred edges, pressed state).
+   Scoped to .rb-start-page so the other builder pages keep their layout.
+   ============================================================ */
+@media (max-width: 720px) {
+  .rb-start-page .rb-centered-stage { min-height: 0; padding: 18px 14px calc(96px + env(safe-area-inset-bottom)); }
+  .rb-start-page .rb-centered-stage > * { min-width: 0; }
+  .rb-start-page .rb-start-card {
+    width: 100%;
+    padding: 24px 18px 26px;
+    border: 1px solid #d6e2ee;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: inset 0 2px #fff, 0 3px 0 #d6e2ee, 0 6px 0 #9fb6cc, 2px 9px 0 #f3f8ff, 3px 11px 0 #8fa7c1, 8px 20px 24px -8px #15395c55;
+  }
+  .rb-start-page .rb-start-card h1 { font-size: clamp(27px, 7.6vw, 33px); line-height: 1.06; text-shadow: 0 2px 0 #dbe6f1; }
+  .rb-start-page .rb-start-card > p:not(.rb-kicker) { margin-top: 10px; font-size: 16px; line-height: 1.5; }
+
+  /* Main action: the homepage's red button with its solid edge. */
+  .rb-start-page .rb-guest-start .rb-button-primary,
+  .rb-start-page .rb-account-ready .rb-button-primary {
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 800;
+    white-space: normal;
+    box-shadow: inset 0 2px 1px #ff7676, 0 5px #850819, 0 10px 16px #17070b44;
+  }
+  .rb-start-page .rb-guest-start .rb-form-note { margin-top: 14px; text-align: center; }
+
+  /* Signed-in box: dot and label on one line, the address wraps instead of widening the page. */
+  .rb-start-page .rb-account-ready {
+    padding: 16px;
+    border: 1px solid #bbf7d0;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f6fff9, #ecfdf3);
+    box-shadow: inset 0 2px #fff, 0 4px 0 #9fd9b5;
+  }
+  .rb-start-page .rb-account-ready strong { font-size: 16px; line-height: 1.35; }
+
+  /* What you get: sample full width on top, numbered steps under it. */
+  .rb-start-page .rb-start-value {
+    padding: 18px 16px 16px;
+    border: 1px solid #d6e2ee;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f8fbff, #eef4fa);
+    box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4;
+  }
+  .rb-start-page .rb-start-value-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .rb-start-page .rb-start-sample { width: min(100%, 300px); justify-self: center; }
+  .rb-start-page .rb-start-sample img {
+    border-color: #c9d6e3;
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 #e6edf5, 8px 8px 0 #b9cadb, 12px 18px 24px -8px #15395c66;
+  }
+  .rb-start-page .rb-sample-open > span {
+    width: fit-content;
+    min-height: 44px;
+    margin: 18px auto 0;
+    padding: 8px 18px;
+    border: 1px solid #0f2d5b;
+    border-radius: 999px;
+    background: #fff;
+    color: #0f2d5b;
+    font-size: 14px;
+    text-decoration: none;
+    box-shadow: 0 4px 0 #0f2d5b;
+  }
+  .rb-start-page .rb-start-sample figcaption { margin-top: 10px; font-size: 12.5px; }
+  .rb-start-page .rb-start-next-title { font-size: 18px; text-align: left; }
+  /* A zero-width marker (not list-style: none) so Safari keeps announcing a numbered list. */
+  .rb-start-page .rb-start-next { counter-reset: rb-next; padding-left: 0; list-style-type: "\200B"; font-size: 15px; line-height: 1.5; }
+  .rb-start-page .rb-start-next li { position: relative; min-height: 30px; padding-left: 42px; counter-increment: rb-next; }
+  .rb-start-page .rb-start-next li + li { margin-top: 12px; }
+  .rb-start-page .rb-start-next li::before {
+    content: counter(rb-next);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #d71920;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: inset 0 2px 1px #ff7676, 0 3px 0 #850819;
+  }
+  .rb-start-page .rb-start-price {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #f1c357;
+    border-radius: 12px;
+    background: #fffaf0;
+    color: #334155;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: center;
+    box-shadow: inset 0 2px #fff, 0 4px 0 #d9a63a;
+  }
+
+  /* Email form under the divider: the outlined button gets a navy edge. */
+  .rb-start-page .rb-entry-choices .rb-account-form[data-step="email"] .rb-button-primary { min-height: 52px; border-color: #0f2d5b; border-radius: 12px; box-shadow: 0 4px 0 #0f2d5b; }
+  .rb-start-page .rb-entry-choices .rb-account-form[data-step="code"] .rb-button-primary { min-height: 52px; border-radius: 12px; box-shadow: inset 0 2px 1px #ff7676, 0 5px #850819; }
+
+  /* Progress bar and header pieces. */
+  .rb-start-page .rb-step-current > span { box-shadow: inset 0 2px 1px #ff7676, 0 3px 0 #850819; }
+  .rb-start-page .rb-header-inner { padding-block: 8px; }
+  .rb-start-page .rb-exit { min-height: 44px; border-color: rgb(255 255 255 / .42); border-radius: 10px; box-shadow: 0 4px 0 #031020; }
+}
+
+/* Pressed state: the button sinks onto its edge. Off when the visitor asks for less motion. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .rb-start-page .rb-start-card .rb-button-primary,
+  .rb-start-page .rb-sample-open > span,
+  .rb-start-page .rb-exit { transition: transform .08s ease, box-shadow .08s ease; }
+  .rb-start-page .rb-guest-start .rb-button-primary:active,
+  .rb-start-page .rb-account-ready .rb-button-primary:active { transform: translateY(3px); box-shadow: inset 0 2px 1px #ff7676, 0 2px #850819, 0 4px 8px #17070b44; }
+  .rb-start-page .rb-sample-open:active > span,
+  .rb-start-page .rb-exit:active { transform: translateY(3px); box-shadow: 0 1px 0 #0f2d5b; }
+}
+
+@media (forced-colors: active) {
+  .rb-start-page .rb-start-next li::before { border: 1px solid CanvasText; forced-color-adjust: none; background: Canvas; color: CanvasText; }
+  .rb-start-page .rb-start-card .rb-button-primary,
+  .rb-start-page .rb-sample-open > span { transform: none; }
 }

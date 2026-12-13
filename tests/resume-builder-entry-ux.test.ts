@@ -65,7 +65,9 @@ test("the hub sticky button stays out of the book hero and every offer section",
 test("start page sample resume is larger and shown on the smallest phones", () => {
   const css = read("app/resume-builder/resume-builder.css");
   assert.match(css, /\.rb-start-value-row \{ display: grid; grid-template-columns: 180px minmax\(0, 1fr\);/);
-  assert.match(css, /\.rb-start-value-row \{ grid-template-columns: 124px minmax\(0, 1fr\); gap: 12px; \}/);
+  // Phones stack it full width above the steps (see tests/builder-start-phone.test.ts).
+  assert.match(css, /\.rb-start-page \.rb-start-value-row \{ grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 300px\);/);
   assert.doesNotMatch(css, /\.rb-start-sample \{ display: none; \}/);
 });
 
