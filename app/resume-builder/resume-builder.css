@@ -1078,3 +1078,129 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-start-page .rb-start-card .rb-button-primary,
   .rb-start-page .rb-sample-open > span { transform: none; }
 }
+
+/* ============================================================
+   Guided intake on phones (Dec 2026): the start page's raised 3D look
+   (solid unblurred edges, pressed state) on every question, finger-sized
+   step dots, chips and toggles, and a Back/Continue bar that never sits
+   over the field being typed in. Scoped to .rb-intake-page; desktop keeps
+   its layout. Questions, answers and saving are unchanged.
+   ============================================================ */
+@media (max-width: 720px) {
+  /* Focusing a field (or the browser scrolling to it) keeps it clear of the
+     sticky Back/Continue bar at the bottom of the screen. */
+  html:has(.rb-intake-page) { scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+
+  /* Header: logo link and Exit builder at full finger size. */
+  .rb-intake-page .rb-header-inner { padding-block: 8px; }
+  .rb-intake-page .rb-brand { min-height: 44px; }
+  .rb-intake-page .rb-exit { min-height: 44px; border-color: rgb(255 255 255 / .42); border-radius: 10px; box-shadow: 0 4px 0 #031020; }
+  .rb-intake-page .rb-wiz-intro h1 { text-shadow: 0 2px 0 #dbe6f1; }
+
+  /* Step bar: seven raised dots, each 48px tall and filling its seventh of the bar. */
+  .rb-intake-page .rb-wiz-progress {
+    padding: 12px 6px 6px;
+    border: 1px solid #d6e2ee;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f8fbff, #eef4fa);
+    box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4;
+  }
+  .rb-intake-page .rb-wiz-progress-head { margin-bottom: 2px; padding-inline: 8px; }
+  .rb-intake-page .rb-wiz-dots { gap: 0; }
+  .rb-intake-page .rb-wiz-dot button { min-height: 48px; align-items: center; justify-content: center; padding: 0; border-top: 0; }
+  .rb-intake-page .rb-wiz-dot span { width: 28px; height: 28px; background: #fff; font-size: 13px; box-shadow: 0 3px 0 #c3d3e4; }
+  .rb-intake-page .rb-wiz-dot-current span { background: var(--rb-red); box-shadow: inset 0 2px 1px #ff7676, 0 3px 0 #850819; }
+  .rb-intake-page .rb-wiz-dot-done span { background: #fff1f1; box-shadow: 0 3px 0 #f0a3a6; }
+
+  /* The question card stands on a slab edge, like the start page card. */
+  .rb-intake-page .rb-wiz-main {
+    border: 1px solid #d6e2ee;
+    border-radius: 16px;
+    box-shadow: inset 0 2px #fff, 0 3px 0 #d6e2ee, 0 6px 0 #9fb6cc, 2px 9px 0 #f3f8ff, 3px 11px 0 #8fa7c1, 8px 20px 24px -8px #15395c55;
+  }
+  .rb-intake-page .rb-wiz-step h1 { text-shadow: 0 2px 0 #dbe6f1; }
+  /* Each new question's heading takes focus so screen readers start there. It is
+     not something to tap or type in, so it shows no dark box around it. */
+  .rb-intake-page .rb-wiz-step h1:focus-visible,
+  .rb-intake-page .rb-save-progress h2:focus-visible { outline: 0; }
+
+  /* Trade and experience choices: raised cards; the chosen one sits on a red edge. */
+  .rb-intake-page .rb-trade-card,
+  .rb-intake-page .rb-level-card { border-color: #d6e2ee; border-radius: 14px; background: #fff; box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4; }
+  .rb-intake-page .rb-trade-card-on,
+  .rb-intake-page .rb-level-card-on { border-color: var(--rb-red); background: #fff7f7; box-shadow: 0 0 0 1px var(--rb-red), 0 4px 0 #b3141b; }
+  .rb-intake-page .rb-trade-icon { box-shadow: 0 3px 0 #c9d6e3; }
+  .rb-intake-page .rb-trade-card-on .rb-trade-icon { box-shadow: 0 3px 0 #f0a3a6; }
+
+  /* First question's two ways in. */
+  .rb-intake-page .rb-start-upload > .rb-button-primary {
+    min-height: 56px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 800;
+    box-shadow: inset 0 2px 1px #ff7676, 0 5px 0 #850819, 0 10px 16px #17070b44;
+  }
+  .rb-intake-page .rb-start-upload > .rb-button-secondary { min-height: 52px; border-color: #0f2d5b; border-radius: 12px; box-shadow: 0 4px 0 #0f2d5b; }
+  .rb-intake-page .rb-upload-zone { border-radius: 14px; box-shadow: 0 4px 0 #e3ebf3; }
+  .rb-intake-page .rb-guest-upload .rb-button-secondary { min-height: 48px; border-color: #0f2d5b; border-radius: 12px; box-shadow: 0 4px 0 #0f2d5b; white-space: normal; }
+
+  /* Skill chips: finger-sized, raised; the chosen ones sit on a red edge. */
+  .rb-intake-page .rb-chips { gap: 10px 8px; }
+  .rb-intake-page .rb-chip { min-height: 44px; padding: 0 16px; border-color: #c9d6e3; box-shadow: 0 3px 0 #c9d6e3; }
+  .rb-intake-page .rb-chip-selected { border-color: var(--rb-red); box-shadow: 0 3px 0 #b3141b; }
+  .rb-intake-page .rb-chip-more { border-color: #0f2d5b; box-shadow: 0 3px 0 #0f2d5b; }
+  .rb-intake-page .rb-chipfield-toggle,
+  .rb-intake-page .rb-chip-add-btn { border-radius: 12px; box-shadow: 0 3px 0 #c9d6e3; }
+
+  /* Tips and "What you get" under the card. */
+  .rb-intake-page .rb-bot,
+  .rb-intake-page .rb-value-rail { border-color: #d6e2ee; border-radius: 14px; box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4; }
+  .rb-intake-page .rb-bot-toggle,
+  .rb-intake-page .rb-value-rail-toggle { min-height: 44px; }
+
+  /* Save panel for guests: the gold panel with the red send button. */
+  .rb-intake-page .rb-save-progress {
+    border-color: #f1c357;
+    border-radius: 14px;
+    background: #fffaf0;
+    box-shadow: inset 0 2px #fff, 0 4px 0 #d9a63a;
+  }
+  .rb-intake-page .rb-save-progress .rb-button-primary { min-height: 52px; border-radius: 12px; box-shadow: inset 0 2px 1px #ff7676, 0 5px 0 #850819; }
+  .rb-intake-page .rb-save-progress .rb-text-button { min-height: 44px; margin-top: 8px; }
+
+  /* Back/Continue: red Continue on its edge, navy Back, room for the iPhone home bar. */
+  .rb-intake-page .rb-wiz-nav { border-radius: 0 0 16px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .rb-intake-page .rb-wiz-nav .rb-button { min-height: 52px; border-radius: 12px; font-weight: 800; }
+  .rb-intake-page .rb-wiz-nav .rb-button-primary { box-shadow: inset 0 2px 1px #ff7676, 0 5px 0 #850819, 0 10px 16px #17070b44; }
+  .rb-intake-page .rb-wiz-nav .rb-button-ghost:not(:disabled) { border-color: #0f2d5b; box-shadow: 0 4px 0 #0f2d5b; }
+  .rb-intake-page .rb-wiz-nav .rb-button:disabled { box-shadow: none; }
+}
+
+/* Pressed state: buttons, cards and chips sink onto their edge. Off when the visitor asks for less motion. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .rb-intake-page .rb-wiz-nav .rb-button,
+  .rb-intake-page .rb-start-upload .rb-button,
+  .rb-intake-page .rb-trade-card,
+  .rb-intake-page .rb-level-card,
+  .rb-intake-page .rb-chip,
+  .rb-intake-page .rb-save-progress .rb-button-primary,
+  .rb-intake-page .rb-exit { transition: transform .08s ease, box-shadow .08s ease, border-color .15s, background-color .15s; }
+  .rb-intake-page .rb-wiz-nav .rb-button-primary:active:not(:disabled),
+  .rb-intake-page .rb-start-upload > .rb-button-primary:active:not(:disabled),
+  .rb-intake-page .rb-save-progress .rb-button-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 1px #ff7676, 0 2px 0 #850819, 0 4px 8px #17070b44; }
+  .rb-intake-page .rb-wiz-nav .rb-button-ghost:active:not(:disabled),
+  .rb-intake-page .rb-start-upload .rb-button-secondary:active:not(:disabled),
+  .rb-intake-page .rb-exit:active { transform: translateY(3px); box-shadow: 0 1px 0 #0f2d5b; }
+  .rb-intake-page .rb-trade-card:active:not(:disabled),
+  .rb-intake-page .rb-level-card:active { transform: translateY(3px); box-shadow: 0 1px 0 #c3d3e4; }
+  .rb-intake-page .rb-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #c9d6e3; }
+}
+
+@media (forced-colors: active) {
+  .rb-intake-page .rb-wiz-dot span { border: 1px solid CanvasText; }
+  .rb-intake-page .rb-wiz-dot-current span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .rb-intake-page .rb-wiz-nav .rb-button,
+  .rb-intake-page .rb-trade-card,
+  .rb-intake-page .rb-level-card,
+  .rb-intake-page .rb-chip { transform: none; }
+}

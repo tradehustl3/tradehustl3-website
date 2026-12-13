@@ -166,7 +166,9 @@ try {
     await waitFor("document.querySelector('#save-progress-title')");
     check("verification is requested after target position, before work history", await evaluate("!!document.querySelector('input[type=email]') && !document.querySelector('input[autocomplete=name]')"));
     await sleep(800);
-    check("save panel replaces the questions and is in view", await evaluate("(() => { const top = document.querySelector('.rb-save-progress').getBoundingClientRect().top; return document.querySelector('.rb-wiz-step').hidden && top >= 0 && top < innerHeight * 0.5; })()"));
+    const savePanel = await evaluate("(() => { const r = document.querySelector('.rb-save-progress').getBoundingClientRect(); return { hidden: document.querySelector('.rb-wiz-step').hidden, top: Math.round(r.top), height: Math.round(r.height), innerHeight, scrollY: Math.round(scrollY), pageHeight: document.documentElement.scrollHeight }; })()");
+    console.log(`SAVE_PANEL ${JSON.stringify(savePanel)}`);
+    check("save panel replaces the questions and is in view", savePanel.hidden && savePanel.top >= 0 && savePanel.top < savePanel.innerHeight * 0.5);
     check("no Continue while the save panel is open", await evaluate("!document.querySelector('.rb-wiz-nav .rb-button-primary')"));
     check("guest intake makes no server draft, upload, AI or checkout writes", writes.every(request => request.url.includes("/funnel-events")));
     await screenshot("guest-verification-mobile");

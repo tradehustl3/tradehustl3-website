@@ -263,7 +263,9 @@
 .rb-entry-choices .rb-account-form[data-step="email"] .rb-button-primary:hover:not(:disabled) { border-color: var(--rb-navy); background: var(--rb-soft); }
 /* Intake "Save your progress" step for guests. */
 .rb-save-progress { margin-top: 8px; padding: 20px; scroll-margin-top: 16px; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm); background: var(--rb-surface); }
-.rb-save-progress h2 { margin: 0 0 6px; font-size: 20px; }
+/* The panel scrolls into view by its heading (the focus target): keep the panel's
+   own top edge and padding on screen above it, not just the heading. */
+.rb-save-progress h2 { margin: 0 0 6px; font-size: 20px; scroll-margin-top: 37px; }
 .rb-save-progress > p { margin: 0; color: var(--rb-text-2); line-height: 1.5; }
 .rb-save-progress .rb-account-form { margin-top: 16px; }
 .rb-guest-upload { display: grid; gap: 10px; justify-items: start; }
