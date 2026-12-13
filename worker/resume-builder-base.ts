@@ -4198,6 +4198,17 @@ function funnelMetadata(value: unknown): string | null {
   return Object.keys(safe).length ? JSON.stringify(safe) : null;
 }
 
+/**
+ * Guards for the public funnel endpoint. A real event body is well under 3 KB
+ * (ids capped at 128 chars, path at 512, eight metadata keys at 256), so 8 KB
+ * leaves room without letting a caller stream large bodies into the Worker.
+ * The per-IP window is sized for shared networks (a school lab or a carrier
+ * NAT behind one address): one visitor sends roughly a dozen events per run.
+ */
+export const FUNNEL_EVENT_MAX_BYTES = 8_192;
+export const FUNNEL_EVENT_IP_LIMIT = 300;
+export const FUNNEL_EVENT_IP_WINDOW_SECONDS = 10 * 60;
+
 async function recordFunnelEvent(
   request: Request,
   env: ResumeBuilderEnv,
@@ -4207,10 +4218,27 @@ async function recordFunnelEvent(
     return json({ ok: false, message: "Method not allowed." }, 405);
   }
 
+  // Same rule as the other browser-facing POST routes: a cross-site page may
+  // not write funnel rows or trigger GA4 forwarding.
+  if (!hasTrustedOrigin(request)) {
+    return json({ ok: false, message: "Request origin rejected." }, 403);
+  }
+
+  const bodyText = await readBodyText(request, FUNNEL_EVENT_MAX_BYTES);
+  if (bodyText === null) {
+    return json({ ok: false, message: "Event payload too large." }, 413);
+  }
+
+  const ipBucket = await sha256Hex(requestIp(request));
+  const allowed = await checkRateLimit(env, `funnel-ip:${ipBucket}`, FUNNEL_EVENT_IP_LIMIT, FUNNEL_EVENT_IP_WINDOW_SECONDS);
+  if (!allowed) {
+    return json({ ok: false, message: "Too many events. Try again later." }, 429);
+  }
+
   let payload: Record<string, unknown>;
 
   try {
-    const value = await request.json();
+    const value = JSON.parse(bodyText) as unknown;
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       return json({ ok: false, message: "Invalid event payload." }, 400);
     }
