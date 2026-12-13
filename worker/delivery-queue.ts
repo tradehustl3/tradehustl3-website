@@ -40,7 +40,15 @@ export function deliveryError(error: unknown): string {
  */
 export async function enqueueDeliveryJob(
   db: D1Database | undefined,
-  job: { jobId: string; email: string; kind: DeliveryJobKind; payload: Record<string, unknown>; error: unknown },
+  job: {
+    jobId: string;
+    email: string;
+    kind: DeliveryJobKind;
+    payload: Record<string, unknown>;
+    error: unknown;
+    /** Seconds until the first attempt. 0 = picked up by the next cron sweep. */
+    delaySeconds?: number;
+  },
 ): Promise<boolean> {
   if (!db) return false;
   try {
@@ -59,7 +67,7 @@ export async function enqueueDeliveryJob(
       job.email,
       job.kind,
       JSON.stringify(job.payload),
-      Math.floor(Date.now() / 1000) + FIRST_RETRY_DELAY_SECONDS,
+      Math.floor(Date.now() / 1000) + Math.max(0, job.delaySeconds ?? FIRST_RETRY_DELAY_SECONDS),
       deliveryError(job.error),
     ).run();
     return true;

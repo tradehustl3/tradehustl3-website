@@ -18,8 +18,11 @@ import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sam
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
 import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
 import { deliverResumeRecovery } from "./resume-recovery";
+import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
+import { consumeRateLimit } from "./rate-limit";
+import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -122,19 +125,7 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 async function checkRateLimit(env: Env, bucket: string, limit: number, windowSeconds: number): Promise<boolean> {
-  const windowStart = Math.floor(Date.now() / 1000 / windowSeconds) * windowSeconds;
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count)
-     VALUES (?, ?, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE
-         WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1
-         ELSE 1
-       END,
-       window_start = excluded.window_start
-     RETURNING count`,
-  ).bind(bucket, windowStart).first<{ count: number }>();
-  return Boolean(row && row.count <= limit);
+  return consumeRateLimit(env.DB, bucket, limit, windowSeconds);
 }
 
 async function readJsonBody(request: Request, maxBytes: number): Promise<Record<string, unknown> | null> {
@@ -281,6 +272,20 @@ function doubleOptInTemplateId(env: Env): number | null {
   return Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null;
 }
 
+/**
+ * Vendor replies can echo the submitted email address, so only the vendor's
+ * short machine-readable error code is logged, never the reply text
+ * (API design standard 9).
+ */
+async function vendorErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body = await response.json() as { code?: unknown };
+    return typeof body.code === "string" && /^[a-z][a-z0-9_]{0,63}$/i.test(body.code) ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
 async function syncBrevoContact(
   env: Env,
   contact: {
@@ -332,8 +337,7 @@ async function syncBrevoContact(
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
-      console.error(operationalEvent("auth_email", "brevo_double_opt_in_failed", "error", { status: response.status, detail }));
+      console.error(operationalEvent("auth_email", "brevo_double_opt_in_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
       throw new Error("Brevo double opt-in request failed.");
     }
     return;
@@ -355,8 +359,7 @@ async function syncBrevoContact(
   });
 
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    console.error(operationalEvent("auth_email", "brevo_contact_sync_failed", "error", { status: response.status, detail }));
+    console.error(operationalEvent("auth_email", "brevo_contact_sync_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
     throw new Error("Brevo contact sync failed.");
   }
 }
@@ -466,6 +469,10 @@ async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
     if (outcome === "not_configured") throw new Error("Resume recovery webhook is not configured.");
     return;
   }
+  if (job.kind === "zoho_crm_sync") {
+    await performCrmSync(env, payload);
+    return;
+  }
   if (job.kind === "book_sample_email") {
     await sendBookSampleDeliveryEmail(env, job.email);
     return;
@@ -539,6 +546,13 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
       : "";
 
     if (marketingRequested) {
+      // Opted-in sign-ups become Zoho CRM Leads (no-op unless the sync is on).
+      await queueCrmSync(env.DB, env, {
+        type: "lead",
+        source: "website_signup",
+        email,
+        description: `TRADE HUSTL3 website sign-up. Interest: ${interest}. Source: ${source}.`,
+      });
       try {
         await syncBrevoContact(env, {
           email,
@@ -705,25 +719,28 @@ const worker = {
     ctx.waitUntil(Promise.all(jobs).then(() => undefined));
   },
 
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(incoming: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const requestId = resolveRequestId(incoming);
+    // /api/internal/v1/... and /api/webhooks/... are served by the current routes.
+    const request = resolveVersionedAlias(incoming);
     const url = new URL(request.url);
     const startedAt = performance.now();
     try {
-      const response = await routeRequest(request, env, ctx, url);
-      reportRequestFailure(url.pathname, response.status, startedAt);
+      const response = await withApiContract(await routeRequest(request, env, ctx, url, requestId), url.pathname, requestId);
+      reportRequestFailure(url.pathname, response.status, startedAt, requestId);
       return response;
     } catch (error) {
-      reportRequestFailure(url.pathname, 500, startedAt);
+      reportRequestFailure(url.pathname, 500, startedAt, requestId);
       // Pages keep the framework's own error handling. API callers (the
       // builder UI, eBook downloads, signup forms, Stripe) get JSON instead of
       // Cloudflare's raw error page. Stripe still sees a 5xx and retries.
       if (!url.pathname.startsWith("/api/")) throw error;
       // Fixed area only: the path can carry resume IDs or magic-link tokens.
-      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error"));
-      return withSecurityHeaders(
+      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error", { requestId }));
+      return withApiContract(withSecurityHeaders(
         jsonResponse({ ok: false, message: "This service is temporarily unavailable. Please try again." }, 500),
         url.pathname,
-      );
+      ), url.pathname, requestId);
     }
   },
 };
@@ -736,7 +753,7 @@ function apiFailureArea(pathname: string): Parameters<typeof operationalEvent>[0
   return "document_storage";
 }
 
-async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL, requestId: string): Promise<Response> {
   if (url.protocol === "http:" && (url.hostname === "tradehustl3.com" || url.hostname === "www.tradehustl3.com")) {
     url.protocol = "https:";
     url.hostname = "tradehustl3.com";
@@ -759,7 +776,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
     return withSecurityHeaders(Response.redirect(target.toString(), 308), url.pathname);
   }
 
-  const resumeBuilderResponse = await handleResumeBuilderRoute(request, env, { recoveryContext: ctx });
+  const resumeBuilderResponse = await handleResumeBuilderRoute(request, env, { recoveryContext: ctx, requestId });
   if (resumeBuilderResponse) return withSecurityHeaders(resumeBuilderResponse, url.pathname);
 
   const ebookStripeResponse = await handleEbookStripeRoute(request, env);
@@ -801,6 +818,24 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       syncContact: (contact) => syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
+      queueCrmLead: (inquiry) => {
+        const { firstName, lastName } = splitName(inquiry.contactName);
+        return queueCrmSync(env.DB, env, {
+          type: "lead",
+          source: "program_inquiry",
+          email: inquiry.email,
+          firstName,
+          lastName,
+          company: inquiry.organization,
+          title: inquiry.role,
+          description: [
+            "TRADE HUSTL3 book program inquiry.",
+            `Program: ${inquiry.programType}. Format: ${inquiry.format}. Copies: ${inquiry.copies}.`,
+            inquiry.neededBy ? `Needed by: ${inquiry.neededBy}.` : "",
+            inquiry.message ? `Message: ${inquiry.message}` : "",
+          ].filter(Boolean).join(" "),
+        });
+      },
     }), url.pathname);
   }
 

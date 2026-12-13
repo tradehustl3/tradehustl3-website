@@ -9,7 +9,7 @@ export function requestArea(pathname: string) {
   return "page";
 }
 
-export function reportRequestFailure(pathname: string, status: number, startedAt: number) {
+export function reportRequestFailure(pathname: string, status: number, startedAt: number, requestId?: string) {
   if (status < 500) return;
   console.error({
     type: "tradehustl3_request_failure",
@@ -17,5 +17,6 @@ export function reportRequestFailure(pathname: string, status: number, startedAt
     area: requestArea(pathname),
     status,
     duration_ms: Math.max(0, Math.round(performance.now() - startedAt)),
+    ...(requestId ? { request_id: requestId } : {}),
   });
 }

@@ -16,6 +16,8 @@ import {
 } from "./cover-letter-documents";
 import type { GeneratedResume, ResumeTheme } from "./resume-documents";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
+import { requestIdHeaders } from "./api-contract";
+import { consumeRateLimit } from "./rate-limit";
 
 const SITE_URL = "https://tradehustl3.com";
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5";
@@ -141,17 +143,7 @@ async function checkRateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<boolean> {
-  const now = Math.floor(Date.now() / 1000);
-  const windowStart = Math.floor(now / windowSeconds) * windowSeconds;
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count)
-     VALUES (?, ?, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1 ELSE 1 END,
-       window_start = excluded.window_start
-     RETURNING count`,
-  ).bind(bucket, windowStart).first<{ count: number }>();
-  return Boolean(row && row.count <= limit);
+  return consumeRateLimit(env.DB, bucket, limit, windowSeconds);
 }
 
 
@@ -329,7 +321,7 @@ async function callGeminiCoverLetter(
   const model = env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const response = await (dependencies.geminiFetch ?? fetch)(`${bridgeUrl}/generate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}`, ...requestIdHeaders(dependencies.requestId) },
     body: JSON.stringify({
       model,
       systemInstruction: { parts: [{ text: coverLetterSystemPrompt() }] },

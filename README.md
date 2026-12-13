@@ -107,6 +107,34 @@ When a signed-in customer saves a new resume draft, the Worker posts `{resumeId,
 
 Purchase-status returns `404` for an unknown or deleted resume, `{ok: true, paid: true}` once Stripe has confirmed payment (even if later refunded), and `{ok: true, paid: false}` otherwise. n8n must send a reminder only on `ok === true && paid === false`.
 
+- A call n8n rejects or that times out is queued as a `resume_recovery_webhook` job in `lead_delivery_jobs` and retried by the cron with the same backoff, dead-letter and alert rules as lead deliveries. n8n still re-checks purchase and opt-out before any email, so a late delivery is safe.
+
+## API conventions (from the Dec 2026 API audit)
+
+- Every `/api/` response carries `X-Request-Id`. A caller's well-formed ID (8-128 of `A-Z a-z 0-9 . _ : -`) is kept; otherwise one is created. The Worker forwards it to n8n and the Resume AI bridge, and logs it on 5xx.
+- JSON errors keep `ok` and `message` and add `error: {code, message}` and `requestId`. Webhook replies to Stripe are unchanged.
+- Versioned aliases (the old paths keep working; move callers to these):
+  - `/api/internal/v1/funnel-snapshot` -> `/api/resume-builder/internal/agent1/funnel-snapshot`
+  - `/api/internal/v1/purchase-status` -> `/api/resume-builder/internal/n8n/purchase-status`
+  - `/api/internal/v1/smoke/session` -> `/api/resume-builder/internal/smoke/session`
+  - `/api/webhooks/stripe/ebook` -> `/api/stripe/webhook`
+  - `/api/webhooks/stripe/resume-builder` -> `/api/resume-builder/stripe/webhook`
+- State-changing browser routes need a trusted `Origin` or, when a browser omits it, `Sec-Fetch-Site: same-origin`.
+- All rate limits use `worker/rate-limit.ts`.
+
+## Zoho CRM sync
+
+Off by default. When on, the Worker queues (never calls Zoho during a customer request):
+- opted-in website sign-ups and book program inquiries as Leads, matched by email (an existing Lead is never renamed);
+- the first confirmed payment of each Resume Builder package and eBook order as a Contact (matched by email) plus one `Closed Won` Deal.
+
+The cron delivers queued `zoho_crm_sync` jobs with retries, dead-lettering and an operations alert. Settings, all in Cloudflare (never in code):
+- `ZOHO_CRM_SYNC_MODE` (variable): `live` to turn it on.
+- `ZOHO_CRM_CLIENT_ID`, `ZOHO_CRM_CLIENT_SECRET`, `ZOHO_CRM_REFRESH_TOKEN` (encrypted secrets): a Zoho API Console client and a refresh token with scopes `ZohoCRM.modules.leads.ALL,ZohoCRM.modules.contacts.ALL,ZohoCRM.modules.deals.CREATE`.
+- `ZOHO_CRM_ACCOUNTS_URL`, `ZOHO_CRM_API_DOMAIN` (variables, optional): defaults `https://accounts.zoho.com` and `https://www.zohoapis.com`; set the `.eu`, `.in`, `.com.au` (etc.) hosts if the CRM account is in another data center. Only Zoho-owned hosts are accepted.
+
+Refunds are not yet mirrored to CRM.
+
 ## Verified customer reviews
 
 The Resume Builder review pipeline is limited to verified paid orders. A review invitation is queued after a successful Resume Builder checkout and becomes eligible for email delivery three days later. The existing scheduled Worker sends a private 30-day review link through Brevo.
