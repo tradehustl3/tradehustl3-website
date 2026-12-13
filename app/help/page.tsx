@@ -18,7 +18,7 @@ export default function HelpPage() {
   return (
     <PolicyPage eyebrow="HUSTL3 BOT ANSWERS" title="HELP AND FAQ" summary={PAGE_DESCRIPTION} showUpdated={false}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonForScript(helpFaqStructuredData()) }} />
-      <nav aria-label="Help topics">
+      <nav className="help-topics" aria-label="Help topics">
         <ul>
           {HELP_TOPICS.map((topic) => (
             <li key={topic.id}><a href={`#${topic.id}`}>{topic.label}</a></li>

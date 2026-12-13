@@ -642,7 +642,8 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 .rb-bullet-card { margin-top: 12px; padding: 14px; border: 1px solid var(--rb-border); border-radius: var(--rb-radius); background: var(--rb-soft); }
 .rb-bullet-version strong, .rb-bullet-card > label { display: block; margin-bottom: 4px; color: var(--rb-text); font-size: 13px; font-weight: 600; }
 .rb-bullet-version p { margin: 0 0 12px; color: var(--rb-text-2); font-size: 14px; line-height: 1.55; }
-.rb-bullet-card textarea { font-size: 15px; }
+/* 16px keeps iOS Safari from zooming the page when a customer edits a bullet. */
+.rb-bullet-card textarea { font-size: 16px; }
 .rb-bullet-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 .rb-bullet-actions button {
   min-height: 40px;
@@ -807,6 +808,9 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-wiz-percent, .rb-wiz-step-count { display: none; }
   .rb-wiz-page .rb-wiz-intro { margin-top: 16px; }
   .rb-wiz-page .rb-wiz-intro > p { font-size: 15px; }
+  /* The intro explains the builder once. After the first question it pushed every
+     later question halfway down a phone screen, so it steps aside. */
+  .rb-wiz-page:has(.rb-wiz:not([data-step="0"])) .rb-wiz-intro { display: none; }
   .rb-wiz-progress { padding: 12px 14px; }
   .rb-wiz-dots { gap: 4px; }
   .rb-wiz-dot small { display: none; }

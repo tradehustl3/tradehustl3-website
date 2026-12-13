@@ -18,7 +18,7 @@ let captureFailure;
 const checks = [];
 try {
   let target;
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((item) => item.type === "page"); } catch { /* starting */ }
     if (target) break;
     if (chrome.exitCode !== null) throw new Error("Chromium did not start");

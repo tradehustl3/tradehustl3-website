@@ -147,7 +147,7 @@ export function HelpBot() {
   };
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-floating-help="">
       {open ? (
         <div
           ref={panelRef}

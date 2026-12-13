@@ -692,13 +692,19 @@
   .headerInner:has(.hubNav) .brand > span { padding: 4px 8px 5px; }
   .headerInner:has(.hubNav) .brand img { height: 34px; }
   .headerInner:has(.hubNav) .brand span span { font-size: .55rem; }
+  /* The five shortcuts stay on one row on phones. Where they don't fit (small
+     phones), the row scrolls sideways and fades at the right edge as a hint,
+     instead of wrapping "Resources" onto a second row of short tap targets. */
   .hubNav .navLinks {
     flex-wrap: nowrap;
     justify-content: space-evenly;
     gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
-  /* Four links share one row on phones; the size steps down so 320px screens still fit. */
-  .hubNav .navLink { font-size: clamp(.72rem, 3.15vw, .92rem); white-space: nowrap; }
+  .hubNav .navLinks::-webkit-scrollbar { display: none; }
+  .hubNav .navLink { flex: none; font-size: clamp(.8125rem, 3.4vw, .92rem); white-space: nowrap; }
   .hubNav .hubSampleLink {
     position: absolute;
     inset: 11px 14px auto auto;
@@ -729,9 +735,14 @@
   .navIndicator, .navLink, .navLink::after, .headerCta { transition: none; }
 }
 
-/* Give the five shortcuts a second row on narrow phones. */
+/* Narrow phones: the row scrolls instead of wrapping (see the 720px block). */
 @media (max-width: 380px) {
   .headerInner .hubNav { min-width: 0; max-width: 100%; }
-  .headerInner .hubNav .navLinks { flex-wrap: wrap; gap: 0 12px; justify-content: center; }
-  .headerInner .hubNav .navLink { min-height: 36px; display: inline-flex; align-items: center; }
+  .headerInner .hubNav .navLinks {
+    justify-content: flex-start;
+    gap: 0 16px;
+    padding-right: 28px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
 }
