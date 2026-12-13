@@ -70,6 +70,7 @@ export function SignupForm({ mode = "general" }: { mode?: "general" | "sample" }
         {
           email: form.get("email"),
           interest: form.get("interest"),
+          marketingConsent: !isSample,
           utm_source: form.get("utm_source"),
           utm_medium: form.get("utm_medium"),
           utm_campaign: form.get("utm_campaign"),

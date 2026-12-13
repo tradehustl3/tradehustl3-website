@@ -99,7 +99,7 @@ export function ResourceForm({
 
     try {
       const result = await submitSignup(
-        { email, interest: resolvedSignupInterest, ...(marketingConsent !== undefined ? { marketingConsent } : {}), ...collectUtm() },
+        { email, interest: resolvedSignupInterest, marketingConsent: marketingConsent ?? (data.get('newsletter') === 'on'), ...collectUtm() },
         {
           trackMetaLead,
           fallbackErrorMessage: 'We could not save your request. Please try again.',
@@ -125,6 +125,12 @@ export function ResourceForm({
             <label htmlFor={`${id}-email`}>Email address</label>
             <input id={`${id}-email`} name="email" type="email" autoComplete="email" required />
           </div>
+          {marketingConsent === undefined && (
+            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", gridColumn: "1 / -1" }}>
+              <input name="newsletter" type="checkbox" style={{ width: "1rem", height: "1rem", minHeight: 0 }} />
+              Also send me HUSTL3 News and book updates (optional).
+            </label>
+          )}
           {conversion ? (
             <ConversionCta variant="resource" type="submit" loading={status === 'submitting'}
               data-primary-cta="true" data-cta={ctaId} data-item={metaLeadContentName}

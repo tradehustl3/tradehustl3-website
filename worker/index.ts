@@ -1,3 +1,4 @@
+import { requestConfirmation, useCampaigns, type CampaignsEnv } from "./zoho-campaigns";
 import { alertExhaustedJob, sendTransactional, testAgents, type MailEnv } from "./transactional-email";
 /** Cloudflare Worker entry point for the TRADE HUSTL3 website. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
@@ -17,7 +18,7 @@ import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv {
+interface Env extends CampaignsEnv, MailEnv, ResumeBuilderEnv, EbookStripeEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -418,7 +419,7 @@ async function sendBookSampleDeliveryEmail(env: Env, email: string): Promise<voi
   if (!response.ok) throw new Error(`book-sample delivery failed with status ${response.status}.`);
 }
 
-type LeadDeliveryKind = "brevo_contact" | "top_trades_email" | "book_sample_email";
+type LeadDeliveryKind = "campaigns_signup" | "brevo_contact" | "top_trades_email" | "book_sample_email";
 
 type LeadDeliveryJob = {
   job_id: string;
@@ -464,7 +465,13 @@ async function queueLeadDelivery(
 
 async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void> {
   const payload = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
+  if (job.kind === "campaigns_signup") {
+    if (payload.doubleOptIn !== true) throw new Error("Missing confirmation request");
+    await requestConfirmation(env, job.email, trackingValue(payload.source) || "website");
+    return;
+  }
   if (job.kind === "brevo_contact") {
+    if (useCampaigns(env, job.email)) throw new Error("Review pending legacy signup before migration");
     await syncBrevoContact(env, {
       email: job.email,
       interest: trackingValue(payload.interest),
@@ -595,24 +602,30 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
 
     const source = signupSourceForInterest(interest);
 
+    const campaigns = useCampaigns(env, email);
+    const marketingRequested = campaigns ? body.marketingConsent === true : body.marketingConsent !== false;
+    if (campaigns && !marketingRequested && !["Top 10 Trades", "The TRADE HUSTL3 Book", "Book 7-Page Sample"].includes(interest)) {
+      return jsonResponse({ ok: false, message: "Please confirm that you want to receive updates." }, 400);
+    }
     await env.DB.prepare(
       `INSERT INTO subscribers (email, interest, source, status)
-       VALUES (?, ?, ?, 'active')
+       VALUES (?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          interest = excluded.interest,
          source = excluded.source,
-         status = 'active'`,
-    ).bind(email, interest, source).run();
+         status = CASE WHEN subscribers.status IN ('active','unsubscribed','blocked','suppressed')
+                       THEN subscribers.status ELSE excluded.status END`,
+    ).bind(email, interest, source, !marketingRequested ? "resource_only" : campaigns ? "pending" : "active").run();
 
-    const marketingRequested = body.marketingConsent !== false;
-    const confirmationRequired = marketingRequested && doubleOptInTemplateId(env) !== null;
-    const confirmNote = confirmationRequired
+    const confirmationRequired = marketingRequested && (campaigns || doubleOptInTemplateId(env) !== null);
+    let confirmNote = confirmationRequired
       ? " To join TRADE HUSTL3 updates, use the separate confirmation email."
       : "";
 
     if (marketingRequested) {
       try {
-        await syncBrevoContact(env, {
+        if (campaigns) await requestConfirmation(env, email, source);
+        else await syncBrevoContact(env, {
           email,
           interest,
           source,
@@ -622,10 +635,10 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
           doubleOptIn: true,
         });
       } catch (error) {
-        console.error(operationalEvent("auth_email", "subscriber_brevo_sync_deferred", "warning", {
+        console.error(operationalEvent("auth_email", campaigns ? "subscriber_campaigns_sync_deferred" : "subscriber_brevo_sync_deferred", "warning", {
           error: deliveryError(error),
         }));
-        await queueLeadDelivery(env, email, "brevo_contact", {
+        const queued = await queueLeadDelivery(env, email, campaigns ? "campaigns_signup" : "brevo_contact", {
           interest,
           source,
           utmSource: trackingValue(body.utm_source),
@@ -633,6 +646,12 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
           utmCampaign: trackingValue(body.utm_campaign),
           doubleOptIn: true,
         }, error);
+        if (campaigns) confirmNote = queued ? " Newsletter confirmation is delayed." : " Newsletter signup is unavailable.";
+        if (campaigns && !["Top 10 Trades", "The TRADE HUSTL3 Book", "Book 7-Page Sample"].includes(interest)) {
+          return jsonResponse({ ok: queued, message: queued
+            ? "Confirmation is delayed. We'll retry automatically."
+            : "We couldn't request confirmation. Please try again later." }, queued ? 202 : 503);
+        }
       }
     }
 
@@ -870,7 +889,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       sha256Hex,
       requestIp,
       readJsonBody,
-      syncContact: (contact) => syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
+      syncContact: (contact) => useCampaigns(env, contact.email) ? Promise.resolve() : syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
     }), url.pathname);

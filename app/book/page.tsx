@@ -409,7 +409,7 @@ export default function BookPage() {
               metaLeadContentName="book_sample"
               signupInterest="Book 7-Page Sample"
             />
-            <small className="sample-consent">No purchase required. By requesting the sample, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.</small>
+            <small className="sample-consent">No purchase required. Newsletter signup is optional. Confirm by email if you opt in. Unsubscribe anytime.</small>
           </div>
         </article>
         {/* Secondary offer: same guide and signup contract as before, folded so it
@@ -426,7 +426,7 @@ export default function BookPage() {
             <ResourceForm resourceName="Top 10 Trades guide preview" buttonLabel="Get the free guide preview"
               ctaId="top-10-trades" ctaLocation="book_page_guide" metaLeadContentName="top_10_trades"
               signupInterest="The TRADE HUSTL3 Book" successLinkLabel="Open the guide PDF" />
-            <small className="sample-consent">By unlocking the free guide, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and career updates. Unsubscribe anytime.</small>
+            <small className="sample-consent">Newsletter signup is optional. Confirm by email if you opt in. Unsubscribe anytime.</small>
           </div>
         </details>
       </section>
