@@ -71,7 +71,9 @@ test("the price line and its wording stay exactly as sold", () => {
 test("the phone audit checks the start page signed out and signed in at every size", () => {
   const audit = read("tools/visual/phone-audit.mjs");
   assert.match(audit, /const START_PAGE = /);
-  assert.match(audit, /r\.right > innerWidth \+ 1 \|\| r\.left < -1/);
+  assert.match(audit, /const vw = screen\.width \|\| innerWidth;/);
+  assert.match(audit, /r\.right > vw \+ 1 \|\| r\.left < -1/);
+  assert.match(audit, /audit\.scrollWidth > Math\.min\(audit\.innerWidth, phone\.width\) \+ 1/);
   assert.match(audit, /fullName: null/);
   assert.match(audit, /example-mechanical\.com/, "fictional address on a reserved example domain");
   assert.match(audit, /Fetch\.fulfillRequest/);

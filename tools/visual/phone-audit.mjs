@@ -87,12 +87,13 @@ const FLAT_COVERS = String.raw`[...document.querySelectorAll('[role="group"][ari
 // layer with no blur that drops below the element), and product photos that stand at an
 // angle. Lists anything visible that has gone flat.
 const FLAT_PARTS = String.raw`(() => { const edged = el => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).some(layer => { const [x, y, blur] = (layer.replace(/\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); return !layer.includes('inset') && blur === 0 && y >= 3; }); const seen = el => el.getBoundingClientRect().width > 0 && !(el.parentElement && el.parentElement.closest('details:not([open])')); const label = el => (el.textContent || el.getAttribute('alt') || el.className).trim().replace(/\s+/g, ' ').slice(0, 30); const flat = [...document.querySelectorAll('.thHome .btn.red, .thHome .careerHero .action .outline, .thHome .paths a, .thHome .work article, .thHome .resources a, .thHome .footrow, .home-resources-more > .home-extra, .book-hero .button-primary, .book-hero .button-secondary, .book-page .nav-cta-buy')].filter(seen).filter(el => !edged(el)).map(label); const level = [...document.querySelectorAll('.thHome .work .grid article img')].filter(seen).filter(img => !getComputedStyle(img).transform.startsWith('matrix3d')).map(label); return [...flat, ...level]; })()`;
-// Start page: anything wider than the screen (catches overflow even where a parent
+// Start page: anything wider than the phone's screen (measured against screen.width,
+// since an overflowing page widens innerWidth too, and caught even where a parent
 // clips it), the verified email shown twice, and the help button covering text
 // once the visitor has scrolled to the end of the card.
 const START_PAGE = String.raw`(async () => {
   const label = el => (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase());
-  const wide = [...document.querySelectorAll('main *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > innerWidth + 1 || r.left < -1); }).slice(0, 5).map(el => label(el) + ' ' + Math.round(el.getBoundingClientRect().right) + 'px');
+  const vw = screen.width || innerWidth; const wide = [...document.querySelectorAll('main *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > vw + 1 || r.left < -1); }).slice(0, 5).map(el => label(el) + ' ' + Math.round(el.getBoundingClientRect().right) + 'px');
   const ready = document.querySelector('.rb-account-ready');
   const email = ready ? [...ready.querySelectorAll('strong, small')].filter(el => el.getBoundingClientRect().width > 0 && el.textContent.includes('@')).length : 0;
   scrollTo(0, document.documentElement.scrollHeight);
@@ -182,7 +183,9 @@ try {
       const record = { phone: phone.name, width: phone.width, path, ...audit };
       results.push(record);
       console.log(`AUDIT ${JSON.stringify(record)}`);
-      if (audit.scrollWidth > audit.innerWidth + 1) problems.push(`${phone.width}px ${path} scrolls sideways (${audit.scrollWidth}px)`);
+      // Compare with the phone's own width: a page that overflows makes mobile Chrome
+      // widen its layout viewport, so innerWidth grows with it and hides the problem.
+      if (audit.scrollWidth > Math.min(audit.innerWidth, phone.width) + 1) problems.push(`${phone.width}px ${path} scrolls sideways (${audit.scrollWidth}px)`);
       if (audit.zoomInputs.length) guards.push(`${phone.width}px ${path} has input(s) under 16px that make iPhone zoom in: ${audit.zoomInputs.map((z) => z.el).join(", ")}`);
       const launcher = await evaluate(LAUNCHER);
       if (launcher && !launcher.stickyShown && launcher.gapBelow > 40) guards.push(`${phone.width}px ${path} help button floats ${launcher.gapBelow}px up over the page with no sticky button below it`);
