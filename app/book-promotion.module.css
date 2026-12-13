@@ -279,11 +279,21 @@
   .teacherOffer > .productCover { width: min(45vw, 180px); justify-self: center; }
   .teacherOffer .button { width: 100%; justify-content: center; }
 }
+/* Phones and tablets: the hero covers on the homepage and /book stand as 3D books,
+   matching the homepage bookshelf. Static tilt only, so reduced motion is unaffected. */
+@media (max-width: 900px) {
+  .home .homeCover, .bookPage .bookProducts { perspective: 900px; }
+  .home .homeCover .productCover, .bookPage .bookProducts .productCover {
+    transform: rotateY(-14deg);
+    box-shadow: 3px 3px 0 #10253a, 6px 6px 0 #f4f7fb, 8px 8px 0 #c3d1df, 10px 10px 0 #10253a, 14px 22px 26px #1c2c3c4d;
+  }
+}
 @media (forced-colors: active) {
   .benefits, .programStrip { background: Canvas; color: CanvasText; border-color: CanvasText; }
   .benefitList h3, .benefitList p, .benefitsIntro h2 span, .stage, .programStrip p span { color: CanvasText; }
   .productLink, .productLabel > span { color: LinkText; }
   .productCover { box-shadow: none; border: 1px solid CanvasText; }
+  .home .homeCover .productCover, .bookPage .bookProducts .productCover { transform: none; }
   .home .productLink:focus-visible, .bookPage .productLink:focus-visible { outline-color: Highlight; }
   .insideLink, .programStrip a { color: LinkText; }
 }
