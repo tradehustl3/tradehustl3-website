@@ -107,6 +107,34 @@ const START_PAGE = String.raw`(async () => {
 // A fictional signed-in visitor with a long address, served to the page by the
 // browser itself: no server, account or email is touched.
 const SIGNED_IN_USER = { user: { email: "marcus.reed.journeyman+hvac-field-crew@example-mechanical.com", fullName: null } };
+// Guided intake: walked as a guest from the first question to the save panel, and
+// shown to a fictional signed-in visitor. In each state it lists anything wider than
+// the screen, tap targets under 44px (the step dots must be 44px tall and fill their
+// share of the bar), a focus box drawn around the question heading, "Step N of 7"
+// shown twice, cards and buttons that lost their 3D edge, and fields the sticky
+// Back/Continue bar covers once they are focused.
+const INTAKE = String.raw`(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const vw = screen.width || innerWidth;
+  const seen = el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && !el.closest('[hidden]'); };
+  const label = el => ((el.labels && el.labels[0] ? el.labels[0].textContent : '') || el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || (typeof el.className === 'string' ? el.className.split(' ')[0] : '') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 30);
+  const wide = [...document.querySelectorAll('main *')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && (r.right > vw + 1 || r.left < -1); }).slice(0, 5).map(el => label(el) + ' ' + Math.round(el.getBoundingClientRect().right) + 'px');
+  const small = [...document.querySelectorAll('.rb-header a[href], .rb-header button, .rb-wiz button, .rb-wiz input:not([type=checkbox]):not([type=radio]):not([type=file]), .rb-wiz select, .rb-wiz textarea')].filter(seen).filter(el => { const r = el.getBoundingClientRect(); return el.closest('.rb-wiz-dot') ? r.height < 44 : Math.min(r.width, r.height) < 44; }).slice(0, 6).map(el => { const r = el.getBoundingClientRect(); return label(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height); });
+  const a = document.activeElement; const cs = a && a !== document.body ? getComputedStyle(a) : null;
+  const focusBox = cs && /^H[1-3]$/.test(a.tagName) && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 ? label(a) : null;
+  const hit = el => /Step \d+ of \d+/.test(el.textContent);
+  const stepText = [...document.querySelectorAll('.rb-wiz *')].filter(el => seen(el) && hit(el) && ![...el.children].some(hit)).length;
+  const edged = el => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).some(layer => { const [, y, blur] = (layer.replace(/\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); return !layer.includes('inset') && blur === 0 && y >= 3; });
+  const flat = [...new Set([...document.querySelectorAll('.rb-wiz-main, .rb-wiz-progress, .rb-wiz-nav .rb-button:not(:disabled), .rb-trade-card, .rb-level-card, .rb-chip, .rb-save-progress, .rb-header .rb-exit')].filter(seen).filter(el => !edged(el)).map(el => (typeof el.className === 'string' && el.className.split(' ').find(c => c.startsWith('rb-'))) || el.tagName))];
+  const nav = document.querySelector('.rb-wiz-nav');
+  const fields = [...document.querySelectorAll('.rb-wiz-main input:not([type=checkbox]):not([type=radio]):not([type=file]), .rb-wiz-main textarea')].filter(seen);
+  const hidden = [];
+  if (nav && seen(nav) && getComputedStyle(nav).position === 'sticky') for (const f of fields) { scrollTo(0, 0); await wait(60); f.focus(); await wait(160); const n = nav.getBoundingClientRect(); const r = f.getBoundingClientRect(); if (r.bottom > n.top + 2 && r.top < n.bottom - 2) hidden.push(label(f)); }
+  if (fields.length) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); scrollTo(0, 0); }
+  return { scrollWidth: document.documentElement.scrollWidth, wide, small, focusBox, stepText, flat, hidden: hidden.slice(0, 4) };
+})()`;
+const FILL_TARGET_JOB = String.raw`(() => { const i = document.querySelector('.rb-wiz-step input'); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'HVAC Service Technician'); i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`;
+const CLEAR_STORAGE = "(localStorage.clear(), sessionStorage.clear(), true)";
 const TAP_ROWS = String.raw`[...document.querySelectorAll('[data-th3-footer] nav a[href], [data-th3-footer] .rb-footer-links a[href], .help-links a[href], .book-hero-formats a[href], .book-schools-email a[href], ul[aria-label="BLS Occupational Outlook Handbook pages"] a[href]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('details:not([open])'); }).map(el => ({ text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), h: Math.round(el.getBoundingClientRect().height) })).filter(x => x.h < 44)`;
 const HUB_ROW = String.raw`(() => { const links = [...document.querySelectorAll('nav[aria-label="Primary navigation"] a[href]:not([data-location="sticky_header"])')]; if (!links.length) return null; const tops = new Set(links.map(a => Math.round(a.getBoundingClientRect().top))); return { rows: tops.size, shortest: Math.min(...links.map(a => Math.round(a.getBoundingClientRect().height))) }; })()`;
 try {
@@ -171,6 +199,57 @@ try {
     if (result.covered.length) guards.push(`${where} help button covers: ${result.covered.join(", ")}`);
   };
 
+  const checkIntake = (phone, state, result) => {
+    const where = `${phone.width}px /resume-builder/intake (${state})`;
+    if (result.scrollWidth > phone.width + 1 || result.wide.length) guards.push(`${where} is wider than the screen: ${result.wide.join(", ") || `${result.scrollWidth}px`}`);
+    if (result.small.length) guards.push(`${where} has tap targets under 44px: ${result.small.join(", ")}`);
+    if (result.focusBox) guards.push(`${where} draws a focus box around the question "${result.focusBox}"`);
+    if (result.stepText > 1) guards.push(`${where} shows "Step N of 7" ${result.stepText} times`);
+    if (result.flat.length) guards.push(`${where} parts have no 3D edge: ${result.flat.join(", ")}`);
+    if (result.hidden.length) guards.push(`${where} Back/Continue bar covers the focused field: ${result.hidden.join(", ")}`);
+  };
+  // Walks the intake as a guest up to the save panel (no email is entered and nothing
+  // is sent), then loads it once more for a fictional signed-in visitor with no trade
+  // chosen, so the builder has nothing to save.
+  const auditIntake = async (phone) => {
+    const shoot = phone.width === 360 || phone.width === 390;
+    const run = async (state) => {
+      await sleep(350);
+      if (shoot) await shot(`intake-${state}-${phone.name}`);
+      const result = await evaluate(INTAKE);
+      console.log(`AUDIT ${JSON.stringify({ phone: phone.name, width: phone.width, path: `/resume-builder/intake#${state}`, ...result })}`);
+      checkIntake(phone, state, result);
+    };
+    const next = async (pick, ready, state) => {
+      if (pick) await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(pick)}); if (el) el.click(); return Boolean(el); })()`);
+      await sleep(150);
+      await evaluate("document.querySelector('.rb-wiz-nav .rb-button-primary')?.click()");
+      if (await waitFor(ready)) return true;
+      guards.push(`${phone.width}px /resume-builder/intake did not reach the ${state} step`);
+      return false;
+    };
+    await evaluate(CLEAR_STORAGE);
+    await navigate("/resume-builder/intake");
+    if (!await waitFor("document.querySelector('.rb-trade-card')")) { guards.push(`${phone.width}px /resume-builder/intake did not load the first question`); return; }
+    await run("trade");
+    if (!await next(".rb-trade-card", "document.querySelector('.rb-level-card')", "experience")) return;
+    await run("experience");
+    if (!await next(".rb-level-card", "document.querySelector('.rb-chip')", "skills")) return;
+    await run("skills");
+    if (!await next(".rb-chip:not(.rb-chip-more)", "document.querySelector('.rb-wiz[data-step=\"3\"] .rb-wiz-step input')", "target job")) return;
+    await run("target-job");
+    await evaluate(FILL_TARGET_JOB);
+    if (!await next(null, "document.querySelector('.rb-save-progress')", "save")) return;
+    await run("save");
+    await evaluate(CLEAR_STORAGE);
+    await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/resume-builder/me*", requestStage: "Request" }] });
+    await navigate("/resume-builder/intake");
+    if (await waitFor("document.querySelector('.rb-wiz label.rb-upload-zone')", 60)) await run("signed-in");
+    else guards.push(`${phone.width}px /resume-builder/intake did not load for a signed-in visitor`);
+    await send("Fetch.disable");
+    await evaluate(CLEAR_STORAGE);
+  };
+
   for (const phone of PHONES) {
     await send("Emulation.setDeviceMetricsOverride", { width: phone.width, height: phone.height, deviceScaleFactor: 1, mobile: true, screenWidth: phone.width, screenHeight: phone.height });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -219,6 +298,7 @@ try {
         await send("Fetch.disable");
         await navigate(path);
       }
+      if (path === "/resume-builder/intake") { await auditIntake(phone); await navigate(path); }
       if (!audit.viewportMeta || !/width=device-width/.test(audit.viewportMeta)) problems.push(`${path} has no device-width viewport`);
       if (phone.width === 360 && SHOT_WIDTHS.has(360)) await shot(`first-${phone.name}${path.replace(/\//g, "_") || "_home"}`);
     }
