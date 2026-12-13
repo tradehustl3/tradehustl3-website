@@ -1088,8 +1088,9 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
    ============================================================ */
 @media (max-width: 720px) {
   /* Focusing a field (or the browser scrolling to it) keeps it clear of the
-     sticky Back/Continue bar at the bottom of the screen. */
-  html:has(.rb-intake-page) { scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+     sticky Back/Continue bar at the bottom of the screen. A margin on the fields,
+     not scroll-padding on the page, so scrolling to the save panel is unchanged. */
+  .rb-intake-page .rb-wiz-main :is(input, textarea, select) { scroll-margin-bottom: calc(140px + env(safe-area-inset-bottom)); }
 
   /* Header: logo link and Exit builder at full finger size. */
   .rb-intake-page .rb-header-inner { padding-block: 8px; }

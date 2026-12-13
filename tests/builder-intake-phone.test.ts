@@ -31,13 +31,13 @@ test("the intake phone styles are scoped to the intake page", () => {
   assert.match(read("app/resume-builder/intake/page.tsx"), /className="rb-page rb-intake-page rb-wiz-page"/);
   const body = phone.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^@media[^{]*\{/, "");
   for (const rule of body.match(/[^{}]+\{/g) ?? []) {
-    if (rule.trim().startsWith("html:has(.rb-intake-page)")) continue;
-    for (const selector of rule.replace("{", "").split(",")) assert.match(selector.trim(), /^\.rb-intake-page /, selector);
+    for (const selector of rule.replace("{", "").split(/,(?![^(]*\))/)) assert.match(selector.trim(), /^\.rb-intake-page /, selector);
   }
 });
 
 test("focused fields stay clear of the sticky Back/Continue bar", () => {
-  assert.match(phone, /html:has\(\.rb-intake-page\) \{ scroll-padding-bottom: calc\(140px \+ env\(safe-area-inset-bottom\)\); \}/);
+  assert.match(phone, /\.rb-intake-page \.rb-wiz-main :is\(input, textarea, select\) \{ scroll-margin-bottom: calc\(140px \+ env\(safe-area-inset-bottom\)\); \}/);
+  assert.doesNotMatch(css, /scroll-padding-bottom/, "page scroll-padding would move the save panel off the top of the screen");
   assert.match(phone, /\.rb-intake-page \.rb-wiz-nav \{[^}]*padding-bottom: calc\(12px \+ env\(safe-area-inset-bottom\)\);/);
 });
 
