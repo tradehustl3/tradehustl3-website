@@ -6,6 +6,7 @@ import { storedStyle, defaultStyle, firstBuildTrack, isCareerTrack, isTemplateKe
 import { errorKind } from "./resume-safe-log";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
+import { enqueueDeliveryJob } from "./delivery-queue";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -947,7 +948,13 @@ async function createResume(request: Request, env: ResumeBuilderEnv, dependencie
   // eligible for recovery. Never trust an uploaded resume's contact address.
   const email = user.email.trim();
   const emailEligible = isValidEmail(email);
-  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env);
+  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env, (delivery, error) => enqueueDeliveryJob(env.DB, {
+    jobId: `resume_recovery_webhook:${delivery.resumeId}`,
+    email: delivery.email,
+    kind: "resume_recovery_webhook",
+    payload: { resumeId: delivery.resumeId },
+    error,
+  }));
   return json({ ok: true, resumeId, status: "draft", price: { amount: RESUME_PRICE_CENTS, currency: "usd" } }, 201);
 }
 

@@ -64,7 +64,7 @@ test("lead delivery failures are recoverable and production health is observable
 
   assert.match(worker, /queueLeadDelivery/);
   assert.match(worker, /runLeadDeliveryRetries/);
-  assert.match(worker, /dead_letter/);
+  assert.match(read("worker/delivery-queue.ts"), /dead_letter/);
   assert.match(worker, /emailDelivered/);
   assert.match(worker, /\/api\/health/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS lead_delivery_jobs/);

@@ -16,6 +16,8 @@ import { handleProgramInquiry } from "./book-program-inquiry";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
+import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
+import { deliverResumeRecovery } from "./resume-recovery";
 
 interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv {
   ASSETS: Fetcher;
@@ -425,51 +427,19 @@ async function sendBookSampleDeliveryEmail(env: Env, email: string): Promise<voi
   if (!response.ok) throw new Error(`book-sample delivery failed with status ${response.status}.`);
 }
 
-type LeadDeliveryKind = "brevo_contact" | "top_trades_email" | "book_sample_email";
-
-type LeadDeliveryJob = {
-  job_id: string;
-  email: string;
-  kind: LeadDeliveryKind;
-  payload_json: string;
-  attempts: number;
-};
-
-function deliveryError(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
-}
-
 async function queueLeadDelivery(
   env: Env,
   email: string,
-  kind: LeadDeliveryKind,
+  kind: DeliveryJobKind,
   payload: Record<string, unknown>,
   error: unknown,
 ): Promise<boolean> {
-  try {
-    const jobId = `${kind}:${await sha256Hex(email)}`;
-    await env.DB.prepare(
-      `INSERT INTO lead_delivery_jobs
-       (job_id, email, kind, payload_json, status, attempts, next_attempt_at, last_error, updated_at)
-       VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, CURRENT_TIMESTAMP)
-       ON CONFLICT(job_id) DO UPDATE SET
-         payload_json = excluded.payload_json,
-         status = 'pending',
-         next_attempt_at = excluded.next_attempt_at,
-         last_error = excluded.last_error,
-         updated_at = CURRENT_TIMESTAMP`,
-    ).bind(jobId, email, kind, JSON.stringify(payload), Math.floor(Date.now() / 1000) + 300, deliveryError(error)).run();
-    return true;
-  } catch (queueError) {
-    console.error(operationalEvent("delivery_queue", "lead_delivery_queue_failed", "error", {
-      kind,
-      error: deliveryError(queueError),
-    }));
-    return false;
-  }
+  const queued = await enqueueDeliveryJob(env.DB, { jobId: `${kind}:${await sha256Hex(email)}`, email, kind, payload, error });
+  if (!queued) console.error(operationalEvent("delivery_queue", "lead_delivery_queue_failed", "error", { kind }));
+  return queued;
 }
 
-async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void> {
+async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
   const payload = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
   if (job.kind === "brevo_contact") {
     await syncBrevoContact(env, {
@@ -490,73 +460,24 @@ async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void
     await sendTopTradesDeliveryEmail(env, job.email, `${SITE_URL}${FREE_SAMPLE_ROUTE}?token=${encodeURIComponent(token)}`);
     return;
   }
-  await sendBookSampleDeliveryEmail(env, job.email);
+  if (job.kind === "resume_recovery_webhook") {
+    const resumeId = typeof payload.resumeId === "string" ? payload.resumeId : "";
+    const outcome = await deliverResumeRecovery({ resumeId, email: job.email, emailEligible: true }, env);
+    if (outcome === "not_configured") throw new Error("Resume recovery webhook is not configured.");
+    return;
+  }
+  if (job.kind === "book_sample_email") {
+    await sendBookSampleDeliveryEmail(env, job.email);
+    return;
+  }
+  throw new Error(`Unknown delivery job kind ${String(job.kind).replace(/[^a-z_]/g, "")}.`);
 }
 
 export async function runLeadDeliveryRetries(env: Env): Promise<void> {
-  if (!env.DB) return;
-  const now = Math.floor(Date.now() / 1000);
-  let jobs: LeadDeliveryJob[] = [];
-  try {
-    const result = await env.DB.prepare(
-      `SELECT job_id, email, kind, payload_json, attempts
-       FROM lead_delivery_jobs
-       WHERE status = 'pending' AND next_attempt_at <= ?
-       ORDER BY next_attempt_at ASC
-       LIMIT 25`,
-    ).bind(now).all<LeadDeliveryJob>();
-    jobs = result.results ?? [];
-  } catch (error) {
-    console.error(operationalEvent("delivery_queue", "lead_delivery_queue_unavailable", "error", {
-      error: deliveryError(error),
-    }));
-    return;
-  }
-
-  let delivered = 0;
-  let failed = 0;
-  for (const job of jobs) {
-    try {
-      await performLeadDelivery(env, job);
-      await env.DB.prepare("DELETE FROM lead_delivery_jobs WHERE job_id = ?").bind(job.job_id).run();
-      delivered += 1;
-    } catch (error) {
-      const attempts = job.attempts + 1;
-      const deadLetter = attempts >= 6;
-      const retryDelay = Math.min(21_600, 300 * (2 ** Math.min(attempts, 6)));
-      const update = await env.DB.prepare(
-        `UPDATE lead_delivery_jobs
-         SET attempts = ?, status = ?, next_attempt_at = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE job_id = ? AND status = 'pending' AND attempts = ?`,
-      ).bind(attempts, deadLetter ? "dead_letter" : "pending", now + retryDelay, deliveryError(error), job.job_id, job.attempts).run();
-      if (deadLetter && update.meta.changes === 1) {
-        try {
-          await alertExhaustedJob(env, job.kind, attempts);
-        } catch {
-          console.error(operationalEvent("delivery_queue", "operations_alert_failed", "error", { kind: job.kind }));
-        }
-      }
-      console.error(operationalEvent(
-        "delivery_queue",
-        deadLetter ? "lead_delivery_dead_letter" : "lead_delivery_retry_failed",
-        deadLetter ? "error" : "warning",
-        {
-          jobId: job.job_id,
-          kind: job.kind,
-          attempts,
-          error: deliveryError(error),
-        },
-      ));
-      failed += 1;
-    }
-  }
-  if (jobs.length) {
-    console.log(operationalEvent("delivery_queue", "lead_delivery_sweep_complete", failed ? "warning" : "info", {
-      attempted: jobs.length,
-      delivered,
-      failed,
-    }));
-  }
+  await runDeliveryRetries(env.DB, {
+    perform: (job) => performLeadDelivery(env, job),
+    onDeadLetter: (job, attempts) => alertExhaustedJob(env, job.kind, attempts),
+  });
 }
 
 async function subscribe(request: Request, env: Env): Promise<Response> {
