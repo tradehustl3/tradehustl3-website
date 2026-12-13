@@ -1680,3 +1680,127 @@ footer .thHome {
 .home-resources-more [id] {
   scroll-margin-top: 16px;
 }
+
+/* Phones and tablets: the homepage bookshelf's 3D look carried through the whole page.
+   Buttons stand on a solid edge and press down when tapped, cards and the guide rows sit
+   on a stacked slab like the resume paper, product photos stand at an angle like the
+   books, and section titles are raised like the hero title. Depth comes from shadows,
+   which take no layout space, so nothing moves or widens the page. The press is skipped
+   under reduced motion, and forced-colors mode drops shadows by itself; tilts are
+   flattened there below. */
+@media (max-width: 900px) {
+  .thHome .careerHero .action .outline {
+    min-height: 44px;
+    box-shadow:
+      inset 0 1px #ffffff40,
+      0 4px #a8741a,
+      0 9px 14px #00112766;
+  }
+  .thHome .paths a,
+  .thHome article,
+  .thHome .resources a {
+    box-shadow:
+      inset 0 2px #fff,
+      0 3px 0 #d6e2ee,
+      0 6px 0 #9fb6cc,
+      2px 9px 0 #f3f8ff,
+      3px 11px 0 #8fa7c1,
+      8px 20px 24px -8px #15395c55;
+  }
+  .thHome .paths,
+  .thHome .grid {
+    row-gap: 22px;
+  }
+  .thHome .resources a {
+    margin-bottom: 14px;
+    padding-inline: 14px;
+    border-radius: 12px;
+    background: linear-gradient(#fff, #eef5fc);
+  }
+  .thHome .work .grid article img {
+    transform: perspective(600px) rotateY(-12deg);
+    filter: drop-shadow(5px 8px 5px #0d2b4a33);
+  }
+  .thHome .work h2,
+  .thHome .resources h2 {
+    text-shadow:
+      0 1px 0 #fff,
+      0 2px 0 #b9cbdd,
+      0 3px 0 #8fa7c1,
+      0 7px 10px #0d2b4a33;
+  }
+  .thHome .shelf h2 {
+    text-shadow:
+      0 2px 0 #04152a,
+      0 4px 0 #0b2a4d,
+      0 9px 14px #0008;
+  }
+  .thHome .footrow {
+    box-shadow:
+      inset 0 1px #2f5583,
+      0 6px 0 #031020,
+      0 16px 22px -6px #0007;
+  }
+  .home-resources-more {
+    padding: 14px 4% 20px;
+    background: linear-gradient(#f3f8ff, #e6f0fa);
+  }
+  .home-resources-more > .home-extra {
+    margin-bottom: 14px;
+    border: 1px solid #fff;
+    border-radius: 12px;
+    box-shadow:
+      inset 0 2px #fff,
+      0 3px 0 #d6e2ee,
+      0 6px 0 #9fb6cc,
+      8px 16px 20px -8px #15395c44;
+  }
+  .home-resources-more > .home-extra > summary {
+    min-height: 44px;
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .thHome .btn,
+  .thHome .tabs button,
+  .thHome .botcall,
+  .thHome .paths a,
+  .thHome .resources a,
+  .home-resources-more > .home-extra > summary {
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+  .thHome .btn:active,
+  .thHome .tabs button:active,
+  .thHome .botcall:active {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 1px 1px #ffffff70,
+      0 1px #05192f,
+      0 4px 8px #04183138;
+  }
+  .thHome .btn.red:active {
+    box-shadow:
+      inset 0 2px 1px #ff7676,
+      0 2px #850819,
+      0 5px 9px #17070b44;
+  }
+  .thHome .paths a:active,
+  .thHome .resources a:active,
+  .home-resources-more > .home-extra > summary:active {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 2px #fff,
+      0 2px 0 #9fb6cc,
+      0 6px 10px -4px #15395c44;
+  }
+}
+@media (forced-colors: active) {
+  .thHome .work .grid article img,
+  .thHome .paths svg {
+    transform: none;
+    filter: none;
+  }
+}
