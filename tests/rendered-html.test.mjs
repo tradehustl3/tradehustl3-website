@@ -1672,3 +1672,22 @@ test("uses the official navy, red, and gold palette", async () => {
   assert.match(css, /background:\s*var\(--red\)/i);
   assert.match(css, /color:var\(--gold\)|border[^;]*var\(--gold\)/i);
 });
+
+// Gap 6 (API audit, Dec 2026): a vendor API key must never verify a signed
+// sample link. A link signed with BREVO_API_KEY used to unlock both PDFs.
+test("sample links signed with the Brevo API key are rejected", async () => {
+  const worker = await loadWorker();
+  const brevoKey = "test-brevo-key";
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const env = { BREVO_API_KEY: brevoKey, SAMPLE_TOKEN_SECRET: "guide-token-secret", BOOK_SAMPLE_TOKEN_SECRET: "book-token-secret" };
+
+  const book = await worker.fetch(
+    new Request(`https://tradehustl3.com/api/book-sample?token=${legacyBookSampleToken(brevoKey)}`),
+    env, ctx,
+  );
+  assert.equal(book.status, 302);
+
+  const guideToken = await signupGuideEmailToken(worker, { BREVO_API_KEY: brevoKey, SAMPLE_TOKEN_SECRET: brevoKey });
+  const guide = await worker.fetch(new Request(`https://tradehustl3.com/api/free-sample?token=${guideToken}`), env, ctx);
+  assert.equal(guide.status, 302);
+});

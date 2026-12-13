@@ -233,10 +233,17 @@ async function verifiedByAnySecret(
   return results.some(Boolean);
 }
 
+/** Secrets accepted when verifying sample links. Only dedicated signing
+ * secrets belong here: a vendor API key (BREVO_API_KEY was accepted for links
+ * issued before the dedicated secrets existed, all of which expired after
+ * seven days) must never double as a signing key, because a leak of either
+ * would then expose both. */
 function sampleTokenSecrets(env: Env): string[] {
-  // BREVO_API_KEY remains verification-only for the seven-day lifetime of
-  // legacy links. Newly minted credentials always use the dedicated secret.
-  return [env.SAMPLE_TOKEN_SECRET?.trim(), env.BREVO_API_KEY?.trim()].filter((secret): secret is string => Boolean(secret));
+  return [env.SAMPLE_TOKEN_SECRET?.trim()].filter((secret): secret is string => Boolean(secret));
+}
+
+function bookSampleTokenSecrets(env: Env): string[] {
+  return [env.BOOK_SAMPLE_TOKEN_SECRET?.trim()].filter((secret): secret is string => Boolean(secret));
 }
 
 // The signed book_sample segment keeps old book links distinct from guide links.
@@ -738,7 +745,7 @@ async function serveBookSample(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const cookieToken = cookieValue(request, BOOK_SAMPLE_COOKIE_NAME);
   const token = url.searchParams.get("token") || "";
-  const secrets = [env.BOOK_SAMPLE_TOKEN_SECRET?.trim(), env.BREVO_API_KEY?.trim()].filter((secret): secret is string => Boolean(secret));
+  const secrets = bookSampleTokenSecrets(env);
   const cookieGranted = await verifiedByAnySecret(cookieToken, secrets, isValidBookSampleToken);
   const tokenGranted = await verifiedByAnySecret(token, secrets, isValidBookSampleToken);
 
