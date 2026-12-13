@@ -40,7 +40,7 @@ test("a page's date changes only with its wording: fingerprints match the record
   const changed = Object.entries(manifest.pages)
     .filter(([path, { fingerprint: recorded }]) => current[path] !== recorded)
     .map(([path]) => path);
-  assert.deepEqual(changed, [], `Page wording changed without a sitemap date update: ${changed.join(", ")}. ${REFRESH_HINT}`);
+  assert.deepEqual(changed, [], `Page wording changed without a sitemap date update: ${changed.map((path) => `${path} (fingerprint now ${current[path]})`).join(", ")}. ${REFRESH_HINT}`);
 });
 
 test("fingerprints ignore site chrome and markup, but not words", () => {

@@ -196,12 +196,14 @@ export default function ResourceCenterPage() {
           ))}
         </div>
         <p className={styles.sourceNote}>
-          Source: BLS Occupational Outlook Handbook (
-          {LABOR_MARKET_FACTS.map((fact, index) => (
-            <span key={fact.id}>{index > 0 ? ", " : ""}<a href={fact.sourceUrl} rel="noopener">{fact.label}</a></span>
-          ))}
-          ). Electricians and HVAC are included in the broader groups, so these numbers should not be added together.
+          Source: BLS Occupational Outlook Handbook. Electricians and HVAC are included in the broader groups, so these
+          numbers should not be added together.
         </p>
+        <ul className={styles.sourceLinks} aria-label="BLS Occupational Outlook Handbook pages">
+          {LABOR_MARKET_FACTS.map((fact) => (
+            <li key={fact.id}><a href={fact.sourceUrl} rel="noopener">{fact.label}</a></li>
+          ))}
+        </ul>
       </section>
 
       <section className={styles.section} aria-labelledby="next-title">

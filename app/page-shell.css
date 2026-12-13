@@ -641,6 +641,12 @@
   .policy-header nav { font-size: 12px; }
   .policy-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
   .book-sticky-formats { display: inline-flex; align-items: center; min-height: 44px; }
+  .book-hero-formats a, .book-schools-email a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Help answers end with one to three next-step links. On a phone they stack as
+     full-height rows instead of a 22px line joined by dots. */
+  .policy-page .help-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .policy-page .help-links-sep { display: none; }
+  .policy-page .help-links a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .book-page *, .book-page *::before, .book-page *::after { scroll-behavior: auto !important; }

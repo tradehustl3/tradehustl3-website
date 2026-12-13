@@ -79,6 +79,15 @@ const problems = [];
 const guards = [];
 const LAUNCHER = String.raw`(() => { const root = document.querySelector('[data-floating-help]'); const b = root?.querySelector('button'); if (!b) return null; const r = b.getBoundingClientRect(); if (!r.width) return null; return { gapBelow: Math.round(innerHeight - r.bottom), stickyShown: document.documentElement.dataset.mobileSticky === 'shown' }; })()`;
 const FINGER_LINKS = String.raw`[...document.querySelectorAll('footer a[href], .policy-header nav a[href], .help-topics a[href]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden'; }).map(el => ({ text: el.textContent.trim().slice(0, 30), h: Math.round(el.getBoundingClientRect().height) })).filter(x => x.h < 44)`;
+// Link rows that were made finger-sized on phones (footers, help answers, source
+// lists, book hero/schools links). Each must stay at least 44px tall.
+// Hero covers on / and /book should stand as 3D books on phones (computed transform is a matrix3d).
+const FLAT_COVERS = String.raw`[...document.querySelectorAll('[role="group"][aria-label^="The book and Teacher"] img')].filter(img => !getComputedStyle(img).transform.startsWith('matrix3d')).map(img => img.alt.slice(0, 30))`;
+// Buttons, cards and guide rows that stand on a solid 3D edge on phones (a box-shadow
+// layer with no blur that drops below the element), and product photos that stand at an
+// angle. Lists anything visible that has gone flat.
+const FLAT_PARTS = String.raw`(() => { const edged = el => getComputedStyle(el).boxShadow.split(/,(?![^(]*\))/).some(layer => { const [x, y, blur] = (layer.replace(/\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []).map(parseFloat); return !layer.includes('inset') && blur === 0 && y >= 3; }); const seen = el => el.getBoundingClientRect().width > 0 && !(el.parentElement && el.parentElement.closest('details:not([open])')); const label = el => (el.textContent || el.getAttribute('alt') || el.className).trim().replace(/\s+/g, ' ').slice(0, 30); const flat = [...document.querySelectorAll('.thHome .btn.red, .thHome .careerHero .action .outline, .thHome .paths a, .thHome .work article, .thHome .resources a, .thHome .footrow, .home-resources-more > .home-extra, .book-hero .button-primary, .book-hero .button-secondary, .book-page .nav-cta-buy')].filter(seen).filter(el => !edged(el)).map(label); const level = [...document.querySelectorAll('.thHome .work .grid article img')].filter(seen).filter(img => !getComputedStyle(img).transform.startsWith('matrix3d')).map(label); return [...flat, ...level]; })()`;
+const TAP_ROWS = String.raw`[...document.querySelectorAll('[data-th3-footer] nav a[href], [data-th3-footer] .rb-footer-links a[href], .help-links a[href], .book-hero-formats a[href], .book-schools-email a[href], ul[aria-label="BLS Occupational Outlook Handbook pages"] a[href]')].filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('details:not([open])'); }).map(el => ({ text: el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), h: Math.round(el.getBoundingClientRect().height) })).filter(x => x.h < 44)`;
 const HUB_ROW = String.raw`(() => { const links = [...document.querySelectorAll('nav[aria-label="Primary navigation"] a[href]:not([data-location="sticky_header"])')]; if (!links.length) return null; const tops = new Set(links.map(a => Math.round(a.getBoundingClientRect().top))); return { rows: tops.size, shortest: Math.min(...links.map(a => Math.round(a.getBoundingClientRect().height))) }; })()`;
 try {
   let target;
@@ -158,7 +167,15 @@ try {
         const row = await evaluate(HUB_ROW);
         if (row && (row.rows !== 1 || row.shortest < 44)) guards.push(`${phone.width}px homepage header links use ${row.rows} row(s), shortest ${row.shortest}px`);
       }
-      if (audit.under24) problems.push(`${phone.width}px ${path} has ${audit.under24} tap target(s) under 24px`);
+      // Under 24px fails WCAG 2.2 target size (links inside a sentence are exempt
+      // and already left out of the count), so it always fails the run.
+      if (audit.under24) guards.push(`${phone.width}px ${path} has ${audit.under24} tap target(s) under 24px: ${audit.under24Samples.map((t) => `${t.text} ${t.h}px`).join(", ")}`);
+      const shortRows = await evaluate(TAP_ROWS);
+      if (shortRows.length) guards.push(`${phone.width}px ${path} links under 44px tall: ${shortRows.map((x) => `${x.text} ${x.h}px`).join(", ")}`);
+      const flatCovers = await evaluate(FLAT_COVERS);
+      if (flatCovers.length) guards.push(`${phone.width}px ${path} book covers lost their 3D tilt: ${flatCovers.join(", ")}`);
+      const flatParts = await evaluate(FLAT_PARTS);
+      if (flatParts.length) guards.push(`${phone.width}px ${path} buttons or cards lost their 3D edge: ${flatParts.join(", ")}`);
       if (!audit.viewportMeta || !/width=device-width/.test(audit.viewportMeta)) problems.push(`${path} has no device-width viewport`);
       if (phone.width === 360 && SHOT_WIDTHS.has(360)) await shot(`first-${phone.name}${path.replace(/\//g, "_") || "_home"}`);
     }
