@@ -15,7 +15,9 @@ test("production health route uses the full operations snapshot", async () => {
 });
 
 test("high-value lead delivery failures emit structured operational events", async () => {
-  const source = await readFile(new URL("../worker/index.ts", import.meta.url), "utf8");
+  // The retry sweep lives in worker/delivery-queue.ts; per-kind delivery stays in index.ts.
+  const source = await readFile(new URL("../worker/index.ts", import.meta.url), "utf8")
+    + await readFile(new URL("../worker/delivery-queue.ts", import.meta.url), "utf8");
 
   for (const event of [
     "lead_delivery_queue_failed",

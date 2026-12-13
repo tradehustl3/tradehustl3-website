@@ -16,8 +16,13 @@ import { handleProgramInquiry } from "./book-program-inquiry";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
+import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
+import { deliverResumeRecovery } from "./resume-recovery";
+import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
+import { consumeRateLimit } from "./rate-limit";
+import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -120,19 +125,7 @@ async function sha256Hex(value: string): Promise<string> {
 }
 
 async function checkRateLimit(env: Env, bucket: string, limit: number, windowSeconds: number): Promise<boolean> {
-  const windowStart = Math.floor(Date.now() / 1000 / windowSeconds) * windowSeconds;
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count)
-     VALUES (?, ?, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE
-         WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1
-         ELSE 1
-       END,
-       window_start = excluded.window_start
-     RETURNING count`,
-  ).bind(bucket, windowStart).first<{ count: number }>();
-  return Boolean(row && row.count <= limit);
+  return consumeRateLimit(env.DB, bucket, limit, windowSeconds);
 }
 
 async function readJsonBody(request: Request, maxBytes: number): Promise<Record<string, unknown> | null> {
@@ -233,10 +226,17 @@ async function verifiedByAnySecret(
   return results.some(Boolean);
 }
 
+/** Secrets accepted when verifying sample links. Only dedicated signing
+ * secrets belong here: a vendor API key (BREVO_API_KEY was accepted for links
+ * issued before the dedicated secrets existed, all of which expired after
+ * seven days) must never double as a signing key, because a leak of either
+ * would then expose both. */
 function sampleTokenSecrets(env: Env): string[] {
-  // BREVO_API_KEY remains verification-only for the seven-day lifetime of
-  // legacy links. Newly minted credentials always use the dedicated secret.
-  return [env.SAMPLE_TOKEN_SECRET?.trim(), env.BREVO_API_KEY?.trim()].filter((secret): secret is string => Boolean(secret));
+  return [env.SAMPLE_TOKEN_SECRET?.trim()].filter((secret): secret is string => Boolean(secret));
+}
+
+function bookSampleTokenSecrets(env: Env): string[] {
+  return [env.BOOK_SAMPLE_TOKEN_SECRET?.trim()].filter((secret): secret is string => Boolean(secret));
 }
 
 // The signed book_sample segment keeps old book links distinct from guide links.
@@ -270,6 +270,20 @@ const DOUBLE_OPT_IN_REDIRECT_URL = `${SITE_URL}/subscribed`;
 function doubleOptInTemplateId(env: Env): number | null {
   const templateId = Number.parseInt(env.BREVO_DOI_TEMPLATE_ID ?? "", 10);
   return Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null;
+}
+
+/**
+ * Vendor replies can echo the submitted email address, so only the vendor's
+ * short machine-readable error code is logged, never the reply text
+ * (API design standard 9).
+ */
+async function vendorErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body = await response.json() as { code?: unknown };
+    return typeof body.code === "string" && /^[a-z][a-z0-9_]{0,63}$/i.test(body.code) ? body.code : null;
+  } catch {
+    return null;
+  }
 }
 
 async function syncBrevoContact(
@@ -323,8 +337,7 @@ async function syncBrevoContact(
     });
 
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
-      console.error(operationalEvent("auth_email", "brevo_double_opt_in_failed", "error", { status: response.status, detail }));
+      console.error(operationalEvent("auth_email", "brevo_double_opt_in_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
       throw new Error("Brevo double opt-in request failed.");
     }
     return;
@@ -346,8 +359,7 @@ async function syncBrevoContact(
   });
 
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    console.error(operationalEvent("auth_email", "brevo_contact_sync_failed", "error", { status: response.status, detail }));
+    console.error(operationalEvent("auth_email", "brevo_contact_sync_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
     throw new Error("Brevo contact sync failed.");
   }
 }
@@ -418,51 +430,19 @@ async function sendBookSampleDeliveryEmail(env: Env, email: string): Promise<voi
   if (!response.ok) throw new Error(`book-sample delivery failed with status ${response.status}.`);
 }
 
-type LeadDeliveryKind = "brevo_contact" | "top_trades_email" | "book_sample_email";
-
-type LeadDeliveryJob = {
-  job_id: string;
-  email: string;
-  kind: LeadDeliveryKind;
-  payload_json: string;
-  attempts: number;
-};
-
-function deliveryError(error: unknown): string {
-  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
-}
-
 async function queueLeadDelivery(
   env: Env,
   email: string,
-  kind: LeadDeliveryKind,
+  kind: DeliveryJobKind,
   payload: Record<string, unknown>,
   error: unknown,
 ): Promise<boolean> {
-  try {
-    const jobId = `${kind}:${await sha256Hex(email)}`;
-    await env.DB.prepare(
-      `INSERT INTO lead_delivery_jobs
-       (job_id, email, kind, payload_json, status, attempts, next_attempt_at, last_error, updated_at)
-       VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, CURRENT_TIMESTAMP)
-       ON CONFLICT(job_id) DO UPDATE SET
-         payload_json = excluded.payload_json,
-         status = 'pending',
-         next_attempt_at = excluded.next_attempt_at,
-         last_error = excluded.last_error,
-         updated_at = CURRENT_TIMESTAMP`,
-    ).bind(jobId, email, kind, JSON.stringify(payload), Math.floor(Date.now() / 1000) + 300, deliveryError(error)).run();
-    return true;
-  } catch (queueError) {
-    console.error(operationalEvent("delivery_queue", "lead_delivery_queue_failed", "error", {
-      kind,
-      error: deliveryError(queueError),
-    }));
-    return false;
-  }
+  const queued = await enqueueDeliveryJob(env.DB, { jobId: `${kind}:${await sha256Hex(email)}`, email, kind, payload, error });
+  if (!queued) console.error(operationalEvent("delivery_queue", "lead_delivery_queue_failed", "error", { kind }));
+  return queued;
 }
 
-async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void> {
+async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
   const payload = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
   if (job.kind === "brevo_contact") {
     await syncBrevoContact(env, {
@@ -483,73 +463,28 @@ async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void
     await sendTopTradesDeliveryEmail(env, job.email, `${SITE_URL}${FREE_SAMPLE_ROUTE}?token=${encodeURIComponent(token)}`);
     return;
   }
-  await sendBookSampleDeliveryEmail(env, job.email);
+  if (job.kind === "resume_recovery_webhook") {
+    const resumeId = typeof payload.resumeId === "string" ? payload.resumeId : "";
+    const outcome = await deliverResumeRecovery({ resumeId, email: job.email, emailEligible: true }, env);
+    if (outcome === "not_configured") throw new Error("Resume recovery webhook is not configured.");
+    return;
+  }
+  if (job.kind === "zoho_crm_sync") {
+    await performCrmSync(env, payload);
+    return;
+  }
+  if (job.kind === "book_sample_email") {
+    await sendBookSampleDeliveryEmail(env, job.email);
+    return;
+  }
+  throw new Error(`Unknown delivery job kind ${String(job.kind).replace(/[^a-z_]/g, "")}.`);
 }
 
 export async function runLeadDeliveryRetries(env: Env): Promise<void> {
-  if (!env.DB) return;
-  const now = Math.floor(Date.now() / 1000);
-  let jobs: LeadDeliveryJob[] = [];
-  try {
-    const result = await env.DB.prepare(
-      `SELECT job_id, email, kind, payload_json, attempts
-       FROM lead_delivery_jobs
-       WHERE status = 'pending' AND next_attempt_at <= ?
-       ORDER BY next_attempt_at ASC
-       LIMIT 25`,
-    ).bind(now).all<LeadDeliveryJob>();
-    jobs = result.results ?? [];
-  } catch (error) {
-    console.error(operationalEvent("delivery_queue", "lead_delivery_queue_unavailable", "error", {
-      error: deliveryError(error),
-    }));
-    return;
-  }
-
-  let delivered = 0;
-  let failed = 0;
-  for (const job of jobs) {
-    try {
-      await performLeadDelivery(env, job);
-      await env.DB.prepare("DELETE FROM lead_delivery_jobs WHERE job_id = ?").bind(job.job_id).run();
-      delivered += 1;
-    } catch (error) {
-      const attempts = job.attempts + 1;
-      const deadLetter = attempts >= 6;
-      const retryDelay = Math.min(21_600, 300 * (2 ** Math.min(attempts, 6)));
-      const update = await env.DB.prepare(
-        `UPDATE lead_delivery_jobs
-         SET attempts = ?, status = ?, next_attempt_at = ?, last_error = ?, updated_at = CURRENT_TIMESTAMP
-         WHERE job_id = ? AND status = 'pending' AND attempts = ?`,
-      ).bind(attempts, deadLetter ? "dead_letter" : "pending", now + retryDelay, deliveryError(error), job.job_id, job.attempts).run();
-      if (deadLetter && update.meta.changes === 1) {
-        try {
-          await alertExhaustedJob(env, job.kind, attempts);
-        } catch {
-          console.error(operationalEvent("delivery_queue", "operations_alert_failed", "error", { kind: job.kind }));
-        }
-      }
-      console.error(operationalEvent(
-        "delivery_queue",
-        deadLetter ? "lead_delivery_dead_letter" : "lead_delivery_retry_failed",
-        deadLetter ? "error" : "warning",
-        {
-          jobId: job.job_id,
-          kind: job.kind,
-          attempts,
-          error: deliveryError(error),
-        },
-      ));
-      failed += 1;
-    }
-  }
-  if (jobs.length) {
-    console.log(operationalEvent("delivery_queue", "lead_delivery_sweep_complete", failed ? "warning" : "info", {
-      attempted: jobs.length,
-      delivered,
-      failed,
-    }));
-  }
+  await runDeliveryRetries(env.DB, {
+    perform: (job) => performLeadDelivery(env, job),
+    onDeadLetter: (job, attempts) => alertExhaustedJob(env, job.kind, attempts),
+  });
 }
 
 async function subscribe(request: Request, env: Env): Promise<Response> {
@@ -611,6 +546,13 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
       : "";
 
     if (marketingRequested) {
+      // Opted-in sign-ups become Zoho CRM Leads (no-op unless the sync is on).
+      await queueCrmSync(env.DB, env, {
+        type: "lead",
+        source: "website_signup",
+        email,
+        description: `TRADE HUSTL3 website sign-up. Interest: ${interest}. Source: ${source}.`,
+      });
       try {
         await syncBrevoContact(env, {
           email,
@@ -738,7 +680,7 @@ async function serveBookSample(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const cookieToken = cookieValue(request, BOOK_SAMPLE_COOKIE_NAME);
   const token = url.searchParams.get("token") || "";
-  const secrets = [env.BOOK_SAMPLE_TOKEN_SECRET?.trim(), env.BREVO_API_KEY?.trim()].filter((secret): secret is string => Boolean(secret));
+  const secrets = bookSampleTokenSecrets(env);
   const cookieGranted = await verifiedByAnySecret(cookieToken, secrets, isValidBookSampleToken);
   const tokenGranted = await verifiedByAnySecret(token, secrets, isValidBookSampleToken);
 
@@ -777,25 +719,28 @@ const worker = {
     ctx.waitUntil(Promise.all(jobs).then(() => undefined));
   },
 
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(incoming: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const requestId = resolveRequestId(incoming);
+    // /api/internal/v1/... and /api/webhooks/... are served by the current routes.
+    const request = resolveVersionedAlias(incoming);
     const url = new URL(request.url);
     const startedAt = performance.now();
     try {
-      const response = await routeRequest(request, env, ctx, url);
-      reportRequestFailure(url.pathname, response.status, startedAt);
+      const response = await withApiContract(await routeRequest(request, env, ctx, url, requestId), url.pathname, requestId);
+      reportRequestFailure(url.pathname, response.status, startedAt, requestId);
       return response;
     } catch (error) {
-      reportRequestFailure(url.pathname, 500, startedAt);
+      reportRequestFailure(url.pathname, 500, startedAt, requestId);
       // Pages keep the framework's own error handling. API callers (the
       // builder UI, eBook downloads, signup forms, Stripe) get JSON instead of
       // Cloudflare's raw error page. Stripe still sees a 5xx and retries.
       if (!url.pathname.startsWith("/api/")) throw error;
       // Fixed area only: the path can carry resume IDs or magic-link tokens.
-      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error"));
-      return withSecurityHeaders(
+      console.error(operationalEvent(apiFailureArea(url.pathname), "api_unhandled_failure", "error", { requestId }));
+      return withApiContract(withSecurityHeaders(
         jsonResponse({ ok: false, message: "This service is temporarily unavailable. Please try again." }, 500),
         url.pathname,
-      );
+      ), url.pathname, requestId);
     }
   },
 };
@@ -808,7 +753,7 @@ function apiFailureArea(pathname: string): Parameters<typeof operationalEvent>[0
   return "document_storage";
 }
 
-async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
+async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, url: URL, requestId: string): Promise<Response> {
   if (url.protocol === "http:" && (url.hostname === "tradehustl3.com" || url.hostname === "www.tradehustl3.com")) {
     url.protocol = "https:";
     url.hostname = "tradehustl3.com";
@@ -831,7 +776,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
     return withSecurityHeaders(Response.redirect(target.toString(), 308), url.pathname);
   }
 
-  const resumeBuilderResponse = await handleResumeBuilderRoute(request, env, { recoveryContext: ctx });
+  const resumeBuilderResponse = await handleResumeBuilderRoute(request, env, { recoveryContext: ctx, requestId });
   if (resumeBuilderResponse) return withSecurityHeaders(resumeBuilderResponse, url.pathname);
 
   const ebookStripeResponse = await handleEbookStripeRoute(request, env);
@@ -873,6 +818,24 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       syncContact: (contact) => syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
+      queueCrmLead: (inquiry) => {
+        const { firstName, lastName } = splitName(inquiry.contactName);
+        return queueCrmSync(env.DB, env, {
+          type: "lead",
+          source: "program_inquiry",
+          email: inquiry.email,
+          firstName,
+          lastName,
+          company: inquiry.organization,
+          title: inquiry.role,
+          description: [
+            "TRADE HUSTL3 book program inquiry.",
+            `Program: ${inquiry.programType}. Format: ${inquiry.format}. Copies: ${inquiry.copies}.`,
+            inquiry.neededBy ? `Needed by: ${inquiry.neededBy}.` : "",
+            inquiry.message ? `Message: ${inquiry.message}` : "",
+          ].filter(Boolean).join(" "),
+        });
+      },
     }), url.pathname);
   }
 

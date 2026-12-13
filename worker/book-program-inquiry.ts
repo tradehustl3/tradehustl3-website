@@ -207,6 +207,8 @@ export type ProgramInquiryDependencies = {
   syncContact(contact: { email: string; interest: string; source: string }): Promise<void>;
   queueContactSync(email: string, payload: Record<string, unknown>, error: unknown): Promise<boolean>;
   logEvent(event: string, severity: "warning" | "error", details: Record<string, unknown>): void;
+  /** Queues the inquiry as a Zoho CRM Lead (worker/zoho-crm.ts). Never throws. */
+  queueCrmLead?(inquiry: ProgramInquiry): Promise<unknown>;
 };
 
 const SUCCESS_MESSAGE = "Thanks. Your request is in. We'll reply by email with the options available for your program.";
@@ -320,6 +322,14 @@ export async function handleProgramInquiry(
   } catch (error) {
     deps.logEvent("book_program_inquiry_contact_sync_deferred", "warning", { inquiryId });
     await deps.queueContactSync(inquiry.email, { interest: contact.interest, source: contact.source }, error);
+  }
+
+  if (deps.queueCrmLead) {
+    try {
+      await deps.queueCrmLead(inquiry);
+    } catch {
+      deps.logEvent("book_program_inquiry_crm_queue_failed", "warning", { inquiryId });
+    }
   }
 
   return json({ ok: true, message: SUCCESS_MESSAGE });

@@ -1,7 +1,8 @@
 import { sendTransactional } from "./transactional-email";
 import { bookSenderEmail } from "./sender-addresses";
+import { queueCrmSync, type ZohoCrmEnv } from "./zoho-crm";
 /** Stripe checkout/refund webhook handling and private eBook delivery. */
-export interface EbookStripeEnv {
+export interface EbookStripeEnv extends ZohoCrmEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
@@ -291,7 +292,7 @@ async function fulfillPaidEbookSession(session: Record<string, unknown>, env: Eb
 
   try {
     const downloadToken = randomDownloadToken();
-    await env.DB.prepare(
+    const inserted = await env.DB.prepare(
       `INSERT OR IGNORE INTO ebook_orders
        (stripe_session_id, email, payment_link_id, stripe_payment_intent_id, amount_total,
         amount_refunded, currency, status, download_token)
@@ -323,6 +324,19 @@ async function fulfillPaidEbookSession(session: Record<string, unknown>, env: Eb
       throw new Error("The paid eBook order could not be stored safely.");
     }
     if (order.status !== "paid") return jsonResponse({ received: true });
+
+    // First stored confirmation only (Stripe retries hit INSERT OR IGNORE): one Zoho CRM Deal per order.
+    if (inserted?.meta?.changes === 1) {
+      await queueCrmSync(env.DB, env, {
+        type: "purchase",
+        product: "ebook",
+        email: order.email || email,
+        fullName: typeof customerDetails?.name === "string" ? customerDetails.name : undefined,
+        orderRef: sessionId,
+        amountCents: amountTotal,
+        currency,
+      });
+    }
 
     if (Date.now() < EBOOK_RELEASE_AT) {
       if (!order.emailed_at) {

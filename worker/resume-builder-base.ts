@@ -6,6 +6,9 @@ import { storedStyle, defaultStyle, firstBuildTrack, isCareerTrack, isTemplateKe
 import { errorKind } from "./resume-safe-log";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
+import { enqueueDeliveryJob } from "./delivery-queue";
+import { requestIdHeaders } from "./api-contract";
+import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -32,6 +35,7 @@ import { lockedBulletCount, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
 import { resumeSenderEmail } from "./sender-addresses";
+import { consumeRateLimit } from "./rate-limit";
 import {
   assessIntakeSubstance,
   canonicalSourceRecord,
@@ -49,7 +53,7 @@ import {
   withEditorialSelection,
 } from "./resume-quality";
 
-export interface ResumeBuilderEnv {
+export interface ResumeBuilderEnv extends ZohoCrmEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
@@ -94,6 +98,8 @@ export interface ResumeBuilderEnv {
 export interface ResumeBuilderDependencies {
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
+  /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
+  requestId?: string;
   /** Test seam for GA4 Measurement Protocol delivery. */
   ga4Fetch?: typeof fetch;
   /** Internal reconciliation only; never derived from request JSON or headers. */
@@ -539,9 +545,20 @@ function localDevMagicLinkOrigin(request: Request, env: ResumeBuilderEnv): strin
   return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1") ? url.origin : null;
 }
 
+/**
+ * State-changing routes refuse a request whose Origin is not the site, and,
+ * when a browser omits Origin, one the browser itself marks as coming from
+ * another site (`Sec-Fetch-Site: cross-site` or `same-site`; API audit gap 11).
+ * A request with neither header is not a modern browser's cross-site request
+ * (those always carry Origin), and the session cookie is SameSite=Lax, so it
+ * stays accepted rather than risk locking out older customer devices.
+ */
 function hasTrustedOrigin(request: Request): boolean {
   const origin = request.headers.get("Origin");
-  if (!origin) return true;
+  if (!origin) {
+    const fetchSite = request.headers.get("Sec-Fetch-Site");
+    return fetchSite === null || fetchSite === "same-origin" || fetchSite === "none";
+  }
   try {
     const parsedOrigin = new URL(origin).origin;
     return parsedOrigin === SITE_URL || parsedOrigin === new URL(request.url).origin;
@@ -610,19 +627,7 @@ export async function checkRateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<boolean> {
-  const windowStart = Math.floor(nowSeconds() / windowSeconds) * windowSeconds;
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count)
-     VALUES (?, ?, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE
-         WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1
-         ELSE 1
-       END,
-       window_start = excluded.window_start
-     RETURNING count`,
-  ).bind(bucket, windowStart).first<{ count: number }>();
-  return Boolean(row && row.count <= limit);
+  return consumeRateLimit(env.DB, bucket, limit, windowSeconds, nowSeconds());
 }
 
 async function requireUser(request: Request, env: ResumeBuilderEnv): Promise<AuthenticatedUser | null> {
@@ -947,7 +952,13 @@ async function createResume(request: Request, env: ResumeBuilderEnv, dependencie
   // eligible for recovery. Never trust an uploaded resume's contact address.
   const email = user.email.trim();
   const emailEligible = isValidEmail(email);
-  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env);
+  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env, (delivery, error) => enqueueDeliveryJob(env.DB, {
+    jobId: `resume_recovery_webhook:${delivery.resumeId}`,
+    email: delivery.email,
+    kind: "resume_recovery_webhook",
+    payload: { resumeId: delivery.resumeId },
+    error,
+  }), dependencies.requestId);
   return json({ ok: true, resumeId, status: "draft", price: { amount: RESUME_PRICE_CENTS, currency: "usd" } }, 201);
 }
 
@@ -1969,6 +1980,20 @@ async function handleResumeStripeWebhook(
   const settled = await env.DB.prepare("SELECT status FROM resume_orders WHERE order_id = ?")
     .bind(orderId).first<{ status: string }>();
   if (!order.paid_at && settled?.status === "paid" && !isSmokeTestEmail(email)) {
+    // First confirmed payment only: one Zoho CRM Deal per order.
+    if (zohoCrmSettings(env)) {
+      const buyer = await env.DB.prepare("SELECT full_name FROM users WHERE user_id = ?")
+        .bind(userId).first<{ full_name: string | null }>().catch(() => null);
+      await queueCrmSync(env.DB, env, {
+        type: "purchase",
+        product: "resume_builder",
+        email,
+        fullName: buyer?.full_name ?? undefined,
+        orderRef: orderId,
+        amountCents: RESUME_PRICE_CENTS,
+        currency: "usd",
+      });
+    }
     const ga4Identity = ga4IdentityFromStripeMetadata(metadata);
     if (ga4Identity) {
       sendGa4Event(ga4Identity, ga4PurchaseEvent(orderId, RESUME_PRICE_CENTS), {
@@ -2034,7 +2059,8 @@ function isReviewAdmin(user: AuthenticatedUser, env: ResumeBuilderEnv): boolean 
 // Mirrors drizzle/0006_verified_customer_reviews.sql so the feature works whether
 // the Worker deploys before or after the migration. It only creates tables and
 // indexes; it never seeds invitations (the run-once migration does that).
-const REVIEW_SCHEMA_STATEMENTS = [
+/** Same tables and indexes as drizzle/0006 (tests/runtime-schema-parity.test.ts keeps them equal). */
+export const REVIEW_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS review_requests (
     request_id TEXT PRIMARY KEY NOT NULL,
     user_id TEXT NOT NULL,
@@ -3180,7 +3206,7 @@ async function callResumeImportModel(
     if (!bridgeUrl || !bridgeSecret) throw new Error("Gemini is not configured.");
     const response = await (dependencies.geminiFetch ?? fetch)(`${bridgeUrl}/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}`, ...requestIdHeaders(dependencies.requestId) },
       body: JSON.stringify({
         model: env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
         systemInstruction: { parts: [{ text: resumeImportSystemPrompt() }] },
@@ -3390,6 +3416,7 @@ async function callGemini(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${bridgeSecret}`,
+      ...requestIdHeaders(dependencies.requestId),
     },
     body: JSON.stringify({
       model,

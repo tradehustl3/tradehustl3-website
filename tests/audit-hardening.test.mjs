@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -64,7 +64,7 @@ test("lead delivery failures are recoverable and production health is observable
 
   assert.match(worker, /queueLeadDelivery/);
   assert.match(worker, /runLeadDeliveryRetries/);
-  assert.match(worker, /dead_letter/);
+  assert.match(read("worker/delivery-queue.ts"), /dead_letter/);
   assert.match(worker, /emailDelivered/);
   assert.match(worker, /\/api\/health/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS lead_delivery_jobs/);
@@ -119,4 +119,22 @@ test("brand links point LinkedIn at the TRADE HUSTL3 company page", async () => 
   const person = layout.slice(layout.indexOf('"@type": "Person"'), layout.indexOf('"@type": "WebApplication"'));
   assert.ok(org.includes(company) && !org.includes(personal), "Organization sameAs uses the company page");
   assert.ok(person.includes(personal), "Person keeps the founder's personal profile");
+});
+
+// Gap 15 (API audit, Dec 2026): on Cloudflare anyone can send
+// oai-authenticated-* headers, so trusting them would allow impersonation.
+test("no code trusts client-supplied oai-authenticated identity headers", () => {
+  assert.equal(existsSync(new URL("../app/chatgpt-auth.ts", import.meta.url)), false);
+  for (const dir of ["app", "worker"]) {
+    const hits = [];
+    const walk = (path) => {
+      for (const entry of readdirSync(new URL(`../${path}`, import.meta.url), { withFileTypes: true })) {
+        const child = `${path}/${entry.name}`;
+        if (entry.isDirectory()) walk(child);
+        else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && /oai-authenticated-/i.test(read(child))) hits.push(child);
+      }
+    };
+    walk(dir);
+    assert.deepEqual(hits, []);
+  }
 });
