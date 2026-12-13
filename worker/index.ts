@@ -1,4 +1,4 @@
-import { requestConfirmation, useCampaigns, type CampaignsEnv } from "./zoho-campaigns";
+import { requestConfirmation, routesToCampaigns, type CampaignsEnv } from "./zoho-campaigns";
 import { alertExhaustedJob, sendTransactional, testAgents, type MailEnv } from "./transactional-email";
 /** Cloudflare Worker entry point for the TRADE HUSTL3 website. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
@@ -471,7 +471,7 @@ async function performLeadDelivery(env: Env, job: LeadDeliveryJob): Promise<void
     return;
   }
   if (job.kind === "brevo_contact") {
-    if (useCampaigns(env, job.email)) throw new Error("Review pending legacy signup before migration");
+    if (routesToCampaigns(env, job.email)) throw new Error("Review pending legacy signup before migration");
     await syncBrevoContact(env, {
       email: job.email,
       interest: trackingValue(payload.interest),
@@ -602,7 +602,7 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
 
     const source = signupSourceForInterest(interest);
 
-    const campaigns = useCampaigns(env, email);
+    const campaigns = routesToCampaigns(env, email);
     const marketingRequested = campaigns ? body.marketingConsent === true : body.marketingConsent !== false;
     if (campaigns && !marketingRequested && !["Top 10 Trades", "The TRADE HUSTL3 Book", "Book 7-Page Sample"].includes(interest)) {
       return jsonResponse({ ok: false, message: "Please confirm that you want to receive updates." }, 400);
@@ -889,7 +889,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       sha256Hex,
       requestIp,
       readJsonBody,
-      syncContact: (contact) => useCampaigns(env, contact.email) ? Promise.resolve() : syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
+      syncContact: (contact) => routesToCampaigns(env, contact.email) ? Promise.resolve() : syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
     }), url.pathname);

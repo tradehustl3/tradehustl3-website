@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { useCampaigns, requestConfirmation } from "../worker/zoho-campaigns";
+import { routesToCampaigns, requestConfirmation } from "../worker/zoho-campaigns";
 
 const env = { ZOHO_CAMPAIGNS_MODE: "test", ZOHO_CAMPAIGNS_CLIENT_ID: "client",
   ZOHO_CAMPAIGNS_CLIENT_SECRET: "secret", ZOHO_CAMPAIGNS_REFRESH_TOKEN: "refresh",
@@ -9,9 +9,9 @@ const founder = "founder@tradehustl3.com";
 
 test("Campaigns defaults off and isolates the founder in test mode", async t => {
   const call = t.mock.method(globalThis, "fetch", async () => new Response());
-  assert.equal(useCampaigns({}, founder), false);
-  assert.equal(useCampaigns(env, founder), true);
-  assert.equal(useCampaigns({ ZOHO_CAMPAIGNS_MODE: "live" }, "reader@example.org"), true);
+  assert.equal(routesToCampaigns({}, founder), false);
+  assert.equal(routesToCampaigns(env, founder), true);
+  assert.equal(routesToCampaigns({ ZOHO_CAMPAIGNS_MODE: "live" }, "reader@example.org"), true);
   await assert.rejects(requestConfirmation(env, "reader@example.org", "website"));
   await assert.rejects(requestConfirmation({ ZOHO_CAMPAIGNS_MODE: "live" }, founder, "website"));
   assert.equal(call.mock.callCount(), 0);

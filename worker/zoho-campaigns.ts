@@ -7,7 +7,7 @@ export type CampaignsEnv = {
   ZOHO_CAMPAIGNS_LIST_KEY?: string;
 };
 
-export function useCampaigns(env: CampaignsEnv, email: string) {
+export function routesToCampaigns(env: CampaignsEnv, email: string) {
   return env.ZOHO_CAMPAIGNS_MODE === "live" ||
     (env.ZOHO_CAMPAIGNS_MODE === "test" && email.trim().toLowerCase() === "founder@tradehustl3.com");
 }
@@ -27,7 +27,7 @@ async function refresh(client_id: string, client_secret: string, refresh_token: 
 
 // The destination list must have confirmed signup enabled before live mode.
 export async function requestConfirmation(env: CampaignsEnv, email: string, source: string) {
-  if (!useCampaigns(env, email)) throw new Error("Campaigns routing disabled");
+  if (!routesToCampaigns(env, email)) throw new Error("Campaigns routing disabled");
   const id = env.ZOHO_CAMPAIGNS_CLIENT_ID?.trim();
   const secret = env.ZOHO_CAMPAIGNS_CLIENT_SECRET?.trim();
   const grant = env.ZOHO_CAMPAIGNS_REFRESH_TOKEN?.trim();
