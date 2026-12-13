@@ -39,7 +39,7 @@ export function FindYourLaneArticle() {
       </ul>
       <p>Make a shortlist, compare the actual requirements and ask about supervised learning opportunities. Start a record of the skills and training you complete so you can show employers what you really know.</p>
       <h3>Official sources</h3>
-      <ul>
+      <ul className={styles.sources}>
         <li><a href="https://www.bls.gov/ooh/construction-and-extraction/electricians.htm">BLS: Electricians</a></li>
         <li><a href="https://www.bls.gov/ooh/construction-and-extraction/plumbers-pipefitters-and-steamfitters.htm">BLS: Plumbers, Pipefitters, and Steamfitters</a></li>
         <li><a href="https://www.bls.gov/ooh/installation-maintenance-and-repair/heating-air-conditioning-and-refrigeration-mechanics-and-installers.htm">BLS: HVAC mechanics and installers</a></li>

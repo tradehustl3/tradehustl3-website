@@ -36,7 +36,7 @@ export default function HelpPage() {
                   <h3>{brandText(entry.question)}</h3>
                   <p>{brandText(entry.answer)}</p>
                   {entry.links.length ? (
-                    <p>
+                    <p className="help-links">
                       {entry.links.map((link, index) => {
                         const external = /^https?:\/\//.test(link.href);
                         const node = external || link.href.startsWith("mailto:") ? (
@@ -44,7 +44,7 @@ export default function HelpPage() {
                         ) : (
                           <Link href={link.href}>{link.label}</Link>
                         );
-                        return <span key={link.href}>{index ? " · " : null}{node}</span>;
+                        return <span key={link.href}>{index ? <span className="help-links-sep" aria-hidden="true"> · </span> : null}{node}</span>;
                       })}
                     </p>
                   ) : null}

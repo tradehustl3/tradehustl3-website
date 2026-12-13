@@ -17,6 +17,11 @@
 .editorial li + li { margin-top: 8px; }
 .editorial a { color: #102234; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .editorial a:focus-visible { outline: 3px solid #916c08; outline-offset: 3px; }
+/* Source links sit one per line; on a phone each is a full finger-sized row. */
+@media (max-width: 760px) {
+  .sources li + li { margin-top: 0; }
+  .sources a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 .kicker { color: #97441a; font-size: .75rem; font-weight: 800; letter-spacing: .08em; }
 .next { border-top: 1px solid #bdb4a2; margin-top: 24px; padding-top: 4px; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }

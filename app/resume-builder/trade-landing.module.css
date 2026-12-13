@@ -188,6 +188,7 @@
   .tradeBar { justify-content: space-between; gap: 8px 16px; font-size: 13px; }
   .tradeBar span:nth-child(2) { display: none; }
   .tradeBar span + span::before { display: none; }
+  .tradeBar a { display: inline-flex; align-items: center; min-height: 44px; }
   .hero { padding-block: 28px 32px; }
   .heroLead { font-size: 16px; }
   .heroActions :global(.rb-button) { width: 100%; }
