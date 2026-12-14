@@ -21,14 +21,12 @@ test("resume catalog renders one focused H1, exact coverage, and canonical metad
   const html = await response.text();
 
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(html, /Built for the trades\. Counted by what is actually here\./i);
+  assert.match(html, /Resume examples for <em>your trade<\/em>/i);
   assert.match(html, /<title>207 Skilled-Trade Job Titles &amp; Resume Tracks \| TRADE HUSTL3<\/title>/i);
   assert.match(html, /<link rel="canonical" href="https:\/\/tradehustl3\.com\/resume-examples"/i);
-  assert.match(html, /14[\s\S]*Career families/i);
-  assert.match(html, /207[\s\S]*Job titles mapped/i);
-  assert.match(html, /14[\s\S]*Guided builder tracks/i);
-  assert.match(html, /8[\s\S]*Detailed trade guides/i);
-  assert.match(html, /57[\s\S]*Field bullet examples/i);
+  assert.match(html, /Showing[\s\S]*207[\s\S]*14[\s\S]*career/i);
+  assert.match(html, /Illustrative resume excerpt/i);
+  assert.ok(html.indexOf('id="career-catalog"') < html.indexOf('id="closing-title"'));
   assert.ok(
     (html.match(/href="\/resume-examples\/skilled-trades"/gi) ?? []).length >= 2,
     "expected catalog header and hero links to the detailed skilled-trades guide",
@@ -57,8 +55,8 @@ test("resume catalog server-renders every family and the requested transportatio
 
   assert.match(html, /href="\/\?trade=commercial-driving-transportation#resume-start"/i);
   assert.match(html, /placeholder="Try school bus driver, roofer, or apartment maintenance"/i);
-  assert.match(html, /One named role is one mapped job title/i);
-  assert.match(html, /do not multiply the same resume by colors/i);
+  assert.match(html, /Skills and experience to highlight/i);
+  assert.doesNotMatch(html, /CATALOG STANDARD|COVERAGE YOU CAN VERIFY/i);
 });
 
 test("campaign homepage surfaces the truthful catalog counters and catalog link", async () => {
