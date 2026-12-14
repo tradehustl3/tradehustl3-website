@@ -80,7 +80,11 @@ export type CredentialRecord = {
 const ALL_TRADES = TRADE_CAREER_FAMILIES.map((family) => family.slug) as readonly TradeFamilySlug[];
 
 const VERIFIED_2026_10_21 = "2026-10-21";
-/** NATE and ISA records rechecked line by line against their official pages. */
+/**
+ * NATE and ISA rechecked line by line against their official pages; the
+ * aerial lift, confined space, first aid/CPR, CCO rigger and Georgia records
+ * were written from their official pages the same day.
+ */
 const VERIFIED_2026_12_14 = "2026-12-14";
 
 export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
@@ -245,6 +249,83 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
       { label: "OSHA — 29 CFR 1910.147", url: "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.147" },
     ],
     lastVerified: VERIFIED_2026_10_21,
+  },
+  {
+    slug: "aerial-lift-operator",
+    name: "Aerial Lift Operator Training",
+    kind: "qualification",
+    requirement: "federal",
+    issuer: "Your employer, under OSHA 29 CFR 1926.453",
+    summary:
+      "OSHA allows only authorized persons to operate an aerial lift. There is no OSHA aerial lift certification or license: your employer trains you and authorizes you to run the lift.",
+    metaDescription:
+      "OSHA allows only authorized persons to run an aerial lift. There's no OSHA certification or license: your employer trains and authorizes you.",
+    whoNeedsIt:
+      "Anyone who operates an aerial lift at work. OSHA's construction standard covers extensible boom platforms, aerial ladders, articulating boom platforms, vertical towers, and combinations of them.",
+    howToEarn: [
+      "Training on electrical, fall, and falling-object hazards, and the procedures for dealing with them.",
+      "Instruction in operating the lift correctly, including its maximum intended load and load capacity.",
+      "A demonstration of the skills and knowledge needed to operate the lift before you use it on the job.",
+      "How and when to inspect the lift, and the manufacturer's requirements.",
+      "Your employer then authorizes you to operate it.",
+    ],
+    renewal:
+      "OSHA's fact sheet says to retrain workers after an accident during aerial lift use, when lift hazards are discovered, or when a different type of lift is used. Employers must also retrain anyone they see operating a lift improperly.",
+    resumeTip: {
+      write: "Aerial lift operator — trained and authorized (articulating boom)",
+      avoid: "Aerial lift license",
+      why: "OSHA has no aerial lift license. Name the lift types you were trained and authorized on; a new employer will authorize you on their equipment.",
+    },
+    tradeSlugs: [
+      "construction-carpentry",
+      "electrical-low-voltage",
+      "facilities-property-apartment-maintenance",
+      "industrial-warehouse-maintenance",
+      "roofing-exterior-trades",
+    ],
+    officialUrl: "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.453",
+    sources: [
+      { label: "OSHA — 29 CFR 1926.453 Aerial lifts", url: "https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.453" },
+      { label: "OSHA — Aerial Lifts fact sheet", url: "https://www.osha.gov/sites/default/files/publications/aerial-lifts-factsheet.pdf" },
+      { label: "OSHA — Interpretation: certification of aerial lift operators", url: "https://www.osha.gov/laws-regs/standardinterpretations/1992-10-23-0" },
+    ],
+    lastVerified: VERIFIED_2026_12_14,
+    openQuestions: ["Scissor lifts fall under OSHA's scaffold rules, not 29 CFR 1926.453; check those before adding them here."],
+  },
+  {
+    slug: "confined-space-entry",
+    name: "Permit-Required Confined Space Training",
+    kind: "qualification",
+    requirement: "federal",
+    issuer: "Your employer, under OSHA 29 CFR 1910.146",
+    summary:
+      "OSHA requires employers to train everyone whose work involves permit-required confined spaces, and to certify that the training was done. It is employer training, not a license.",
+    metaDescription:
+      "OSHA requires employers to train and certify everyone whose work involves permit-required confined spaces. It's employer training, not a license.",
+    whoNeedsIt:
+      "Workers whose duties involve a permit-required confined space: a confined space that has, or could have, a hazardous atmosphere, material that could engulf an entrant, walls or a floor that could trap or asphyxiate someone, or any other recognized serious hazard.",
+    howToEarn: [
+      "Your employer trains you before you are first assigned confined space duties.",
+      "The training must make you proficient in the duties the standard assigns you.",
+      "Your employer certifies it with your name, the trainers' signatures or initials, and the training dates.",
+    ],
+    renewal:
+      "Training is required again before your duties change, when permit space operations change in a way that brings a hazard you weren't trained on, and when your employer believes you aren't following the entry procedures or don't know them well enough.",
+    resumeTip: {
+      write: "Permit-required confined space training (OSHA 29 CFR 1910.146)",
+      avoid: "Confined space license",
+      why: "It's employer training. Naming the OSHA standard and your role shows exactly what you were trained for.",
+    },
+    tradeSlugs: [
+      "industrial-warehouse-maintenance",
+      "facilities-property-apartment-maintenance",
+      "plumbing-pipefitting",
+      "hvac-refrigeration",
+    ],
+    officialUrl: "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146",
+    sources: [{ label: "OSHA — 29 CFR 1910.146 Permit-required confined spaces", url: "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.146" }],
+    lastVerified: VERIFIED_2026_12_14,
+    openQuestions: ["Construction work falls under OSHA 29 CFR 1926 Subpart AA; check that standard before adding its rules."],
   },
   {
     slug: "cdl",
@@ -571,6 +652,81 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     lastVerified: VERIFIED_2026_10_21,
   },
   {
+    slug: "first-aid-cpr",
+    name: "First Aid, CPR and AED Certification",
+    kind: "certification",
+    requirement: "employer-preferred",
+    issuer: "Training organizations such as the American Red Cross",
+    summary:
+      "A course in first aid, CPR, and using an AED that ends with a skills check and a certificate. Red Cross certification lasts two years.",
+    whoNeedsIt:
+      "OSHA requires that, when there's no infirmary, clinic, or hospital in near proximity to the workplace, someone at work is adequately trained to give first aid. Employers and job sites may ask you to hold a current card.",
+    howToEarn: [
+      "Take an in-person or blended class with a hands-on skills session. The Red Cross says online-only formats do not meet workplace certification needs.",
+      "Pass the course to receive your certificate.",
+    ],
+    renewal:
+      "Red Cross CPR certification lasts two years after you complete training, and shorter renewal classes are available. If you trained with another organization, check the expiration on your card.",
+    resumeTip: {
+      write: "Adult First Aid/CPR/AED — American Red Cross (exp. [month year])",
+      avoid: "CPR certified",
+      why: "Name the course, the organization, and the expiration date so an employer can see it's current.",
+    },
+    tradeSlugs: ALL_TRADES,
+    officialUrl: "https://www.redcross.org/take-a-class/cpr/cpr-training/cpr-certification",
+    sources: [
+      { label: "American Red Cross — CPR certification", url: "https://www.redcross.org/take-a-class/cpr/cpr-training/cpr-certification" },
+      { label: "OSHA — 29 CFR 1910.151 Medical services and first aid", url: "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.151" },
+    ],
+    lastVerified: VERIFIED_2026_12_14,
+    openQuestions: [
+      "Class prices vary by location and format; the Red Cross page checked does not list one.",
+      "Other providers (such as the American Heart Association) need their own source before they're described.",
+    ],
+  },
+  {
+    slug: "cco-rigger",
+    name: "CCO Rigger Level I and Level II Certification",
+    kind: "certification",
+    requirement: "employer-preferred",
+    issuer: "CCO (National Commission for the Certification of Crane Operators)",
+    summary:
+      "A third-party certification for riggers. Level I covers simple, repetitive rigging when the load details are already known; Level II covers selecting rigging based on capacity and working unsupervised.",
+    metaDescription:
+      "CCO rigger certification: Level I for simple, repetitive rigging with known loads; Level II for choosing rigging by capacity and working unsupervised.",
+    whoNeedsIt:
+      "Riggers who prepare and attach loads for lifting. It's a professional certification, so employers and job sites decide whether to ask for it.",
+    details: [
+      { label: "Level I", text: "Simple, repetitive rigging when load details are known: inspecting rigging, selecting and attaching it with basic hitches and knots, and recognizing hazards." },
+      { label: "Level II", text: "Selecting rigging components and procedures based on rigging capacity, and working unsupervised on tasks such as estimating load weight and center of gravity and identifying lift points." },
+    ],
+    howToEarn: [
+      "Be at least 18 and agree to CCO's substance abuse policy and code of ethics.",
+      "Pass the written exam: 60 multiple-choice questions for Level I or 50 for Level II, with 60 minutes for each.",
+      "Pass the practical exam for your level.",
+    ],
+    renewal:
+      "Certification is valid for five years. Recertify within the 12 months before it expires by passing the written exam again; no practical exam is needed. There is no grace period: after a lapse you retake both the written and practical exams.",
+    resumeTip: {
+      write: "CCO Certified Rigger Level I (exp. [year])",
+      avoid: "Certified rigger",
+      why: "Name the issuer, the level, and the expiration. Employers can check it with CCO.",
+    },
+    tradeSlugs: [
+      "construction-carpentry",
+      "roadwork-paving-concrete-heavy-equipment",
+      "welding-fabrication-machining",
+      "industrial-warehouse-maintenance",
+    ],
+    officialUrl: "https://nccco.org/nccco/certifications/rigger/recertification",
+    sources: [
+      { label: "CCO — Rigger candidate handbook (rev. January 2025)", url: "https://ccocert.org/wp-content/uploads/2026/07/rigger-candidate-handbook_112024-en.pdf" },
+      { label: "CCO — Rigger Level I and Level II recertification", url: "https://nccco.org/nccco/certifications/rigger/recertification" },
+    ],
+    lastVerified: VERIFIED_2026_12_14,
+    openQuestions: ["Exam fees are on CCO's separate fees page, which hasn't been checked."],
+  },
+  {
     slug: "state-trade-license",
     name: "State and Local Trade Licenses",
     kind: "license",
@@ -601,8 +757,53 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     sources: [{ label: "CareerOneStop — License Finder", url: "https://www.careeronestop.org/Toolkit/Training/find-licenses-help.aspx" }],
     lastVerified: VERIFIED_2026_10_21,
     openQuestions: [
-      "State-specific pages (starting with Georgia) need each licensing board's own source.",
+      "Georgia has its own entry; other states need each licensing board's own source.",
       "Landscaping is mapped here for state pesticide applicator licenses; build a dedicated pesticide-applicator record once a state source is checked.",
+    ],
+  },
+  {
+    slug: "georgia-trade-licenses",
+    name: "Georgia HVAC, Electrical and Plumbing Licenses",
+    kind: "license",
+    requirement: "state-or-local",
+    issuer: "Georgia State Construction Industry Licensing Board (Secretary of State)",
+    summary:
+      "In Georgia, one state board licenses conditioned air (HVAC) and electrical contractors, and journeyman and master plumbers. Each license needs board approval to take its exam.",
+    metaDescription:
+      "Georgia's state board licenses HVAC and electrical contractors, and journeyman and master plumbers. Each license needs board approval to take its exam.",
+    whoNeedsIt:
+      "Georgia requires every company doing conditioned air contracting to have a qualifying licensee. The electrical board licenses electrical contractors and says it does not license electricians. Plumbers are licensed individually as journeymen or masters.",
+    details: [
+      { label: "Conditioned air (HVAC)", text: "Class I (restricted) covers systems up to 60,000 BTU of cooling and 175,000 BTU of heating. Class II has no limit on project size or equipment type." },
+      { label: "Electrical", text: "Electrical contractor licenses come in a restricted Class I and an unrestricted Class II." },
+      { label: "Journeyman plumber", text: "At least one year of plumbing experience under the Georgia State Plumbing Code." },
+      { label: "Master plumber", text: "Restricted (Class I) needs four years of full-time experience, three of them as a licensed journeyman. Non-restricted (Class II) needs five years, four of them as a journeyman." },
+    ],
+    howToEarn: [
+      "Apply online through the Georgia Secretary of State's licensing portal; paper applications are no longer accepted.",
+      "Get board approval to sit for the exam. The plumbing board says every applicant must take the exam, with no exemptions.",
+      "Pass the exam for your license.",
+    ],
+    renewal:
+      "Each of these licenses needs 4 hours of continuing education a year, 8 per renewal. Plumbing licenses renew by November 30 of even-numbered years, conditioned air by November 30 of odd-numbered years, and electrical by June 30 of even-numbered years.",
+    resumeTip: {
+      write: "Georgia Journeyman Plumber License #[number] (exp. [year])",
+      avoid: "Licensed plumber (no state or number)",
+      why: "Include the state, the license type and the number so an employer can look it up with the Georgia Secretary of State.",
+    },
+    tradeSlugs: ["hvac-refrigeration", "electrical-low-voltage", "plumbing-pipefitting"],
+    officialUrl: "https://sos.ga.gov/page/georgia-licensing-boards",
+    sources: [
+      { label: "Georgia SOS — Conditioned Air Contractors FAQ", url: "https://sos.ga.gov/page/board-conditioned-air-faq" },
+      { label: "Georgia SOS — How-to guide: Conditioned Air Contractor", url: "https://sos.ga.gov/how-to-guide/how-guide-conditioned-air-contractor" },
+      { label: "Georgia SOS — Electrical Contractors FAQ", url: "https://sos.ga.gov/page/board-electrical-contractors-faq" },
+      { label: "Georgia SOS — Master and Journeyman Plumbers FAQ", url: "https://sos.ga.gov/page/division-master-and-journeyman-plumbers-faq" },
+      { label: "Georgia SOS — How-to guide: Plumber License", url: "https://sos.ga.gov/how-to-guide/how-guide-plumber-license" },
+    ],
+    lastVerified: VERIFIED_2026_12_14,
+    openQuestions: [
+      "Fees are on the state's fee schedule, which couldn't be opened.",
+      "Low voltage, utility, and residential/general contractor licenses need their own check.",
     ],
   },
 ];
@@ -620,8 +821,7 @@ export const PENDING_CREDENTIALS: readonly { name: string; reason: string }[] = 
   { name: "State pesticide applicator license", reason: "State-by-state; needs each state's agriculture department." },
   { name: "CMRP (SMRP)", reason: "Issuer details not yet checked." },
   { name: "Ammonia refrigeration (RETA)", reason: "Issuer details not yet checked." },
-  { name: "First aid / CPR", reason: "Validity varies by provider (Red Cross, AHA); check each." },
-  { name: "Scaffold, aerial lift, fall protection, silica, trenching competent person, crane signalperson", reason: "OSHA training and designation rules; each standard needs checking." },
+  { name: "Scaffold, fall protection, silica, trenching competent person, crane signalperson", reason: "OSHA training and designation rules; each standard needs checking." },
   { name: "Flagger / traffic control", reason: "Set by state DOTs." },
   { name: "Manufacturer and NRCA roofing training", reason: "Program-specific; not yet checked." },
 ];

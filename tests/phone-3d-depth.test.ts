@@ -8,6 +8,15 @@ import test from "node:test";
 // forced colors, and keep the phone audit guard that checks it in a real browser.
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+// The homepage takes its depth values from the shared --th3-3d-* tokens in
+// app/site-design.css, so other pages can match it. Inline them so the checks
+// below see the actual shadows.
+const TOKENS = new Map(
+  [...read("app/site-design.css").matchAll(/(--th3-3d-[a-z-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
+);
+const readHome = () =>
+  read("app/home-experience.css").replace(/var\((--th3-3d-[a-z-]+)\)/g, (match, name: string) => TOKENS.get(name) ?? match);
+
 function mediaBlock(css: string, marker: string, needle: string): string {
   for (let at = css.indexOf(marker); at !== -1; at = css.indexOf(marker, at + 1)) {
     let depth = 0;
@@ -32,7 +41,7 @@ function rule(block: string, selector: string): string {
 const SOLID_EDGE = /(?:^|,)\s*(?!inset)-?\d+p?x? \d+px 0(?:px)? #[0-9a-f]{3,8}/m;
 
 test("homepage buttons, cards, guide rows and footer stand on a 3D edge on phones", () => {
-  const css = read("app/home-experience.css");
+  const css = readHome();
   const block = mediaBlock(css, "@media (max-width: 900px) {", ".home-resources-more > .home-extra {");
   assert.ok(block, "a 900px block raises the homepage parts");
   for (const selector of [
@@ -52,7 +61,7 @@ test("homepage buttons, cards, guide rows and footer stand on a 3D edge on phone
 });
 
 test("homepage taps press the 3D parts down only when motion is welcome", () => {
-  const css = read("app/home-experience.css");
+  const css = readHome();
   const block = mediaBlock(css, "@media (max-width: 900px) and (prefers-reduced-motion: no-preference)", ".thHome .btn:active");
   assert.ok(block, "the press lives in a no-preference block");
   assert.match(block, /\.thHome \.btn:active,[^{]*\{\s*transform: translateY\(3px\)/);
@@ -62,7 +71,7 @@ test("homepage taps press the 3D parts down only when motion is welcome", () => 
 });
 
 test("forced colors mode flattens the homepage tilts", () => {
-  const css = read("app/home-experience.css");
+  const css = readHome();
   const block = mediaBlock(css, "@media (forced-colors: active)", ".thHome .work .grid article img");
   assert.match(block, /transform: none;/);
 });
@@ -84,4 +93,20 @@ test("the phone audit fails the run when a raised part goes flat", () => {
   for (const selector of [".thHome .btn.red", ".thHome .work article", ".home-resources-more > .home-extra", ".book-hero .button-primary", ".book-page .nav-cta-buy"]) {
     assert.ok(audit.includes(selector), `audit checks ${selector}`);
   }
+});
+
+test("the 3D tokens hold the homepage's shadows, and the certifications page uses them", () => {
+  for (const name of ["--th3-3d-slab", "--th3-3d-pressed", "--th3-3d-raised", "--th3-3d-lifted", "--th3-3d-lifted-gold", "--th3-3d-hero-texture"]) {
+    assert.ok(TOKENS.get(name), `${name} is defined`);
+  }
+  assert.match(TOKENS.get("--th3-3d-slab") ?? "", /3px 11px 0 #8fa7c1/);
+  const css = read("app/resources/certifications/credential-art.module.css");
+  assert.match(css, /background-image:var\(--th3-3d-hero-texture\)/, "hero uses the homepage stripes");
+  assert.match(css, /\.heroHeadline \{[^}]*text-shadow:var\(--th3-3d-lifted\)/);
+  assert.match(css, /\.heroHeadline span \{text-shadow:var\(--th3-3d-lifted-gold\);\}/);
+  const phone = mediaBlock(css, "@media (max-width:900px) {", "--th3-3d-slab");
+  assert.ok(phone, "cards sit on the slab on phones");
+  assert.match(phone, /text-shadow:var\(--th3-3d-raised\)/);
+  const press = mediaBlock(css, "@media (max-width:900px) and (prefers-reduced-motion:no-preference)", ":active");
+  assert.match(press, /box-shadow:var\(--th3-3d-pressed\)/, "cards press down only when motion is welcome");
 });

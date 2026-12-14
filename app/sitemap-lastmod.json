@@ -2,8 +2,8 @@
   "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
   "pages": {
     "/": {
-      "lastModified": "2026-12-12",
-      "fingerprint": "8e23b840a63b66ba"
+      "lastModified": "2026-12-14",
+      "fingerprint": "92fc90fa8a3038bf"
     },
     "/book": {
       "lastModified": "2026-12-11",
@@ -50,12 +50,16 @@
       "fingerprint": "1fac28b3e13f3fbc"
     },
     "/resources": {
-      "lastModified": "2026-12-12",
-      "fingerprint": "b4c82bfaf8f51d3c"
+      "lastModified": "2026-12-14",
+      "fingerprint": "efb1bba91913772e"
     },
     "/resources/certifications": {
       "lastModified": "2026-12-14",
-      "fingerprint": "9fcd1878cad99494"
+      "fingerprint": "2e358f271259d448"
+    },
+    "/resources/certifications/aerial-lift-operator": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "987d15ab3b234f5a"
     },
     "/resources/certifications/aws-certified-welder": {
       "lastModified": "2026-12-10",
@@ -65,9 +69,17 @@
       "lastModified": "2026-12-10",
       "fingerprint": "1817b440ffd6718b"
     },
+    "/resources/certifications/cco-rigger": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "89eef6cdfbb6b36e"
+    },
     "/resources/certifications/cdl": {
       "lastModified": "2026-12-10",
       "fingerprint": "b8c32b56691bb69e"
+    },
+    "/resources/certifications/confined-space-entry": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "899c93b4f827864e"
     },
     "/resources/certifications/epa-608": {
       "lastModified": "2026-12-10",
@@ -77,9 +89,17 @@
       "lastModified": "2026-12-10",
       "fingerprint": "c4ddd558c83ec3ce"
     },
+    "/resources/certifications/first-aid-cpr": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "e9e16dde61e253ca"
+    },
     "/resources/certifications/forklift-operator": {
       "lastModified": "2026-12-10",
       "fingerprint": "250371bbc98c392e"
+    },
+    "/resources/certifications/georgia-trade-licenses": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "2258da935927d838"
     },
     "/resources/certifications/nate": {
       "lastModified": "2026-12-14",

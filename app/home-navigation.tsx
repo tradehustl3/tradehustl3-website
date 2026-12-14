@@ -22,8 +22,28 @@ const HUB_LINKS = [
   ["Resources", "/resources"],
 ] as const;
 
-/** One underline follows the hovered or keyboard-focused navigation link. */
-export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
+/**
+ * On any other page the homepage's in-page shortcuts (#tools, #trade-guides,
+ * #book-preview) must point back at the homepage.
+ */
+function hubHref(href: string, onHome: boolean): string {
+  return !onHome && href.startsWith("#") ? `/${href}` : href;
+}
+
+/**
+ * One underline follows the hovered or keyboard-focused navigation link.
+ * `onHome` is false when the header is used on another page (see SiteHeader);
+ * `current` marks the link for the section the page belongs to.
+ */
+export function HomeNavigation({
+  campaign = false,
+  onHome = true,
+  current,
+}: {
+  campaign?: boolean;
+  onHome?: boolean;
+  current?: string;
+}) {
   const group = useRef<HTMLDivElement>(null);
   const [accent, setAccent] = useState<{ x: number; y: number; width: number; color: string } | null>(null);
 
@@ -42,7 +62,7 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
   }
 
   return (
-    <nav className={campaign ? styles.nav : `${styles.nav} ${styles.hubNav}`} aria-label="Primary navigation">
+    <nav data-site-nav="" className={campaign ? styles.nav : `${styles.nav} ${styles.hubNav}`} aria-label="Primary navigation">
       <div
         className={styles.navLinks}
         ref={group}
@@ -52,10 +72,13 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
         onFocus={(event) => follow(event.target)}
         onBlur={(event) => follow(event.relatedTarget)}
       >
-        {(campaign ? CAMPAIGN_LINKS : HUB_LINKS).map(([label, href]) => href === "/resume-builder/start"
-          ? <Link key={href} className={styles.navLink} href={href} data-analytics-event="cta_click"
-              data-location="header_nav" data-item="resume_builder">{label}</Link>
-          : <Link key={href} className={styles.navLink} href={href}>{label}</Link>)}
+        {(campaign ? CAMPAIGN_LINKS : HUB_LINKS).map(([label, href]) => {
+          const ariaCurrent = current === href ? "page" : undefined;
+          return href === "/resume-builder/start"
+            ? <Link key={href} className={styles.navLink} href={href} aria-current={ariaCurrent} data-analytics-event="cta_click"
+                data-location="header_nav" data-item="resume_builder">{label}</Link>
+            : <Link key={href} className={styles.navLink} href={hubHref(href, onHome)} aria-current={ariaCurrent}>{label}</Link>;
+        })}
         <span
           className={styles.navIndicator}
           aria-hidden="true"
@@ -71,7 +94,7 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
         <Link href="#resume-start" className={styles.headerCta} data-analytics-event="cta_click"
           data-location="sticky_header" data-item="resume_builder">Build my free preview</Link>
       ) : (
-        <ConversionCta href="#book-preview" variant="secondary" className={styles.hubSampleLink} data-analytics-event="cta_click"
+        <ConversionCta href={hubHref("#book-preview", onHome)} variant="secondary" className={styles.hubSampleLink} data-analytics-event="cta_click"
           data-location="sticky_header" data-item="book_sample">Free book sample</ConversionCta>
       )}
     </nav>

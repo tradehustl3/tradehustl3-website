@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 
 :root { --brand-red: #e51b23; --brand-red-on-dark: #ff3038; }
+/* Format accents: the book formats and the colored header shortcuts (app/site-header.tsx). */
+:root {
+  --paperback-accent: var(--brand-red-on-dark);
+  --kindle-accent: #ffd05c;
+  --direct-pdf-accent: #55d8ff;
+  --google-play-accent: #4fdc8c;
+}
 :root { --site-header-gradient: linear-gradient(108deg, rgba(255,255,255,.10) 0%, transparent 38%), linear-gradient(112deg, #061827 0%, #0b2c49 62%, #174f7e 100%); --site-header-border: rgba(241,195,87,.42); --site-header-cta: #f1c357; --site-header-cta-ink: #071a2b; --red: #d71920; --gold: #f5b942; --ink: #102f76; --panel: #2456a8; --panel-deep: #081e50; --steel: #c5d7f5; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
