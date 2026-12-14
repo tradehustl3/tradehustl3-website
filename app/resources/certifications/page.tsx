@@ -5,8 +5,9 @@ import { CtaAnalytics } from "../../cta-analytics";
 import { CredentialPlanningArticle } from "../../editorial-launch";
 import { homeBodyFont, homeDisplayFont } from "../../home-fonts";
 import { TRADE_CAREER_FAMILIES } from "../../resume-examples/trade-career-catalog";
-import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../../site";
+import { HUB_OG_IMAGE, RESUME_BUILDER_PRICE, SITE_NAME, SITE_URL } from "../../site";
 import {
+  CREDENTIAL_KIND_DESCRIPTIONS,
   CREDENTIAL_KIND_LABELS,
   CREDENTIAL_LIBRARY,
   CREDENTIAL_REQUIREMENT_LABELS,
@@ -20,6 +21,7 @@ import {
 import { ResourceFooter, ResourceHeader } from "../resource-chrome";
 import styles from "../resources.module.css";
 import art from "./credential-art.module.css";
+import "../../th3-scheme.css";
 
 const PAGE_PATH = "/resources/certifications";
 const PAGE_URL = `${SITE_URL}${PAGE_PATH}`;
@@ -73,6 +75,18 @@ function CredentialExample({ src, label, height }: { src: string; label: string;
 }
 
 const KIND_ORDER: readonly CredentialKind[] = ["certification", "license", "training-card", "qualification"];
+/** Scaffold card accents for the browse grid (app/th3-scheme.css). */
+const KIND_ACCENT: Record<CredentialKind, "certify" | "hire" | "tools" | "learn"> = {
+  certification: "certify",
+  license: "hire",
+  "training-card": "tools",
+  qualification: "learn",
+};
+const RESUME_START = "/resume-builder/start";
+const REVIEWER_PAGE = "/book#author";
+/** "HVAC and facilities maintenance professional", from CREDENTIAL_REVIEW.role. */
+const REVIEWER_BACKGROUND = CREDENTIAL_REVIEW.role.split(" · ").at(-1);
+const sourceHost = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 const familyName = new Map(TRADE_CAREER_FAMILIES.map((family) => [family.slug, family.name]));
 
 const formatDate = (iso: string) =>
@@ -116,7 +130,7 @@ const jsonLd = {
 export default function CertificationsPage() {
   const sorted = [...CREDENTIAL_LIBRARY].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
   const renderCredential = (record: (typeof sorted)[number]) => (
-    <details className={art.directoryCard} key={record.slug}>
+    <details className={art.directoryCard} key={record.slug} data-th3-card="">
       <summary className={art.directorySummary}>
         {record.name}
         <span className={art.directoryTrade}>
@@ -134,7 +148,19 @@ export default function CertificationsPage() {
           <div><dt>Issued by</dt><dd>{record.issuer}</dd></div>
           <div><dt>Who needs it</dt><dd>{record.whoNeedsIt}</dd></div>
           <div><dt>Renewal</dt><dd>{record.renewal}</dd></div>
-          {record.cost ? <div><dt>Published cost</dt><dd>{record.cost.text}</dd></div> : null}
+          <div>
+            <dt>Cost (where published)</dt>
+            <dd>
+              {record.cost ? (
+                <>
+                  {record.cost.text}{" "}
+                  <a className={art.inlineSource} href={record.cost.source.url} rel="noopener">Source: {sourceHost(record.cost.source.url)}</a>
+                </>
+              ) : (
+                "Not listed here. Check the issuer or your training provider for current fees."
+              )}
+            </dd>
+          </div>
         </dl>
 
         {record.details?.length ? (
@@ -155,6 +181,18 @@ export default function CertificationsPage() {
           <div className={styles.adviceRow}><b className={styles.adviceGood}>WRITE</b><code>{record.resumeTip.write}</code></div>
           <div className={styles.adviceRow}><b className={styles.adviceBad}>AVOID</b><code>{record.resumeTip.avoid}</code></div>
           <p>{record.resumeTip.why}</p>
+          <p className={art.adviceCta}>
+            <Link
+              href={RESUME_START}
+              data-analytics-event="select_content"
+              data-location="certifications_resume_tip"
+              data-destination={RESUME_START}
+              data-item={record.slug}
+            >
+              Put it on your resume →
+            </Link>
+            <span>TRADE <i className="brand-hustl3">HUSTL3</i> Resume Builder · free preview · ${RESUME_BUILDER_PRICE} one-time download</span>
+          </p>
         </div>
 
         <div>
@@ -168,13 +206,21 @@ export default function CertificationsPage() {
 
         <div>
           <h3>Official sources</h3>
-          <ul className={styles.sources}>
-            {record.sources.map((source) => <li key={source.url}><a href={source.url} rel="noopener">{source.label}</a></li>)}
+          <ul className={`${styles.sources} ${art.sourceList}`}>
+            {record.sources.map((source) => (
+              <li key={source.url}>
+                <a className={art.sourceLink} href={source.url} rel="noopener">
+                  <span>{source.label}</span>
+                  <small>{sourceHost(source.url)} <span aria-hidden="true">↗</span></small>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
 
         <p className={styles.verified}>
-          Last checked {formatDate(record.lastVerified)} against the sources above · Reviewed by {CREDENTIAL_REVIEW.reviewer}.
+          Last checked {formatDate(record.lastVerified)} against the sources above · Reviewed by{" "}
+          <Link href={REVIEWER_PAGE}>{CREDENTIAL_REVIEW.reviewer}</Link>, founder of TRADE <i className="brand-hustl3">HUSTL3</i>.
           Requirements can change — confirm with the issuer before you test or apply.
         </p>
         {hasCredentialGuidePage(record) ? (
@@ -194,12 +240,12 @@ export default function CertificationsPage() {
   );
 
   return (
-    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`th3 ${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
       <ResourceHeader current="certifications" />
 
-      <section className={`${styles.hero} ${art.credentialHero}`} aria-labelledby="page-title">
+      <section className={`banner ${art.credentialHero}`} aria-labelledby="page-title">
         <div className={art.heroFrame}>
           <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
             <Link href="/resources">Resource Center</Link> <span aria-hidden="true">/</span> Certifications &amp; Licenses
@@ -211,13 +257,24 @@ export default function CertificationsPage() {
           <div className={art.centerRow}>
             <Image className={`${art.credentialCard} ${art.sideLeft}`} src="/credentials/epa-608.webp" alt="EPA Section 608 Universal card reference" width={1000} height={667} unoptimized />
             <div className={art.heroContent}>
-              <div className={art.credentialEmblem} aria-hidden="true">▤</div>
-              <p className={`${styles.kicker} ${art.goldKicker}`}>CREDENTIAL LIBRARY</p>
-              <h1 id="page-title" className={styles.h1}>Certifications, licenses <span>&amp; training cards</span></h1>
+              <p className={art.goldKicker}>CREDENTIAL LIBRARY</p>
+              <h1 id="page-title" className={`headline ${art.heroHeadline}`}>Certifications, licenses <span>&amp; training cards</span></h1>
               <div className={art.welcome}>
                 <p className={art.welcomeLabel}>Welcome to the TRADE <i className="brand-hustl3">HUSTL3</i> Credential Library</p>
                 <p className={art.welcomeQuestion}>Curious about the trades or trying to find your lane?</p>
                 <p className={art.welcomeCopy}>See what the work looks like, which credentials you might need, and how to get started or take the next step.</p>
+              </div>
+              <div className={art.heroActions}>
+                <a className="button primary" href="#browse-credentials">Find your credential</a>
+                <Link
+                  className="button outline"
+                  href={RESUME_START}
+                  data-analytics-event="select_content"
+                  data-location="certifications_hero"
+                  data-destination={RESUME_START}
+                >
+                  Build My Resume — Free Preview
+                </Link>
               </div>
             </div>
             <Image className={`${art.credentialCard} ${art.sideRight}`} src="/credentials/cdl.webp" alt="Commercial driver license reference" width={1000} height={667} unoptimized />
@@ -231,16 +288,28 @@ export default function CertificationsPage() {
       </section>
 
       <div className={art.directory}>
-        <nav className={art.directoryNav} aria-label="Browse credentials">
-          {KIND_ORDER.map((kind) => (
-            <a key={kind} href={`#credentials-${kind}`}>{CREDENTIAL_KIND_LABELS[kind]}s</a>
-          ))}
-          <a href="#by-trade-title">By trade</a>
+        <nav id="browse-credentials" className={`choices ${art.choices}`} aria-label="Browse credentials">
+          {KIND_ORDER.map((kind) => {
+            const count = CREDENTIAL_LIBRARY.filter((record) => record.kind === kind).length;
+            return (
+              <a key={kind} className={`card ${KIND_ACCENT[kind]}`} href={`#credentials-${kind}`} data-th3-card="">
+                <b>{CREDENTIAL_KIND_LABELS[kind]}s</b>
+                <small>{count} {count === 1 ? "credential" : "credentials"}</small>
+              </a>
+            );
+          })}
         </nav>
+        <a className={art.byTradeLink} href="#by-trade-title">Browse by trade →</a>
+        <p className={art.trustNote}>
+          Every entry links to the issuer&rsquo;s own pages and shows the date we last checked them. Reviewed by{" "}
+          <Link href={REVIEWER_PAGE}>{CREDENTIAL_REVIEW.reviewer}</Link>, founder of TRADE <i className="brand-hustl3">HUSTL3</i> and an {REVIEWER_BACKGROUND}.
+          The Resume Builder linked in each resume tip is TRADE <i className="brand-hustl3">HUSTL3</i>&rsquo;s own paid product.
+        </p>
 
         {KIND_ORDER.map((kind) => (
           <section key={kind} id={`credentials-${kind}`} className={art.directoryGroup} aria-labelledby={`heading-${kind}`}>
             <h2 id={`heading-${kind}`} className={art.directoryHeading}>{CREDENTIAL_KIND_LABELS[kind]}s</h2>
+            <p className={art.groupIntro}>{CREDENTIAL_KIND_DESCRIPTIONS[kind]}</p>
             {kind === "certification" && CERTIFICATION_GROUPS.map(({ title, slugs, card }) => (
               <section key={title} className={art.certificationCluster}>
                 <h3 className={art.clusterHeading}>{title}</h3>
@@ -263,7 +332,7 @@ export default function CertificationsPage() {
         <section className={art.directoryGroup} aria-labelledby="by-trade-title">
           <h2 id="by-trade-title" className={art.directoryHeading}>Credentials by Trade</h2>
           {TRADE_CAREER_FAMILIES.map((family) => (
-            <details key={family.slug} className={art.directoryCard}>
+            <details key={family.slug} className={art.directoryCard} data-th3-card="">
               <summary className={art.directorySummary}>{family.name}</summary>
               <div id={`trade-${family.slug}`} className={styles.guide}>
                 <div className={styles.tradeLinks}>

@@ -61,9 +61,40 @@ test("/resources/certifications renders every guide with sources, dates, and the
   }
   assert.match(html, /OSHA states the card is not a certification or license/);
   assert.match(html, /Last checked October 21, 2026/);
-  assert.match(html, /Reviewed by Zachary Ellis/);
+  assert.match(html, /Last checked December 14, 2026/, "rechecked NATE and ISA entries");
+  assert.match(html, /Reviewed by <a href="\/book#author">Zachary Ellis<\/a>/);
   assert.match(html, /TRADE <i class(?:Name)?="brand-hustl3">HUSTL3<\/i> CAREER ADVICE/);
   assert.match(html, /href="https:\/\/www\.epa\.gov\/section608\/section-608-technician-certification-requirements"/);
+});
+
+test("/resources/certifications uses the design scaffold and answers the audit points", async () => {
+  const html = await render("/resources/certifications");
+  const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
+  const count = (pattern) => (markup.match(pattern) ?? []).length;
+  const entries = count(/<article[^>]*class="[^"]*"[^>]*id="[^"]+" aria-label=/g);
+  assert.equal(entries, 18, "every credential renders once");
+
+  // Scaffold: .th3 wrapper, navy banner with headline and buttons, accent cards for browsing.
+  assert.match(html, /<main[^>]*class="th3 /);
+  assert.match(html, /<section class="banner [^"]+" aria-labelledby="page-title">/);
+  assert.match(html, /<h1 id="page-title" class="headline /);
+  assert.match(html, /class="button primary" href="#browse-credentials"/);
+  for (const [accent, anchor] of [["certify", "certification"], ["hire", "license"], ["tools", "training-card"], ["learn", "qualification"]]) {
+    assert.match(html, new RegExp(`class="card ${accent}" href="#credentials-${anchor}"`), anchor);
+  }
+  assert.match(html, /href="#by-trade-title"/, "by-trade anchor kept");
+  assert.match(html, /Proof you completed a course\. Not a certification\./, "each group says what its kind means");
+
+  // Every entry: a cost line, visible source links naming their site, and a resume link.
+  assert.equal(count(/<dt>Cost \(where published\)<\/dt>/g), entries);
+  assert.equal(count(/Not listed here\. Check the issuer or your training provider for current fees\./g), 14, "only four entries publish a cost");
+  assert.match(html, /\$86\.50 for new applicants[^<]*<a[^>]*href="https:\/\/www\.tsa\.gov\/for-industry\/hazmat-endorsement"[^>]*>Source: tsa\.gov<\/a>/);
+  assert.match(html, /<small>epa\.gov <span aria-hidden="true">↗<\/span><\/small>/);
+  assert.equal(count(/data-location="certifications_resume_tip"/g), entries, "a Resume Builder link in each resume tip");
+
+  // Disclosure and reviewer.
+  assert.match(html, /The Resume Builder linked in each resume tip is TRADE <i class="brand-hustl3">HUSTL3<\/i>’s own paid product\./);
+  assert.match(html, /founder of TRADE <i class="brand-hustl3">HUSTL3<\/i> and an HVAC and facilities maintenance professional/);
 });
 
 test("the sitemap lists the Resource Center pages", async () => {
@@ -123,7 +154,7 @@ test("each credential guide page renders on its own, indexable, sourced, and rev
     for (const id of ["who-needs-it", "how-to-earn", "renewal", "on-your-resume", "trades", "sources"]) {
       assert.match(html, new RegExp(`<section id="${id}"`), `${slug}: ${id}`);
     }
-    assert.match(html, /Last checked October 21, 2026/, slug);
+    assert.match(html, slug === "nate" ? /Last checked December 14, 2026/ : /Last checked October 21, 2026/, slug);
     assert.match(html, /Reviewed by Zachary Ellis/, slug);
     assert.match(html, /CAREER ADVICE/, slug);
     assert.match(html, /href="\/resources\/certifications"/, `${slug}: links back to the index`);

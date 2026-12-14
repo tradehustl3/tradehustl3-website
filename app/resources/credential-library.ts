@@ -80,6 +80,8 @@ export type CredentialRecord = {
 const ALL_TRADES = TRADE_CAREER_FAMILIES.map((family) => family.slug) as readonly TradeFamilySlug[];
 
 const VERIFIED_2026_10_21 = "2026-10-21";
+/** NATE and ISA records rechecked line by line against their official pages. */
+const VERIFIED_2026_12_14 = "2026-12-14";
 
 export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
   {
@@ -390,7 +392,7 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
       { label: "NATE — Getting Started (certification pathways)", url: "https://natex.org/technician/become-nate-certified/getting-started-2" },
       { label: "NATE — Recertification FAQs", url: "https://natex.org/technician/recertification-faqs" },
     ],
-    lastVerified: VERIFIED_2026_10_21,
+    lastVerified: VERIFIED_2026_12_14,
     openQuestions: [
       "Initial exam fees: confirm on NATE's Policies and Fees page before publishing.",
       "NATE's recertification FAQ describes specialty renewal; confirm how CHP-5 holders recertify before stating it.",
@@ -535,7 +537,7 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
     sources: [
       { label: "ISA — Certified Arborist Program Guide (rev. August 2025)", url: "https://www.isa-arbor.com/portals/0/assets/pdf/certification-applications/cert-application-certified-arborist.pdf" },
     ],
-    lastVerified: VERIFIED_2026_10_21,
+    lastVerified: VERIFIED_2026_12_14,
   },
   {
     slug: "nccer",
@@ -551,7 +553,7 @@ export const CREDENTIAL_LIBRARY: readonly CredentialRecord[] = [
       "Training credentials: complete NCCER craft training taught by NCCER-certified instructors (knowledge plus hands-on, performance-based testing).",
       "Certification: pass both a written assessment and a performance verification for the craft.",
     ],
-    renewal: "NCCER's page does not state an expiration. Confirm with NCCER.",
+    renewal: "NCCER's page does not list an expiration. Confirm with NCCER.",
     resumeTip: {
       write: "NCCER Carpentry Level 2 — training completed",
       avoid: "NCCER Certified (for training you completed)",
