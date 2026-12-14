@@ -4177,6 +4177,9 @@ const FUNNEL_EVENT_NAMES = new Set([
   // later reached the "Save your progress" email step.
   "resume_guest_intake_started",
   "resume_save_prompt_shown",
+  // Guest step views (added Dec 14 2026): which of the four guest steps a
+  // visitor opened, carried in metadata.step, so drop-off can be found per step.
+  "resume_guest_step_viewed",
   // Sign-in steps between the email box and the intake (added Oct 29 2026).
   // Before this, nothing between a start and an intake was recorded.
   "resume_auth_requested",
@@ -4197,11 +4200,14 @@ const FUNNEL_METADATA_KEYS = new Set([
   "trade",
   "device",
   "auth_method",
+  "step",
 ]);
 
 /** Allowed values per metadata key; keys not listed accept any short string. */
 const FUNNEL_METADATA_VALUES: Record<string, ReadonlySet<string>> = {
   auth_method: new Set(["code", "magic_link"]),
+  // Only the guest steps; must match the first four keys of WIZARD_STEPS.
+  step: new Set(["trade", "experience", "field-value", "target-job"]),
 };
 
 function funnelString(value: unknown, maxLength: number): string | null {
@@ -4227,7 +4233,7 @@ function funnelMetadata(value: unknown): string | null {
 
 /**
  * Guards for the public funnel endpoint. A real event body is well under 3 KB
- * (ids capped at 128 chars, path at 512, eight metadata keys at 256), so 8 KB
+ * (ids capped at 128 chars, path at 512, nine metadata keys at 256), so 8 KB
  * leaves room without letting a caller stream large bodies into the Worker.
  * The per-IP window is sized for shared networks (a school lab or a carrier
  * NAT behind one address): one visitor sends roughly a dozen events per run.

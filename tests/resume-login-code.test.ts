@@ -5,6 +5,8 @@ import { handleResumeBuilderRoute } from "../worker/resume-builder";
 import { sqliteD1 } from "./helpers/sqlite-d1";
 import { GA4_FUNNEL_EVENTS } from "../worker/ga4-measurement-protocol";
 import { linksToResumeEmailPage } from "../app/resume-builder/email-page-link";
+import { GUEST_STEP_LIMIT } from "../app/resume-builder/intake/guest-draft";
+import { WIZARD_STEPS } from "../app/resume-builder/trade-content";
 
 // 6-digit sign-in code (Oct 29 2026). The emailed link keeps working; the code
 // lets a visitor finish on the page they started from. Runs against the real
@@ -316,4 +318,35 @@ test("guest start and save prompt events are stored first-party only and reporte
   assert.deepEqual(Object.keys(payload.counts), ["starts", "intakeStarted", "intakeCompleted", "previewsGenerated", "checkoutStarted", "verifiedPurchases"]);
   assert.equal(payload.counts.intakeStarted, 0, "a guest start is not counted as a signed-in intake start");
   assert.deepEqual(payload.entrySteps, { startClicked: 0, emailPageViewed: 0, emailEntered: 0, guestStarted: 1, savePromptShown: 1 });
+});
+
+// Guest step views (Dec 14 2026)
+
+test("each guest step view is stored first-party with only a known guest step, and the snapshot shape is unchanged", async (t) => {
+  const { DB, sqlite, route } = setup(t);
+  assert.equal(GA4_FUNNEL_EVENTS.has("resume_guest_step_viewed"), false, "guest step views stay first-party");
+  const guestSteps = WIZARD_STEPS.slice(0, GUEST_STEP_LIMIT).map((step) => step.key);
+  for (const step of guestSteps) {
+    assert.equal((await postEvent(route, "resume_guest_step_viewed", { step }))?.status, 201);
+  }
+  // Steps after the save, unknown values and personal data are not kept as a step.
+  await postEvent(route, "resume_guest_step_viewed", { step: "work-history" });
+  await postEvent(route, "resume_guest_step_viewed", { step: "<script>", email: "someone@example.com" });
+  const rows = sqlite.prepare("SELECT event_name, metadata FROM funnel_events ORDER BY rowid").all() as Array<{ event_name: string; metadata: string | null }>;
+  assert.equal(rows.length, guestSteps.length + 2);
+  assert.ok(rows.every((row) => row.event_name === "resume_guest_step_viewed"));
+  assert.deepEqual(
+    rows.slice(0, guestSteps.length).map((row) => JSON.parse(row.metadata ?? "{}").step),
+    ["trade", "experience", "field-value", "target-job"],
+  );
+  assert.deepEqual(rows.slice(guestSteps.length).map((row) => row.metadata), [null, null]);
+
+  const secret = "agent1-test-secret-abcdefghijklmnopqrstuvwxyz-123456";
+  const response = await handleResumeBuilderRoute(
+    new Request(`${ORIGIN}/api/resume-builder/internal/agent1/funnel-snapshot?window=24h`, { headers: { Authorization: `Bearer ${secret}` } }),
+    { DB, AGENT1_FUNNEL_SECRET: secret },
+  );
+  const payload = await response!.json() as { counts: Record<string, number>; entrySteps: Record<string, number> };
+  assert.deepEqual(Object.keys(payload.counts), ["starts", "intakeStarted", "intakeCompleted", "previewsGenerated", "checkoutStarted", "verifiedPurchases"]);
+  assert.deepEqual(payload.entrySteps, { startClicked: 0, emailPageViewed: 0, emailEntered: 0, guestStarted: 0, savePromptShown: 0 });
 });

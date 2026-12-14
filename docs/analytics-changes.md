@@ -3,6 +3,27 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-14 — guest step views: which of the four guest steps a visitor reached
+
+**Before:** a guest start (`resume_guest_intake_started`) and the "Save your
+progress" step (`resume_save_prompt_shown`) were recorded, but nothing in
+between, so a guest who left during trade, experience, skills or target job
+could not be placed on a step.
+
+**After:** while signed out, each of the four guest steps fires
+`resume_guest_step_viewed` once per browser session, with `metadata.step` set to
+`trade`, `experience`, `field-value` or `target-job` (any other value is
+dropped by the Worker). It is stored in `funnel_events` only and is not
+forwarded to GA4. The A01 snapshot (`counts`, `entrySteps`, `signInSteps`) is
+unchanged; read the new event straight from `funnel_events`.
+
+| Event | Fires when | GA4 |
+|---|---|---|
+| `resume_guest_step_viewed` | a signed-out visitor opens one of the four guest steps (once per step per session) | not forwarded |
+
+No earlier event changes meaning. There is no per-step history before the
+deploy date.
+
 ## 2026-12-12 — Lane Finder privacy guard
 
 The Lane Finder no longer loads site analytics or sends quiz, suggestion, share,
