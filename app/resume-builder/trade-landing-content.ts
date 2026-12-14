@@ -527,7 +527,7 @@ export const FACILITIES_MAINTENANCE_LANDING: TradeLandingContent = {
   },
   seoTitle: "Maintenance Worker Resume Example: Facility & Building | TRADE HUSTL3",
   seoDescription:
-    "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for facility and building jobs. Preview free; unlock for $9.99 once.",
+    "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for building jobs. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "facilities maintenance resume builder",
@@ -920,7 +920,7 @@ export const ELECTRICIAN_LANDING: TradeLandingContent = {
   },
   seoTitle: "Journeyman & Apprentice Electrician Resume Builder | TRADE HUSTL3",
   seoDescription:
-    "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, panel, and troubleshooting work. See example bullets. Preview free; $9.99 once.",
+    "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, and panel work. Preview free; unlock for $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "electrician resume builder",
@@ -1234,7 +1234,7 @@ export const PLUMBING_LANDING: TradeLandingContent = {
   },
   seoTitle: "Plumber & Apprentice Plumber Resume Example | TRADE HUSTL3",
   seoDescription:
-    "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours and completed jobs. Preview free; unlock for $9.99 once.",
+    "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "plumbing resume",
@@ -1953,7 +1953,7 @@ export const CONSTRUCTION_CARPENTRY_LANDING: TradeLandingContent = {
   },
   seoTitle: "Carpenter Resume Builder | Construction & Framing | TRADE HUSTL3",
   seoDescription:
-    "Build a carpenter resume from your real framing, forms, finish, and layout work, with example bullets to follow. Preview free; unlock the PDF and Word files for $9.99 once.",
+    "Build a carpenter resume from your real framing, forms, finish, and layout work, with example bullets to follow. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "construction resume builder",

@@ -28,7 +28,8 @@ const PAGE_URL = `${SITE_URL}${PAGE_PATH}`;
 // "tradesperson certificate" is this page's main search query (Search Console,
 // Nov 15 - Dec 12 2026), so the title uses that wording.
 const PAGE_TITLE = "Tradesperson Certificates & Licenses: EPA 608, OSHA, CDL | TRADE HUSTL3";
-const PAGE_DESCRIPTION = `Tradesperson certificates and licenses explained: EPA 608, OSHA 10/30, CDL, NATE, AWS, and more. ${CREDENTIAL_LIBRARY.length} credentials, who requires each, how to earn it, and the official source.`;
+const PAGE_DESCRIPTION =
+  'Tradesperson certificates and licenses explained: EPA 608, OSHA 10/30, CDL, NATE, AWS, and more. Who requires each, how to earn it, and the official source.';
 
 export const metadata: Metadata = {
   title: { absolute: PAGE_TITLE },

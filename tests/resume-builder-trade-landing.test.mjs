@@ -42,7 +42,7 @@ const PAGES = [
   {
     slug: "facilities-maintenance",
     title: "Maintenance Worker Resume Example: Facility & Building | TRADE HUSTL3",
-    descPrefix: "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for facility and building jobs.",
+    descPrefix: "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for building jobs.",
     breadcrumb: "Facilities Maintenance",
     heroLocation: "facilities_hero",
     analyticsItem: "resume_builder_facilities_maintenance",
@@ -62,7 +62,7 @@ const PAGES = [
   {
     slug: "electrician",
     title: "Journeyman & Apprentice Electrician Resume Builder | TRADE HUSTL3",
-    descPrefix: "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, panel, and troubleshooting work.",
+    descPrefix: "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, and panel work.",
     breadcrumb: "Electrician",
     heroLocation: "electrician_hero",
     analyticsItem: "resume_builder_electrician",
@@ -82,7 +82,7 @@ const PAGES = [
   {
     slug: "plumbing",
     title: "Plumber & Apprentice Plumber Resume Example | TRADE HUSTL3",
-    descPrefix: "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours and completed jobs.",
+    descPrefix: "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours.",
     breadcrumb: "Plumbing",
     heroLocation: "plumbing_hero",
     analyticsItem: "resume_builder_plumbing",

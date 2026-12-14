@@ -36,11 +36,12 @@ function descriptionOf(html) {
 
 test("/top-10-trades: title matches 'trades to get into' searches and promises only the preview", async () => {
   const html = await renderHtml("/top-10-trades");
-  const title = "Top 10 Trades to Get Into for 2026–2027 | Free Guide Preview";
+  const title = "Top 10 Trades to Get Into for 2026–2027 | TRADE HUSTL3";
   assert.equal(titleOf(html), esc(title));
   assert.ok(html.includes(`property="og:title" content="${esc(title)}"`), "og:title follows the title");
   const description = descriptionOf(html);
   assert.match(description, /free six-page preview/);
+  assert.ok(description.length <= 160, `${description.length} character description`);
   assert.match(description, /power-line and HVAC profiles/);
   // The page gives two profiles, not the full list of ten.
   assert.doesNotMatch(description, /all (10|ten) trades|full list/i);
@@ -50,5 +51,5 @@ test("/resources/certifications: title leads with 'tradesperson certificates'", 
   const html = await renderHtml("/resources/certifications");
   assert.equal(titleOf(html), esc("Tradesperson Certificates & Licenses: EPA 608, OSHA, CDL | TRADE HUSTL3"));
   const description = descriptionOf(html);
-  assert.match(description, /^Tradesperson certificates and licenses explained: EPA 608, OSHA 10\/30, CDL, NATE, AWS, and more\. \d+ credentials,/);
+  assert.match(description, /^Tradesperson certificates and licenses explained: EPA 608, OSHA 10\/30, CDL, NATE, AWS, and more\. Who requires each,/);
 });

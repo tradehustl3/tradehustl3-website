@@ -12,10 +12,12 @@ import { FindYourLaneArticle } from '../editorial-launch';
 // Searchers reach this page on "10 trades" and "best trades to get into 2027"
 // (Search Console, Nov 15 - Dec 12 2026, average position 8-10), so the title
 // leads with that wording. It still describes only what the page gives: a free
-// six-page preview with two trade profiles, not the full list of ten.
-const PAGE_TITLE = 'Top 10 Trades to Get Into for 2026–2027 | Free Guide Preview';
+// six-page preview with two trade profiles, not the full list of ten. Every
+// sitemap page keeps the brand in its title and a description of 160 or fewer
+// characters (tests/oct22-audit-rendered.test.mjs).
+const PAGE_TITLE = 'Top 10 Trades to Get Into for 2026–2027 | TRADE HUSTL3';
 const PAGE_DESCRIPTION =
-  'Choosing a trade to get into? Get a free six-page preview of the TRADE HUSTL3 Top 10 Trades 2026–2027 guide: power-line and HVAC profiles, pay context, and next steps.';
+  'Choosing a trade to get into? Get the free six-page preview of the TRADE HUSTL3 Top 10 Trades 2026–2027 guide, with power-line and HVAC profiles.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
