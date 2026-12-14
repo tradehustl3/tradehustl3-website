@@ -26,24 +26,40 @@
       "fingerprint": "d53cfb193d7f2d70"
     },
     "/educators": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "3de5f8ac27f08b32"
+      "lastModified": "2026-12-14",
+      "fingerprint": "219b0a181cecc608"
     },
     "/help": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "e5c5bdac25ab71ca"
+      "lastModified": "2026-12-14",
+      "fingerprint": "c989b8bc507741a1"
     },
     "/join": {
       "lastModified": "2026-11-22",
       "fingerprint": "e16318fefe0baa55"
     },
+    "/pathways/construction": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "9fb7078666241f99"
+    },
+    "/pathways/electrical": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "46959826f3186d4c"
+    },
     "/pathways/facilities-maintenance": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "d299d422a65cc4a0"
+      "lastModified": "2026-12-14",
+      "fingerprint": "0a14508d18257000"
     },
     "/pathways/hvac": {
       "lastModified": "2026-12-14",
-      "fingerprint": "61112c3289798661"
+      "fingerprint": "26d37af2279d06c6"
+    },
+    "/pathways/plumbing": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "be6d2ad46cb726b7"
+    },
+    "/pathways/welding": {
+      "lastModified": "2026-12-14",
+      "fingerprint": "bea553786b152d10"
     },
     "/privacy": {
       "lastModified": "2026-12-13",
@@ -146,8 +162,8 @@
       "fingerprint": "0781bf4e071d944b"
     },
     "/start-here": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "f8d95716313d37d0"
+      "lastModified": "2026-12-14",
+      "fingerprint": "cbf5ca8ec7655158"
     },
     "/start-here/already-in-the-field": {
       "lastModified": "2026-12-11",
@@ -158,8 +174,8 @@
       "fingerprint": "41e8e85861049eed"
     },
     "/start-here/in-school": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "637f419574a9f3b6"
+      "lastModified": "2026-12-14",
+      "fingerprint": "6107cc5dcc2c256c"
     },
     "/start-here/lane-finder": {
       "lastModified": "2026-12-13",
@@ -170,8 +186,8 @@
       "fingerprint": "cd1d682ea087f694"
     },
     "/start-here/ready-to-lead": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "256a8ee4d028bd88"
+      "lastModified": "2026-12-14",
+      "fingerprint": "f65803683f3bc550"
     },
     "/terms": {
       "lastModified": "2026-10-22",

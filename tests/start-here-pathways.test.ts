@@ -7,7 +7,7 @@ import { HUB_STAGES } from "../app/home-hub-stages-data";
 import { trackLaneFinderEvent, trackProgramInquiry } from "../app/meta-pixel";
 import { PATHWAY_STAGES, PATHWAYS } from "../app/pathways/pathway-data";
 import { credentialsForTrade } from "../app/resources/credential-library";
-import { OCCUPATION_WAGES, OEWS_PERIOD } from "../app/resources/labor-market";
+import { HANDBOOK_OCCUPATIONS, OCCUPATION_WAGES, OEWS_PERIOD, OOH_PAY_PERIOD } from "../app/resources/labor-market";
 import {
   LANE_FAMILY_ORDER,
   LANE_QUESTIONS,
@@ -116,14 +116,29 @@ test("every complete answer set yields 2 or 3 families, each explained by the pe
 test("pathway maps cover all six stages with BLS pay and Credential Center credentials", () => {
   assert.deepEqual(PATHWAY_STAGES.map((stage) => stage.id), ["explore", "train", "enter", "earn", "elevate", "own"]);
   assert.deepEqual(PATHWAY_STAGES.map((stage) => stage.brandStage), ["enter", "enter", "enter", "earn", "elevate", "elevate"]);
-  assert.deepEqual(PATHWAYS.map((pathway) => pathway.slug), ["hvac", "facilities-maintenance"]);
+  assert.deepEqual(PATHWAYS.map((pathway) => pathway.slug), ["hvac", "facilities-maintenance", "electrical", "plumbing", "welding", "construction"]);
   assert.equal(OEWS_PERIOD, "May 2025");
+  assert.equal(OOH_PAY_PERIOD, "May 2025");
+  assert.equal(new Set(PATHWAYS.map((pathway) => pathway.family.slug)).size, PATHWAYS.length, "one map per trade family");
   for (const pathway of PATHWAYS) {
     assert.equal(pathway.stages.length, 6);
     assert.ok(pathway.metaDescription.length <= 160, pathway.slug);
-    assert.match(pathway.wages.soc, /^\d{2}-\d{4}$/);
-    assert.match(pathway.wages.oewsUrl, /^https:\/\/www\.bls\.gov\/oes\//);
-    assert.ok(pathway.wages.medianAnnual > 0 && pathway.wages.medianHourly > 0 && pathway.wages.employment > 0);
+    const { pay } = pathway;
+    assert.match(pay.soc, /^\d{2}-\d{4}$/);
+    assert.ok(pay.medianAnnual > 0 && pay.medianHourly > 0 && pay.count.value > 0);
+    // National range only, quoted from the occupation's BLS Handbook page.
+    assert.ok(pay.range.lowest10Annual < pay.medianAnnual && pay.medianAnnual < pay.range.highest10Annual, `${pathway.slug} range brackets the median`);
+    assert.match(pay.range.url, /^https:\/\/www\.bls\.gov\/ooh\//);
+    assert.equal(pay.range.period, "May 2025");
+    // OEWS employment and the OOH number of jobs are different measures: each keeps its own label and source page.
+    if (pay.source === "oews") {
+      assert.match(pay.sourceUrl, /^https:\/\/www\.bls\.gov\/oes\//);
+      assert.match(pay.count.label, /^People employed, May 2025$/);
+    } else {
+      assert.match(pay.sourceUrl, /^https:\/\/www\.bls\.gov\/ooh\//);
+      assert.equal(pay.count.label, "Jobs, 2025");
+      assert.ok(pay.growth, `${pathway.slug} shows OOH growth`);
+    }
     const mapped = new Set(credentialsForTrade(pathway.family.slug).map((record) => record.slug));
     for (const stage of pathway.stages) {
       assert.ok(stage.advice.length > 20, `${pathway.slug}/${stage.id} needs labeled advice`);
@@ -133,6 +148,10 @@ test("pathway maps cover all six stages with BLS pay and Credential Center crede
   }
   assert.deepEqual(OCCUPATION_WAGES.hvac.soc, "49-9021");
   assert.deepEqual(OCCUPATION_WAGES.maintenance.soc, "49-9071");
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(HANDBOOK_OCCUPATIONS).map(([id, fact]) => [id, fact.soc])),
+    { electricians: "47-2111", plumbers: "47-2152", welders: "51-4121", carpenters: "47-2031" },
+  );
 });
 
 test("educator table pairs all 21 printed chapters with a free page", () => {

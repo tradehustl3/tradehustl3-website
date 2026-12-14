@@ -15,6 +15,10 @@ const PAGES = [
   "/start-here/lane-finder",
   "/pathways/hvac",
   "/pathways/facilities-maintenance",
+  "/pathways/electrical",
+  "/pathways/plumbing",
+  "/pathways/welding",
+  "/pathways/construction",
   "/educators",
 ];
 
@@ -56,7 +60,7 @@ test("homepage footer, header and llms.txt link the new pages", async () => {
   // footer's Start Here link leads to /start-here, which lists all five plans.
   const index = await page("/start-here");
   for (const slug of PLANS) assert.ok(index.includes(`href="/start-here/${slug}"`), `/start-here missing plan ${slug}`);
-  for (const path of ["/start-here", "/start-here/lane-finder", "/pathways/hvac", "/pathways/facilities-maintenance", "/educators"]) {
+  for (const path of PAGES.filter((path) => !path.startsWith("/start-here/") || path === "/start-here/lane-finder")) {
     assert.ok(home.includes(`href="${path}"`), `homepage footer missing ${path}`);
   }
   const resources = await page("/resources");
@@ -65,7 +69,7 @@ test("homepage footer, header and llms.txt link the new pages", async () => {
 
   // llms.txt is a static asset; tests/llms-text checks it matches its generator.
   const llms = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
-  for (const path of ["/start-here", "/start-here/lane-finder", "/pathways/hvac", "/pathways/facilities-maintenance", "/educators"]) {
+  for (const path of PAGES.filter((path) => !path.startsWith("/start-here/") || path === "/start-here/lane-finder")) {
     assert.ok(llms.includes(`${origin}${path}`), `llms.txt missing ${path}`);
   }
 });
@@ -100,16 +104,21 @@ test("legacy results migrate to fragments without rendering or retaining the que
 });
 
 test("pathway maps show six stages, dated BLS pay, flagged state rules and labeled advice", async () => {
-  for (const [path, figures] of [
-    ["/pathways/hvac", ["$61,010", "$29.33", "409,670", "49-9021"]],
-    ["/pathways/facilities-maintenance", ["$49,590", "$23.84", "1,529,700", "49-9071"]],
+  for (const [path, figures, checked] of [
+    ["/pathways/hvac", ["$61,010", "$29.33", "409,670", "49-9021", "People employed, May 2025", "$40,050 to $95,210"], "December 12, 2026"],
+    ["/pathways/facilities-maintenance", ["$49,590", "$23.84", "1,529,700", "49-9071", "People employed, May 2025", "$35,350 to $77,180"], "December 12, 2026"],
+    ["/pathways/electrical", ["$63,190", "$30.38", "821,000", "47-2111", "Jobs, 2025", "9%", "$42,640 to $108,510"], "December 14, 2026"],
+    ["/pathways/plumbing", ["$63,800", "$30.67", "510,600", "47-2152", "Jobs, 2025", "7%", "$44,150 to $108,420"], "December 14, 2026"],
+    ["/pathways/welding", ["$53,750", "$25.84", "437,700", "51-4121", "Jobs, 2025", "2%", "$39,240 to $77,530"], "December 14, 2026"],
+    ["/pathways/construction", ["$60,580", "$29.12", "889,700", "47-2031", "Jobs, 2025", "4%", "$40,410 to $99,910"], "December 14, 2026"],
   ]) {
     const html = await page(path);
     for (let stage = 1; stage <= 6; stage += 1) assert.ok(html.includes(`STAGE ${stage} OF 6`), `${path} stage ${stage}`);
     for (const id of ["explore", "train", "enter", "earn", "elevate", "own"]) assert.ok(html.includes(`id="${id}"`), `${path} #${id}`);
     for (const figure of figures) assert.ok(html.includes(figure), `${path} missing ${figure}`);
     assert.match(html, /May 2025/);
-    assert.match(html, /Checked December 12, 2026/);
+    assert.ok(html.includes(`Checked ${checked}`), `${path} checked date`);
+    if (figures.includes("Jobs, 2025")) assert.doesNotMatch(html, /People employed/, `${path} must not label OOH jobs as OEWS employment`);
     assert.match(html, /VARIES BY STATE/);
     assert.ok((html.match(/ADVICE<\/span>/g) ?? []).length >= 6, `${path}: every stage labels its advice`);
     assert.match(html, /From the Credential Center, checked/);
