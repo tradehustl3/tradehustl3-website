@@ -63,7 +63,7 @@ test("every help link goes to a real page, a real anchor, support email or a ver
       continue;
     }
     if (/^https?:/.test(link.href)) {
-      assert.ok([TEACHERS_GUIDE.url, GOOGLE_PLAY_TEACHERS_EDITION.url].includes(link.href), `unexpected external link ${link.href}`);
+      assert.ok(([TEACHERS_GUIDE.url, GOOGLE_PLAY_TEACHERS_EDITION.url] as string[]).includes(link.href), `unexpected external link ${link.href}`);
       continue;
     }
     const [path, anchor] = link.href.split("#");
