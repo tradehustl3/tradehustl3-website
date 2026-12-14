@@ -8,6 +8,7 @@ import {
   AMAZON_PAPERBACK,
   DIRECT_EBOOK,
   GOOGLE_PLAY_EBOOK,
+  GOOGLE_PLAY_TEACHERS_EDITION,
   TEACHERS_GUIDE,
 } from "../app/book/editions";
 import { HELP_ENTRIES, HELP_FALLBACK, HELP_QUICK_PICKS, HELP_SUPPORT_EMAIL, HELP_TOPICS, helpEntry } from "../app/help/knowledge-base";
@@ -54,7 +55,7 @@ test("help entries have unique ids, a known topic, a source page and at least on
   }
 });
 
-test("every help link goes to a real page, a real anchor, support email or the Amazon Teacher's Guide", () => {
+test("every help link goes to a real page, a real anchor, support email or a verified Teacher's Guide listing", () => {
   const source = allAppSource();
   for (const link of allLinks) {
     if (link.href.startsWith("mailto:")) {
@@ -62,7 +63,7 @@ test("every help link goes to a real page, a real anchor, support email or the A
       continue;
     }
     if (/^https?:/.test(link.href)) {
-      assert.equal(link.href, TEACHERS_GUIDE.url, `unexpected external link ${link.href}`);
+      assert.ok([TEACHERS_GUIDE.url, GOOGLE_PLAY_TEACHERS_EDITION.url].includes(link.href), `unexpected external link ${link.href}`);
       continue;
     }
     const [path, anchor] = link.href.split("#");

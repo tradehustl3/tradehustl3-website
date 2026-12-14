@@ -21,6 +21,7 @@ import {
   BOOK_PARTNERSHIPS_EMAIL,
   DIRECT_EBOOK,
   GOOGLE_PLAY_EBOOK,
+  GOOGLE_PLAY_TEACHERS_EDITION,
   TEACHERS_GUIDE,
 } from "../book/editions";
 import { RESUME_BUILDER_PRICE } from "../site";
@@ -240,9 +241,10 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     topic: "book",
     question: "Is there a Teacher's Guide?",
     answer:
-      `Yes. The ${TEACHERS_GUIDE.pages}-page TRADE HUSTL3 Teacher's Guide is a separate printed companion for educators and programs, sold on Amazon.`,
+      `Yes. The ${TEACHERS_GUIDE.pages}-page TRADE HUSTL3 Teacher's Guide is a separate companion for educators and programs: lesson plans, an answer key, and reproducible student masters. ` +
+      `The paperback is sold on Amazon, and the Teacher's Edition eBook is sold on Google Play Books.`,
     keywords: ["teacher", "teachers guide", "instructor", "educator", "curriculum", "lesson", "answer key", "classroom"],
-    links: [LINK.educators, { label: "See it on Amazon", href: TEACHERS_GUIDE.url }],
+    links: [LINK.educators, { label: "See it on Amazon", href: TEACHERS_GUIDE.url }, { label: "eBook on Google Play", href: GOOGLE_PLAY_TEACHERS_EDITION.url }],
     source: "/educators",
   },
   {

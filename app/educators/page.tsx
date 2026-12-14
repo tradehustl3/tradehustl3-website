@@ -2,7 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import "../page-shell.css";
 import { BOOK_CHAPTER_COUNT, BOOK_PROGRAM_HIGHLIGHTS } from "../book/chapters";
-import { AMAZON_HARDCOVER, BOOK_PAPERBACK_ISBN, BOOK_PARTNERSHIPS_EMAIL, TEACHERS_GUIDE } from "../book/editions";
+import {
+  AMAZON_HARDCOVER,
+  BOOK_PAPERBACK_ISBN,
+  BOOK_PARTNERSHIPS_EMAIL,
+  GOOGLE_PLAY_TEACHERS_EDITION,
+  TEACHERS_EDITION_COPY_TERMS,
+  TEACHERS_EDITION_SECTIONS,
+  TEACHERS_GUIDE,
+} from "../book/editions";
 import { ProgramInquiryForm } from "../book/program-inquiry-form";
 import { brandText } from "../brand-text";
 import { CtaAnalytics } from "../cta-analytics";
@@ -47,6 +55,14 @@ export default function EducatorsPage() {
               bookFormat: "https://schema.org/Paperback",
               url: TEACHERS_GUIDE.url,
               image: `${SITE_URL}${TEACHERS_GUIDE_COVER.src}`,
+            }, {
+              "@type": "Book",
+              "@id": `${PATH}#teachers-edition-ebook`,
+              name: GOOGLE_PLAY_TEACHERS_EDITION.title,
+              numberOfPages: GOOGLE_PLAY_TEACHERS_EDITION.pages,
+              bookFormat: "https://schema.org/EBook",
+              url: GOOGLE_PLAY_TEACHERS_EDITION.url,
+              image: `${SITE_URL}${TEACHERS_GUIDE_COVER.src}`,
             }],
           })),
         }}
@@ -54,7 +70,7 @@ export default function EducatorsPage() {
       <CtaAnalytics />
       <ResourceHeader current="educators" />
 
-      <section className={styles.hero} aria-labelledby="page-title">
+      <section className={edu.hero} aria-labelledby="page-title">
         <div className={styles.heroInner}>
           <div className={edu.heroGrid}>
             <div className={edu.heroCopy}>
@@ -90,8 +106,8 @@ export default function EducatorsPage() {
 
       <div className={plan.wrap}>
         <section className={plan.block} aria-labelledby="guide-title">
-          <h2 id="guide-title" className={styles.h2}>The Teacher&apos;s Guide</h2>
-          <div className={edu.guideCard}>
+          <h2 id="guide-title" className={`${styles.h2} ${edu.raised}`}>The Teacher&apos;s Guide</h2>
+          <div className={`${edu.guideCard} ${edu.slab}`}>
             <a className={edu.guideCover} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="educators-guide-cover">
               <Image
                 src={TEACHERS_GUIDE_COVER.src}
@@ -103,10 +119,11 @@ export default function EducatorsPage() {
             </a>
             <div className={edu.guideDetails}>
               <p className={styles.body}>
-                {brandText(TEACHERS_GUIDE.title)} is a separate printed companion to the book for educators and programs.
+                {brandText(TEACHERS_GUIDE.title)} is a separate companion to the book for educators and programs, in print on Amazon and as an eBook on Google Play Books.
               </p>
               <dl>
-                <dt>Format</dt><dd>Paperback, {TEACHERS_GUIDE.pages} pages</dd>
+                <dt>Print</dt><dd>Paperback, {TEACHERS_GUIDE.pages} pages · Amazon</dd>
+                <dt>eBook</dt><dd>Teacher&apos;s Edition, {GOOGLE_PLAY_TEACHERS_EDITION.pages} pages · Google Play Books</dd>
                 <dt>ISBN</dt><dd>{TEACHERS_GUIDE.isbn}</dd>
                 <dt>Book ISBNs</dt><dd>Paperback {BOOK_PAPERBACK_ISBN} · Hardcover {AMAZON_HARDCOVER.isbn}</dd>
               </dl>
@@ -114,13 +131,23 @@ export default function EducatorsPage() {
                 <a data-th3-action="" className={styles.primaryCta} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="educators-guide">
                   Buy one copy on Amazon <span aria-hidden="true">→</span>
                 </a>
+                <a className={edu.outlineCta} href={GOOGLE_PLAY_TEACHERS_EDITION.url} rel="noopener" data-cta="google-play-teachers-edition" data-cta-location="educators-guide">
+                  eBook on Google Play <span aria-hidden="true">↗</span>
+                </a>
                 <a className={styles.textLink} href="#program-copies" data-cta="program-copies" data-cta-location="educators-guide">
                   Ordering for a class? Request program copies
                 </a>
               </div>
             </div>
           </div>
-          <h3 className={edu.h3}>What the book gives your class</h3>
+          <div className={edu.inside}>
+            <h3>What&apos;s inside the Teacher&apos;s Edition</h3>
+            <ul>
+              {TEACHERS_EDITION_SECTIONS.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+            <p>{TEACHERS_EDITION_COPY_TERMS}</p>
+          </div>
+          <h3 className={`${edu.h3} ${edu.raised}`}>What the book gives your class</h3>
           <ul className={edu.checks}>
             {BOOK_PROGRAM_HIGHLIGHTS.map((item) => <li key={item}>{item}</li>)}
           </ul>
@@ -130,11 +157,11 @@ export default function EducatorsPage() {
         </section>
 
         <section className={plan.block} aria-labelledby="chapters-title">
-          <h2 id="chapters-title" className={styles.h2}>All {BOOK_CHAPTER_COUNT} chapters, with a free page for each</h2>
+          <h2 id="chapters-title" className={`${styles.h2} ${edu.raised}`}>All {BOOK_CHAPTER_COUNT} chapters, with a free page for each</h2>
           <p className={styles.body}>
             We matched each chapter to a free page on the site about the same topic, for a warm-up, homework, or a computer-lab day. The free pages don&apos;t reproduce the book.
           </p>
-          <table className={plan.chapterTable}>
+          <table className={`${plan.chapterTable} ${edu.slabTable}`}>
             <caption>Book chapters paired with free TRADE HUSTL3 pages</caption>
             <thead>
               <tr><th scope="col">Chapter</th><th scope="col">Free page to pair with it</th></tr>
@@ -161,7 +188,7 @@ export default function EducatorsPage() {
           </p>
         </section>
 
-        <section id="program-copies" className={plan.formPanel} aria-labelledby="copies-title">
+        <section id="program-copies" className={`${plan.formPanel} ${edu.formPanel}`} aria-labelledby="copies-title">
           <h2 id="copies-title">Copies for your program</h2>
           <p>Tell us what your program needs, including the Teacher&apos;s Guide, and we&apos;ll reply by email with the options available. Or email <a className="text-link" href={`mailto:${BOOK_PARTNERSHIPS_EMAIL}`}>{BOOK_PARTNERSHIPS_EMAIL}</a>.</p>
           <ProgramInquiryForm fallbackEmail={BOOK_PARTNERSHIPS_EMAIL} placement="educators" />

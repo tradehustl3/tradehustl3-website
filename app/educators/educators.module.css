@@ -1,5 +1,23 @@
-/* /educators layout: Teacher's Guide cover in the hero and the guide card.
-   Colors come from the .page variables in resources.module.css. */
+/* /educators layout. Colors come from the .page variables in resources.module.css;
+   the 3D look uses the shared homepage tokens in app/site-design.css. */
+
+/* Hero: the homepage's navy, diagonal stripes and glow, its light beams, and its
+   perspective floor grid (app/home-experience.css .careerHero), in place of the
+   tool-icon pattern. Depth is drawn with backgrounds and shadows only. */
+.hero { position: relative; isolation: isolate; overflow: hidden; color: var(--cream); background-color: var(--th3-navy); background-image: var(--th3-3d-hero-texture); border-bottom: 4px solid var(--gold); }
+.hero::before, .hero::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.hero::before { inset: 0; background: repeating-linear-gradient(118deg, transparent 0 66px, #8bc8ff15 67px, #000e261f 69px, transparent 85px), linear-gradient(118deg, transparent 30%, #56aff413 30% 37%, transparent 37%); }
+.hero::after { top: 60%; bottom: -42%; left: -60%; right: -60%; background: linear-gradient(#80c7ff40 1px, transparent 1px), linear-gradient(90deg, #80c7ff40 1px, transparent 1px); background-size: 65px 58px; transform: perspective(340px) rotateX(62deg); mask-image: linear-gradient(transparent, #000); }
+.hero h1 { color: #fff; text-shadow: var(--th3-3d-lifted); }
+.hero h1 span { text-shadow: var(--th3-3d-lifted-gold); }
+.hero .heroSecondary { box-shadow: inset 0 1px #ffffff40, 0 4px #a8741a, 0 9px 14px #00112766; background: #071f40cc; }
+.hero .heroSecondary:hover { background: var(--gold); }
+
+/* Body: raised section titles and slab cards, as on the homepage. */
+.raised { text-shadow: var(--th3-3d-raised); }
+.slab { border-color: #fff; box-shadow: var(--th3-3d-slab); }
+.slabTable { box-shadow: var(--th3-3d-slab); }
+.formPanel.formPanel { box-shadow: inset 0 6px 0 var(--red), 0 4px 0 #031126, 0 8px 0 #2b4c70, 10px 22px 30px -8px #071f4066; }
 
 .heroGrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 4vw, 56px); align-items: center; }
 .heroCopy { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
@@ -13,14 +31,22 @@
 .heroCover:hover img { transform: rotateY(0deg) translateY(-4px); }
 .coverLabel { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
 
-.guideCard { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; }
+.guideCard { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; border: 2px solid var(--navy); border-radius: 12px; background: linear-gradient(#fff, #f6faff); }
+.inside + .h3 { margin-top: 30px; }
 .guideCover { display: block; }
-.guideCover img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 8px 10px 22px rgba(11, 31, 51, 0.35); }
+.guideCover { perspective: 700px; }
+.guideCover img { display: block; width: 100%; height: auto; border-radius: 4px; transform: rotateY(-10deg); box-shadow: 3px 3px 0 #10253a, 6px 6px 0 #f4f7fb, 8px 8px 0 #c3d1df, 10px 10px 0 #10253a, 14px 22px 26px #1c2c3c4d; }
 .guideDetails { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .guideDetails dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
 .guideDetails dt { font-weight: 700; color: var(--ink-soft); }
 .guideDetails dd { margin: 0; color: var(--navy); overflow-wrap: anywhere; }
-.guideActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.guideActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.outlineCta { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 2px solid var(--navy); border-radius: 10px; background: #fff; color: var(--navy); font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: var(--th3-3d-pressed); }
+.outlineCta:hover { background: var(--navy); color: #fff; }
+.inside { margin: 4px 0 0; padding: 16px 18px; border-left: 4px solid var(--gold); border-radius: 0 8px 8px 0; background: #f1f6fb; }
+.inside h3 { margin: 0 0 8px; font-size: 18px; text-transform: uppercase; color: var(--navy); }
+.inside ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.inside p { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
 
 .h3 { margin: 18px 0 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; color: var(--navy); }
 .checks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -30,8 +56,8 @@
 @media (max-width: 760px) {
   .heroGrid { grid-template-columns: 1fr; }
   .heroCover { order: -1; }
-  .heroCover img { width: min(50vw, 210px); transform: none; }
-  .heroActions > a { flex: 1 1 100%; justify-content: center; }
+  .heroCover img { width: min(50vw, 210px); transform: rotateY(-12deg); }
+  .heroActions > a, .guideActions > a:not(:last-child) { flex: 1 1 100%; justify-content: center; }
   .guideCard { grid-template-columns: 1fr; justify-items: center; }
   .guideCover { width: min(40vw, 160px); }
   .guideDetails { width: 100%; }
@@ -39,4 +65,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .heroCover img { transition: none; }
+  .heroCover:hover img { transform: rotateY(-8deg); }
 }
