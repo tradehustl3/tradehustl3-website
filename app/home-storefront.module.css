@@ -518,10 +518,6 @@ a.hubHeaderCta { background: #f3c367; color: #081e32; border-color: #f3c367; box
 
 /* Blue dividers keep the book, resume, and resource sections connected. */
 .hubPage {
-  --paperback-accent: var(--brand-red-on-dark);
-  --kindle-accent: #ffd05c;
-  --direct-pdf-accent: #55d8ff;
-  --google-play-accent: #4fdc8c;
   --hub-divider: #6fa7d766;
   --hub-accent: #5ab9e6;
 }

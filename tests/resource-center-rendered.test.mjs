@@ -72,7 +72,7 @@ test("/resources/certifications uses the design scaffold and answers the audit p
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, "");
   const count = (pattern) => (markup.match(pattern) ?? []).length;
   const entries = count(/<article[^>]*class="[^"]*"[^>]*id="[^"]+" aria-label=/g);
-  assert.equal(entries, 18, "every credential renders once");
+  assert.equal(entries, 23, "every credential renders once");
 
   // Scaffold: .th3 wrapper, navy banner with headline and buttons, accent cards for browsing.
   assert.match(html, /<main[^>]*class="th3 /);
@@ -87,7 +87,7 @@ test("/resources/certifications uses the design scaffold and answers the audit p
 
   // Every entry: a cost line, visible source links naming their site, and a resume link.
   assert.equal(count(/<dt>Cost \(where published\)<\/dt>/g), entries);
-  assert.equal(count(/Not listed here\. Check the issuer or your training provider for current fees\./g), 14, "only four entries publish a cost");
+  assert.equal(count(/Not listed here\. Check the issuer or your training provider for current fees\./g), 19, "only four entries publish a cost");
   assert.match(html, /\$86\.50 for new applicants[^<]*<a[^>]*href="https:\/\/www\.tsa\.gov\/for-industry\/hazmat-endorsement"[^>]*>Source: tsa\.gov<\/a>/);
   assert.match(html, /<small>epa\.gov <span aria-hidden="true">↗<\/span><\/small>/);
   assert.equal(count(/data-location="certifications_resume_tip"/g), entries, "a Resume Builder link in each resume tip");
@@ -95,6 +95,17 @@ test("/resources/certifications uses the design scaffold and answers the audit p
   // Disclosure and reviewer.
   assert.match(html, /The Resume Builder linked in each resume tip is TRADE <i class="brand-hustl3">HUSTL3<\/i>’s own paid product\./);
   assert.match(html, /founder of TRADE <i class="brand-hustl3">HUSTL3<\/i> and an HVAC and facilities maintenance professional/);
+
+  // Dec 14: the homepage header, and the five records written from official pages that day.
+  assert.match(markup, /<nav data-site-nav="" class="[^"]*" aria-label="Primary navigation">/, "homepage header");
+  assert.match(markup, /href="\/#tools"/, "homepage shortcuts point back at the homepage");
+  assert.match(markup, /href="\/#book-preview"/);
+  assert.doesNotMatch(markup, /aria-label="Resource Center navigation"/, "the old Resource Center header is gone");
+  for (const slug of ["aerial-lift-operator", "confined-space-entry", "first-aid-cpr", "cco-rigger", "georgia-trade-licenses"]) {
+    assert.match(markup, new RegExp(`id="${slug}"`), slug);
+  }
+  assert.match(markup, /The Board does not license electricians|says it does not license electricians/);
+  assert.match(markup, /href="https:\/\/sos\.ga\.gov\/page\/division-master-and-journeyman-plumbers-faq"/);
 });
 
 test("the sitemap lists the Resource Center pages", async () => {
@@ -133,7 +144,7 @@ test("December career guides render sourced advice and book-first next steps", a
   }
 });
 
-const GUIDE_SLUGS = ["epa-608", "epa-609", "osha-outreach-10-30", "forklift-operator", "cdl", "nate", "aws-certified-welder", "camt", "nccer"];
+const GUIDE_SLUGS = ["epa-608", "epa-609", "osha-outreach-10-30", "forklift-operator", "cdl", "nate", "aws-certified-welder", "camt", "nccer", "aerial-lift-operator", "confined-space-entry", "first-aid-cpr", "cco-rigger", "georgia-trade-licenses"];
 
 async function fetchPath(pathname) {
   const worker = await loadWorker();
@@ -154,7 +165,8 @@ test("each credential guide page renders on its own, indexable, sourced, and rev
     for (const id of ["who-needs-it", "how-to-earn", "renewal", "on-your-resume", "trades", "sources"]) {
       assert.match(html, new RegExp(`<section id="${id}"`), `${slug}: ${id}`);
     }
-    assert.match(html, slug === "nate" ? /Last checked December 14, 2026/ : /Last checked October 21, 2026/, slug);
+    const checkedDec14 = ["nate", "aerial-lift-operator", "confined-space-entry", "first-aid-cpr", "cco-rigger", "georgia-trade-licenses"];
+    assert.match(html, checkedDec14.includes(slug) ? /Last checked December 14, 2026/ : /Last checked October 21, 2026/, slug);
     assert.match(html, /Reviewed by Zachary Ellis/, slug);
     assert.match(html, /CAREER ADVICE/, slug);
     assert.match(html, /href="\/resources\/certifications"/, `${slug}: links back to the index`);

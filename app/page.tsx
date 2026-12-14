@@ -5,11 +5,10 @@ import './home-experience.css';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { BrandLockup } from './brand-lockup';
 import { CtaAnalytics } from './cta-analytics';
 import { RevealHashTarget } from './reveal-hash-target';
 import { homeBodyFont, homeDisplayFont } from './home-fonts';
-import { HomeNavigation } from './home-navigation';
+import { SiteHeader } from './site-header';
 import { HomeStorefront } from './home-storefront';
 import { TurnSkillsIntoOpportunity } from './home-opportunity';
 import { HubOutlook } from './home-hub';
@@ -123,14 +122,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
       <ResumeBuilderStartAnalytics trigger={isCampaignVisit ? 'mount' : 'visible'} />
       <ResumeStartClickAnalytics />
       <div id="top" className={`${fi.top} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
-        <header data-th3-bar="" className={fi.header}>
-          <div className={fi.headerInner}>
-            <Link className={fi.brand} href="#top" aria-label="TRADE HUSTL3 home">
-              <BrandLockup />
-            </Link>
-            <HomeNavigation campaign={isCampaignVisit} />
-          </div>
-        </header>
+        <SiteHeader onHome campaign={isCampaignVisit} />
 
         {isCampaignVisit ? (
           <ResumeFirstTop initialTradeId={initialTrade?.id ?? null} campaignTrack={initialTrade ? null : campaignTrack} />

@@ -1,38 +1,17 @@
 import { SiteSignature } from "../site-signature";
 import Link from "next/link";
 import styles from "./resources.module.css";
-import { BrandLockup } from "../brand-lockup";
+import { SiteHeader } from "../site-header";
 
 type Current = "resources" | "certifications" | "start-here" | "pathways" | "educators";
 
-/** Header shared by the Resource Center pages. */
+/**
+ * Header shared by the Resource Center pages: the homepage header, so every
+ * page shows the same logo, colored shortcuts and look. On the Resource
+ * Center index, its "Resources" shortcut is marked as the current page.
+ */
 export function ResourceHeader({ current }: { current: Current }) {
-  return (
-    <header data-th3-bar="" className={styles.header}>
-      <div className={styles.headerInner}>
-        <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
-          <BrandLockup />
-        </Link>
-        <nav className={styles.nav} aria-label="Resource Center navigation">
-          <Link className={styles.navLink} href="/start-here" aria-current={current === "start-here" ? "page" : undefined}>Start Here</Link>
-          <Link className={styles.navLink} href="/resources" aria-current={current === "resources" ? "page" : undefined}>Resource Center</Link>
-          <Link className={styles.navLink} href="/resume-examples">Explore Trades</Link>
-          <Link className={styles.navLink} href="/resources/certifications" aria-current={current === "certifications" ? "page" : undefined}>Certifications &amp; Licenses</Link>
-          <Link className={styles.navLink} href="/book">The Book</Link>
-          <Link
-            data-th3-action="" className={styles.navCta}
-            href="/resume-builder/start"
-            data-analytics-event="cta_click"
-            data-location={`${current}_header`}
-            data-destination="/resume-builder/start"
-            data-item="resume_builder"
-          >
-            Resume Builder
-          </Link>
-        </nav>
-      </div>
-    </header>
-  );
+  return <SiteHeader current={current === "resources" ? "/resources" : undefined} />;
 }
 
 /** Responsive industrial footer shared by resource and community pages. */
