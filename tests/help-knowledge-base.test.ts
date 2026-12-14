@@ -170,8 +170,9 @@ test("phone launcher clears the band the homepage sticky CTA keeps free", () => 
   // phones, so CtaAnalytics must ignore it, flag when the button shows, and the
   // launcher must then step up above that band.
   const analytics = readFileSync(new URL("../app/cta-analytics.tsx", import.meta.url), "utf8");
-  const band = Number(/rect\.bottom > bottom - (\d+)/.exec(analytics)?.[1]);
-  assert.ok(band > 0, "sticky reserve band found in cta-analytics.tsx");
+  const rules = readFileSync(new URL("../app/mobile-sticky-cta.ts", import.meta.url), "utf8");
+  const band = Number(/STICKY_BAND_PX = (\d+);/.exec(rules)?.[1]);
+  assert.ok(band > 0, "sticky reserve band found in mobile-sticky-cta.ts");
   assert.match(analytics, /closest\([^)]*\[data-floating-help\]/, "sticky check ignores the floating help launcher");
   assert.match(analytics, /dataset\.mobileSticky = "shown"/, "sticky check flags when the button shows");
   assert.match(analytics, /delete document\.documentElement\.dataset\.mobileSticky/, "flag is cleared when the button hides");
