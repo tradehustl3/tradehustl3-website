@@ -1,3 +1,4 @@
+import { mailConfigured } from "./transactional-email";
 import { analyticsDeliveryHealth, type AnalyticsDeliveryHealth } from "./analytics-health";
 
 export type OperationsComponentStatus = "ok" | "degraded" | "unavailable";
@@ -32,6 +33,7 @@ export type OperationsHealth = {
 type HealthEnv = {
   DB: D1Database;
   BOOKS?: R2Bucket;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   RESUME_AI_BRIDGE_URL?: string;
   RESUME_AI_BRIDGE_SECRET?: string;
@@ -50,7 +52,7 @@ export async function getOperationsHealth(env: HealthEnv): Promise<OperationsHea
   const components: OperationsHealth["components"] = {
     database: "unavailable",
     storage: env.BOOKS ? "ok" : "unavailable",
-    email: configured(env.BREVO_API_KEY) ? "ok" : "unavailable",
+    email: mailConfigured(env) ? "ok" : "unavailable",
     aiPrimary: configured(env.RESUME_AI_BRIDGE_URL, env.RESUME_AI_BRIDGE_SECRET) ? "ok" : "unavailable",
     aiFallback: configured(env.ANTHROPIC_API_KEY) ? "ok" : "degraded",
     stripe: configured(env.STRIPE_SECRET_KEY, env.STRIPE_RESUME_WEBHOOK_SECRET) ? "ok" : "unavailable",

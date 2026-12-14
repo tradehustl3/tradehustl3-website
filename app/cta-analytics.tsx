@@ -89,11 +89,10 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     const stickyCta = document.querySelector<HTMLElement>('[data-location="mobile_sticky"]');
     const hero = document.getElementById("top");
     const finalCta = document.querySelector<HTMLElement>('[aria-labelledby="final-cta-title"]');
-    const stickyBoundary = stickyLayout === "hub" ? document.getElementById("book-preview") : hero;
+    const stickyBoundary = stickyLayout === "hub" ? document.getElementById("homepage-help") : hero;
     const stickyExclusions = stickyLayout === "hub"
-      // Book offers (#book-preview is the boundary above; the book benefits strip is
-      // excluded here) and every other offer section keep the sticky button out of the way.
-      ? document.querySelectorAll<HTMLElement>('#free-guides form, #resume-quick-start, [aria-labelledby="book-next-move"], #opportunity, #resume-start, #join-the-movement')
+      // The inline bot closes the first-screen action group. Keep other offers unobstructed.
+      ? document.querySelectorAll<HTMLElement>('#book, #book-preview, .aftercv, #free-guides form, #resume-quick-start, [aria-labelledby="book-next-move"], #opportunity, #resume-start, #join-the-movement')
       : [];
     const visibleExclusions = new Set<Element>();
     const mobileQuery = window.matchMedia("(max-width: 720px)");
@@ -109,7 +108,9 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       // the phone safe area; hidden elements have no layout rectangle.
       const bottom = window.visualViewport?.height ?? window.innerHeight;
       const wouldCoverControl = mobileQuery.matches && heroPassed && Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary")).some((control) => {
-        if (control === stickyCta || control.closest('[aria-hidden="true"], [hidden]')) return false;
+        // The floating help launcher moves up above the sticky button whenever the
+        // button shows (see help-bot.module.css), so it never blocks the button.
+        if (control === stickyCta || control.closest('[aria-hidden="true"], [hidden], [data-floating-help]')) return false;
         const rect = control.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && rect.right > 12 && rect.left < window.innerWidth - 12 && rect.bottom > bottom - 96 && rect.top < bottom;
       });
@@ -118,6 +119,9 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       stickyCta.setAttribute("aria-hidden", shouldShow ? "false" : "true");
       // A hidden control must not take keyboard focus.
       stickyCta.tabIndex = shouldShow ? 0 : -1;
+      // Lets other fixed elements (the help launcher) step out of the button's way.
+      if (shouldShow) document.documentElement.dataset.mobileSticky = "shown";
+      else delete document.documentElement.dataset.mobileSticky;
     };
 
     syncStickyCta();
@@ -188,6 +192,7 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       mobileQuery.removeEventListener("change", syncStickyCta);
       document.removeEventListener("focusin", onFocusChange);
       document.removeEventListener("focusout", onFocusChange);
+      delete document.documentElement.dataset.mobileSticky;
     };
   }, [stickyLayout]);
 

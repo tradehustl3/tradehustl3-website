@@ -18,7 +18,7 @@ let captureFailure;
 const checks = [];
 try {
   let target;
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     try { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((item) => item.type === "page"); } catch { /* starting */ }
     if (target) break;
     if (chrome.exitCode !== null) throw new Error("Chromium did not start");
@@ -84,7 +84,8 @@ try {
     if (width === 390) await screenshot("home-mobile-full", true);
     if (!before) {
       check(`${width}px homepage has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
-      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#resume-quick-start'); return !!covers && covers.querySelectorAll('img').length === 2 && covers.getBoundingClientRect().top < offer.getBoundingClientRect().top; })()`));
+      // Both sit in closed Resources expanders, so compare page order, not position.
+      check(`${width}px book and Teacher's Guide precede the resume offer`, await evaluate(`(() => { const covers = document.querySelector('[aria-label="The book and Teacher’s Guide"]'); const offer = document.querySelector('#opportunity'); return !!covers && !!offer && covers.querySelectorAll('img').length === 2 && !!(covers.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING); })()`));
       check(`${width}px Resume Builder navigation is visible`, await evaluate(`(() => { const link = document.querySelector('header a[href="/resume-builder/start"]'); const r = link?.getBoundingClientRect(); return r && r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()`));
       if (width <= 720) {
         check(`${width}px sticky starts hidden and unfocusable`, await evaluate(`(() => { const el = document.querySelector('[data-location="mobile_sticky"]'); return getComputedStyle(el).display === 'none' && el.tabIndex === -1; })()`));
@@ -99,6 +100,18 @@ try {
         check(`${width}px sticky appears for organic visitors`, shown > 0);
         await evaluate("scrollTo(0,0)"); await sleep(100);
         check(`${width}px sticky hides after jumping back to top`, await evaluate("getComputedStyle(document.querySelector('[data-location=mobile_sticky]')).display === 'none'"));
+      }
+      if (width === 1440) {
+        // Both header targets sit inside closed Resources expanders; the click
+        // must open the expander and land on the content, not a dead jump.
+        await evaluate(`document.querySelector('header a[href="#trade-guides"]').click()`);
+        await waitFor(`document.getElementById('trade-guides')?.closest('details')?.open`);
+        await sleep(300);
+        check("header Find Your Lane opens the trades section on screen", await evaluate(`(() => { const r = document.getElementById('find-your-lane-title').getBoundingClientRect(); return r.height > 0 && r.top >= -2 && r.top < innerHeight; })()`));
+        await navigate("/");
+        await evaluate(`document.querySelector('header a[href="#book-preview"]').click()`);
+        await waitFor(`document.activeElement?.matches('#book-preview input[type=email]')`);
+        check("header Free book sample opens the sample and focuses its email box", await evaluate(`document.getElementById('book-preview').closest('details').open && document.activeElement.getBoundingClientRect().height > 0`));
       }
     }
     await navigate("/resume-builder/start");
@@ -153,7 +166,9 @@ try {
     await waitFor("document.querySelector('#save-progress-title')");
     check("verification is requested after target position, before work history", await evaluate("!!document.querySelector('input[type=email]') && !document.querySelector('input[autocomplete=name]')"));
     await sleep(800);
-    check("save panel replaces the questions and is in view", await evaluate("(() => { const top = document.querySelector('.rb-save-progress').getBoundingClientRect().top; return document.querySelector('.rb-wiz-step').hidden && top >= 0 && top < innerHeight * 0.5; })()"));
+    const savePanel = await evaluate("(() => { const r = document.querySelector('.rb-save-progress').getBoundingClientRect(); return { hidden: document.querySelector('.rb-wiz-step').hidden, top: Math.round(r.top), height: Math.round(r.height), innerHeight, scrollY: Math.round(scrollY), pageHeight: document.documentElement.scrollHeight }; })()");
+    console.log(`SAVE_PANEL ${JSON.stringify(savePanel)}`);
+    check("save panel replaces the questions and is in view", savePanel.hidden && savePanel.top >= 0 && savePanel.top < savePanel.innerHeight * 0.5);
     check("no Continue while the save panel is open", await evaluate("!document.querySelector('.rb-wiz-nav .rb-button-primary')"));
     check("guest intake makes no server draft, upload, AI or checkout writes", writes.every(request => request.url.includes("/funnel-events")));
     await screenshot("guest-verification-mobile");

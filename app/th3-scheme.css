@@ -1,0 +1,222 @@
+/*
+ * TH3-Scheme.css: starter styles for NEW TRADE HUSTL3 pages.
+ *
+ * Source: TRADE HUSTL3 website design scaffold and homepage CSS scheme,
+ * December 2026 (homepage release 570aeb3).
+ *
+ * The deployed homepage uses .thHome in app/home-experience.css. This starter
+ * uses different class names and component structures, so the two never
+ * collide. Every rule here is scoped under .th3, so importing this file
+ * changes nothing on a page that does not use .th3.
+ *
+ * How to start a new page:
+ *   1. import "../th3-scheme.css" (adjust the path) in the page.
+ *      The root layout already loads the two brand fonts as CSS variables:
+ *      Barlow Condensed (--font-home-display) and Manrope (--home-manrope).
+ *   2. Wrap the content in .th3, then use .container for width.
+ *   3. Place .headline and .button.primary inside .banner.
+ *   4. Use .choices for the shortcut grid and .card with .hire, .learn,
+ *      .certify or .tools for each action.
+ *
+ *   <div class="th3">
+ *     <section class="banner"><div class="container">
+ *       <h1 class="headline">Build your future in the <em>skilled trades</em></h1>
+ *       <a class="button primary" href="/resume-builder/start">Build My Resume — Free Preview</a>
+ *       <a class="button outline" href="/book">Book &amp; Teacher's Guide</a>
+ *     </div></section>
+ *     <div class="container"><nav class="choices" aria-label="Shortcuts">
+ *       <a class="card hire" href="/resume-builder/start"><b>Get hired</b></a>
+ *       <a class="card learn" href="/book"><b>Learn a trade</b></a>
+ *       <a class="card certify" href="/resources/certifications"><b>Get certified</b></a>
+ *       <a class="card tools" href="/tools"><b>Find tools</b></a>
+ *     </nav></div>
+ *   </div>
+ */
+
+.th3 {
+  /* Brand palette */
+  --th3-navy: #071f40;
+  --th3-ink: #0a2443;
+  --th3-red: #df2228;
+  --th3-gold: #ffc756;
+  --th3-ice: #f1f6fb;
+  --th3-paper: #ffffff;
+  /* Primary button */
+  --th3-button-top: #fb3b3e;
+  --th3-button-bottom: #cd101c;
+  --th3-button-shadow: #850819;
+  /* Navigation cards */
+  --th3-hire: #c1202d;
+  --th3-learn: #1157a8;
+  --th3-certify: #08675e;
+  --th3-tools: #8c4800;
+  /* Typography */
+  --th3-display: var(--font-home-display), "Barlow Condensed", Impact, sans-serif;
+  --th3-ui: var(--home-manrope), Manrope, Arial, sans-serif;
+  --th3-resume: Arial, Helvetica, sans-serif;
+  /* Layout and motion */
+  --th3-width: 92%;
+  --th3-cap: 1140px;
+  --th3-gap: 14px;
+  --th3-radius: 12px;
+  --th3-hover: 240ms;
+  --th3-tap: 320ms;
+
+  background: var(--th3-ice);
+  color: var(--th3-ink);
+  font-family: var(--th3-ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.th3 *,
+.th3 *::before,
+.th3 *::after {
+  box-sizing: border-box;
+}
+
+.th3 .container {
+  width: var(--th3-width);
+  max-width: var(--th3-cap);
+  margin-inline: auto;
+}
+
+/* Header-style band: navy, white text, gold highlights. */
+.th3 .banner {
+  padding: clamp(36px, 6vw, 72px) 0;
+  background: linear-gradient(110deg, #102e50, var(--th3-navy) 55%, #071c30);
+  color: var(--th3-paper);
+}
+
+.th3 .headline {
+  margin: 0 0 18px;
+  font-family: var(--th3-display);
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.012em;
+}
+
+.th3 .headline em,
+.th3 .headline span {
+  color: var(--th3-gold);
+  font-style: normal;
+}
+
+.th3 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: var(--th3-ui);
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform var(--th3-hover) ease, box-shadow var(--th3-hover) ease;
+}
+
+.th3 .button.primary {
+  background: linear-gradient(180deg, var(--th3-button-top), var(--th3-button-bottom));
+  color: var(--th3-paper);
+  box-shadow: inset 0 1px 0 #fff5, 0 4px 0 var(--th3-button-shadow);
+}
+
+.th3 .button.outline {
+  border-color: var(--th3-gold);
+  background: transparent;
+  color: inherit;
+}
+
+/* Shortcut grid: four in a row, two per row at 900px and below. */
+.th3 .choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--th3-gap);
+  margin: var(--th3-gap) 0;
+}
+
+.th3 .card {
+  --th3-card-accent: var(--th3-ink);
+  --th3-card-tint: var(--th3-ice);
+  display: block;
+  padding: 20px;
+  border-radius: var(--th3-radius);
+  background: linear-gradient(135deg, var(--th3-paper) 40%, var(--th3-card-tint));
+  color: var(--th3-ink);
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 #fff6, 0 4px 0 #071f4021, 0 12px 26px #071f4014;
+  transition: transform var(--th3-hover) ease;
+}
+
+.th3 .card b,
+.th3 .card strong {
+  display: block;
+  font-weight: 800;
+}
+
+.th3 .card small {
+  color: var(--th3-card-accent);
+  font-weight: 700;
+}
+
+.th3 .card.hire { --th3-card-accent: var(--th3-hire); --th3-card-tint: #ffe9ec; }
+.th3 .card.learn { --th3-card-accent: var(--th3-learn); --th3-card-tint: #dcebfd; }
+.th3 .card.certify { --th3-card-accent: var(--th3-certify); --th3-card-tint: #dcf5ec; }
+.th3 .card.tools { --th3-card-accent: var(--th3-tools); --th3-card-tint: #fff1d6; }
+
+/* Two columns: offer on the left, resume on the right; stacked at 900px and below. */
+.th3 .split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: calc(var(--th3-gap) * 2);
+  align-items: center;
+}
+
+/* Resume paper: Arial, 15px on phones and 14px on desktop, kept upright. */
+.th3 .resume {
+  padding: 22px;
+  border-top: 4px solid #1a5f99;
+  border-radius: var(--th3-radius);
+  background: var(--th3-paper);
+  color: var(--th3-ink);
+  font-family: var(--th3-resume);
+  font-size: 14px;
+  box-shadow: 0 4px 0 #9fb0c6, 0 12px 26px #071f4014;
+}
+
+.th3 :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--th3-gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--th3-navy);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .th3 .button:hover,
+  .th3 .card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 900px) {
+  .th3 .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .th3 .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .th3 .resume {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th3 .button,
+  .th3 .card {
+    transition: none;
+  }
+}

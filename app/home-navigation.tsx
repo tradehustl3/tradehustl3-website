@@ -17,7 +17,8 @@ const CAMPAIGN_LINKS = [
 const HUB_LINKS = [
   ["The Book", "/book"],
   ["Resume Builder", "/resume-builder/start"],
-  ["Find Your Lane", "#lane-title"],
+  ["Tools", "#tools"],
+  ["Find Your Lane", "#trade-guides"],
   ["Resources", "/resources"],
 ] as const;
 
@@ -35,7 +36,9 @@ export function HomeNavigation({ campaign = false }: { campaign?: boolean }) {
     const parent = group.current.getBoundingClientRect();
     const bounds = link.getBoundingClientRect();
     const color = getComputedStyle(link).getPropertyValue("--nav-link-accent").trim();
-    setAccent({ x: bounds.left - parent.left, y: bounds.bottom - parent.top - 4, width: bounds.width, color });
+    // On small phones the link row scrolls sideways; the underline lives inside it.
+    const x = bounds.left - parent.left + group.current.scrollLeft;
+    setAccent({ x, y: bounds.bottom - parent.top - 4, width: bounds.width, color });
   }
 
   return (

@@ -24,7 +24,7 @@ const families = Object.fromEntries(TRADE_CAREER_FAMILIES.map((family) => {
 
 export default function LaneFinderPage() {
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

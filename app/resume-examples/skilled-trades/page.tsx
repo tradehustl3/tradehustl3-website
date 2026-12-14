@@ -1,3 +1,4 @@
+import { SiteSignature } from "../../site-signature";
 import { brandText } from "../../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -252,7 +253,7 @@ function BuilderCta({ location, label, className = "" }: { location: string; lab
 
 export default function SkilledTradesResumeExamplesPage() {
   return (
-    <main className={`rb-page ${styles.page}`}>
+    <main data-th3-page="" className={`rb-page ${styles.page}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
       <ResumeBuilderHeader action={
@@ -316,7 +317,7 @@ export default function SkilledTradesResumeExamplesPage() {
         </header>
         <div className={styles.tradeGrid}>
           {tradeExamples.map((example, index) => (
-            <article className={styles.tradeCard} id={example.id} key={example.id}>
+            <article data-th3-card="" className={styles.tradeCard} id={example.id} key={example.id}>
               <header className={styles.tradeHeader}>
                 <span>{String(index + 1).padStart(2, "0")}</span>
                 <div><p>{example.trade}</p><h3>{example.role}</h3></div>
@@ -382,7 +383,8 @@ export default function SkilledTradesResumeExamplesPage() {
         <BuilderCta location="examples_closing" label="Build my skilled-trades resume" />
       </section>
 
-      <footer className="rb-footer">
+      <SiteSignature />
+      <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <div className="rb-footer-links"><Link href="/#resume-start">Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Support</a></div>

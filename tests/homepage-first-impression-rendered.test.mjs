@@ -69,7 +69,7 @@ test("homepage header promotes the book preview while campaign navigation stays 
   assert.match(header, /aria-label="TRADE HUSTL3 home"/);
   assert.match(header, /optimized\/th3-logo-header\.webp/);
   assert.match(header, /href="\/book"[^>]*>The Book</);
-  assert.match(header, /href="#lane-title"[^>]*>Find Your Lane</);
+  assert.match(header, /href="#trade-guides"[^>]*>Find Your Lane</);
   assert.match(header, /href="\/resources"[^>]*>Resources</);
   assert.match(header, /href="#book-preview"[^>]*data-item="book_sample"[^>]*>Free book sample/);
 
@@ -77,17 +77,22 @@ test("homepage header promotes the book preview while campaign navigation stays 
   assert.match(campaign, /href="#resume-start"[^>]*>Build my free preview/);
 });
 
-test("the hub homepage has the five approved sections in order", async () => {
+test("the homepage leads with resume styles, tools and books while preserving the resource sections", async () => {
   const html = await renderHome();
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(html, /<h1[^>]*id="storefront-heading"[^>]*>TRADE <i class="brand-hustl3">HUSTL3<\/i><\/h1>/);
-  const order = ["storefront-heading", "opportunity-title", "lane-title", "free-guides-title", "movement-title"]
+  assert.match(html, /<h1>Build your future<br\s*\/>in the <span>skilled trades<\/span><\/h1>/);
+  assert.match(html, /aria-roledescription="carousel"/);
+  assert.match(html, /id="homepage-help"/);
+  assert.match(html, /<h2[^>]*id="storefront-heading"[^>]*>TRADE <i class="brand-hustl3">HUSTL3<\/i><\/h2>/);
+  // The scaffold's eight sections come first; the expandable guides and signup
+  // forms that make up the rest of section 07 (Resources) follow them.
+  const order = ["homepage-help", "tools", "book", "resources", "storefront-heading", "opportunity-title", "trade-guides", "trade-training", "free-guides-title", "movement-title"]
     .map((id) => html.indexOf(`id="${id}"`));
   order.forEach((index, i) => assert.ok(index > (order[i - 1] ?? -1), `hub section ${i + 1} out of order`));
-  for (const id of ["top", "hub-mission", "start-here", "trade-guides", "first-steps", "know-your-trade", "free-guides", "opportunity", "resume-start", "built-by-a-tradesman"]) {
+  // Other pages link to #resume-start, #trade-guides, #join-the-movement and #book-preview.
+  for (const id of ["top", "hub-mission", "trade-guides", "trade-training", "first-steps", "know-your-trade", "free-guides", "opportunity", "resume-start", "book-preview", "join-the-movement", "built-by-a-tradesman"]) {
     assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, `preserve #${id}`);
   }
-  assert.match(html, /<button[^>]*aria-pressed="true"[^>]*data-item="student"/);
   assert.doesNotMatch(html, /id="hub-title"|id="resume-hero"|READY WHEN YOU ARE/);
 });
 
@@ -129,7 +134,7 @@ test("the guide accurately describes the asset and the resume shows a labeled sa
   assert.match(guide, /data-cta-location="homepage_top_10_guide"/);
   assert.match(guide, /This request delivers the resource only/);
 
-  const resume = between(html, 'id="opportunity"', 'aria-labelledby="lane-title"');
+  const resume = between(html, 'id="opportunity"', 'id="trade-guides"');
   assert.match(resume, /resume-builder-logo-header\.webp/);
   assert.match(resume, /href="\/resume-builder\/start"[^>]*data-location="homepage_resume_builder"/);
   assert.match(resume, /See your preview before you pay · \$9\.99 one-time to unlock/);
@@ -181,21 +186,31 @@ test("the closing mission and subscription preserve community links", async () =
   }
 });
 
-test("trade stage band replaces the old start-here and tools sections with five real paths", async () => {
+test("the hub drops the older folded sections and groups guides and signups under Resources", async () => {
   const html = await renderHome();
-  const band = between(html, 'id="start-here"', 'data-item="group_access"');
-  assert.match(band, /<h2 id="stage-title"[^>]*>Where are you in your trade journey\?<\/h2>/);
-  assert.match(html, /id="lane-title"[^>]*>Choose Your Path<\/h2>/);
-  const labels = ["In School", "New to the Trades", "Already in the Field", "Ready to Lead", "Changing Careers"];
-  const positions = labels.map((label) => band.indexOf(`<strong>${label}</strong>`));
-  positions.forEach((index, i) => assert.ok(index > (positions[i - 1] ?? -1), `persona order: ${labels[i]}`));
-  assert.equal((band.match(/data-location="hub_stage_picker"/g) ?? []).length, 5);
-  assert.equal((band.match(/aria-pressed="true"/g) ?? []).length, 1, "exactly one persona selected by default");
-  assert.match(band, /aria-controls="stage-panel"/);
-  assert.match(band, /id="stage-panel"/);
-  assert.match(band, /href="\/contact"/, "schools, programs, and employers keep a contact path");
+  // Scaffold section 07: "Stack links, then expandable guides and signup forms."
+  const more = between(html, 'class="home-resources-more"', "<footer");
+  assert.ok(html.indexOf('id="resources"') < html.indexOf('class="home-resources-more"'), "expanders follow the Resources links");
+  const summaries = [...more.matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>/g)].map((m) => m[1].replace(/<[^>]+>/g, ""));
+  assert.deepEqual(summaries.slice(0, 6), [
+    "Free 7-page book sample",
+    "How the Resume Builder works: preview, price and protection",
+    "Explore eight skilled trades",
+    "Find training, apprenticeships &amp; credentials",
+    "Free guide: Top 10 Trades 2026–2027",
+    "Join the HUSTL3 email list",
+  ]);
+  // No expander is open by default; a link to an id inside one opens it.
+  assert.doesNotMatch(more.slice(0, more.indexOf("<summary")), /\sopen=""/);
+  // All three signup forms stay: book sample, Top 10 guide, newsletter.
+  for (const location of ["homepage_top_10_guide", "homepage_newsletter"]) assert.match(more, new RegExp(`data-cta-location="${location}"`));
+  assert.match(more, /id="book-preview"/);
+  // The two catch-all folds, the duplicate quick start, book benefits, second tools grid and stage picker are gone.
+  assert.doesNotMatch(html, /id="start-here"|id="lane-title"|Choose Your Path|data-location="hub_stage_picker"|id="resume-quick-start"|id="book-next-move"|id="home-tools-title"/);
   assert.doesNotMatch(html, /id="divisions-title"|Tools for your next career move|START WHERE YOU ARE/);
-  assert.doesNotMatch(band, /guaranteed|get hired|<img/i, "no outcome promises or photos in the band");
+  // Schools, programs and employers keep a path through the footer.
+  const footer = between(html, "<footer", "</footer>");
+  for (const href of ["/start-here", "/educators", "/contact"]) assert.match(footer, new RegExp(`href="${href}"`));
 });
 
 test("campaign visits (?trade=) keep the resume-first layout without the hub sections", async () => {
@@ -266,7 +281,7 @@ test("with no approved reviews the reviews section is absent, not an empty box",
 
 test("duplicate promises and the purchase strip are gone; the refund promise stays", async () => {
   const html = await renderHome();
-  const promises = between(html, 'id="opportunity"', 'aria-labelledby="lane-title"');
+  const promises = between(html, 'id="opportunity"', 'id="trade-guides"');
   assert.doesNotMatch(promises, /See it first|Nothing made up|Your facts only/);
   assert.match(promises, /Delivered or refunded/);
   assert.match(promises, /href="\/resume-builder\/refund-policy"/);
@@ -285,7 +300,7 @@ test("no hard-coded testimonial names or portraits reach the homepage", async ()
 test("correction entitlement appears with the builder offer", async () => {
   const html = await renderHome();
   const bookAndGuide = between(html, 'id="top"', 'id="opportunity"');
-  const builder = between(html, 'id="opportunity"', 'aria-labelledby="lane-title"');
+  const builder = between(html, 'id="opportunity"', 'id="trade-guides"');
   assert.doesNotMatch(bookAndGuide, /correction/i);
   assert.match(builder, /Up to three AI-assisted corrections within seven days/);
 });

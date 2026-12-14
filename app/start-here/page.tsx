@@ -16,7 +16,7 @@ export const metadata = guidePageMetadata({ path: START_HERE_PATH, title: TITLE,
 
 export default function StartHerePage() {
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(guideStructuredData({ path: START_HERE_PATH, title: TITLE, description: DESCRIPTION, crumbs: [{ name: "Start Here", path: START_HERE_PATH }] })) }}
@@ -53,7 +53,7 @@ export default function StartHerePage() {
             <h2 id="finder-title" className={styles.h2}>Take the lane finder</h2>
             <p className={styles.body}>Ten questions. No account, no email. You get 2 or 3 trade families to look at, with the answers that pointed there.</p>
           </div>
-          <a className={styles.primaryCta} href={LANE_FINDER_PATH} data-analytics-event="cta_click" data-location="start_here_index" data-destination={LANE_FINDER_PATH} data-item="lane_finder">
+          <a data-th3-action="" className={styles.primaryCta} href={LANE_FINDER_PATH} data-analytics-event="cta_click" data-location="start_here_index" data-destination={LANE_FINDER_PATH} data-item="lane_finder">
             Start the lane finder <span aria-hidden="true">→</span>
           </a>
         </section>

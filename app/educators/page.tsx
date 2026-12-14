@@ -23,7 +23,7 @@ export default function EducatorsPage() {
   const parts = chapterRows();
 
   return (
-    <main className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -72,7 +72,7 @@ export default function EducatorsPage() {
                 <dt>Book ISBNs</dt><dd>Paperback {BOOK_PAPERBACK_ISBN} · Hardcover {AMAZON_HARDCOVER.isbn}</dd>
               </dl>
             </div>
-            <a className={styles.primaryCta} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="educators-guide">
+            <a data-th3-action="" className={styles.primaryCta} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="educators-guide">
               Buy one copy on Amazon <span aria-hidden="true">→</span>
             </a>
           </div>

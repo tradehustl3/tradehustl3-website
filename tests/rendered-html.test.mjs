@@ -473,8 +473,9 @@ test("homepage routes to the verified account entry and keeps free guide signups
   // The book sample signup is inline on the hub; the header links to it.
   assert.match(html, /href="#book-preview"/i);
   assert.match(html, /id="homepage-book-email"/i);
-  // Remaining in-page builder links still land on the single #resume-start target.
-  assert.ok((html.match(/href="#resume-start"/gi) ?? []).length >= 1);
+  // Hub builder links go to the start page; #resume-start stays the single target
+  // for /#resume-start links and redirects from other pages.
+  assert.doesNotMatch(html, /href="#resume-start"/i);
 });
 
 test("email page shows the sample, next steps and price above the email box", async () => {
@@ -1670,4 +1671,55 @@ test("uses the official navy, red, and gold palette", async () => {
   assert.match(css, /background:\s*var\(--navy\)/i);
   assert.match(css, /background:\s*var\(--red\)/i);
   assert.match(css, /color:var\(--gold\)|border[^;]*var\(--gold\)/i);
+});
+
+// Gap 6 (API audit, Dec 2026): a vendor API key must never verify a signed
+// sample link. A link signed with BREVO_API_KEY used to unlock both PDFs.
+test("sample links signed with the Brevo API key are rejected", async () => {
+  const worker = await loadWorker();
+  const brevoKey = "test-brevo-key";
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const env = { BREVO_API_KEY: brevoKey, SAMPLE_TOKEN_SECRET: "guide-token-secret", BOOK_SAMPLE_TOKEN_SECRET: "book-token-secret" };
+
+  const book = await worker.fetch(
+    new Request(`https://tradehustl3.com/api/book-sample?token=${legacyBookSampleToken(brevoKey)}`),
+    env, ctx,
+  );
+  assert.equal(book.status, 302);
+
+  const guideToken = await signupGuideEmailToken(worker, { BREVO_API_KEY: brevoKey, SAMPLE_TOKEN_SECRET: brevoKey });
+  const guide = await worker.fetch(new Request(`https://tradehustl3.com/api/free-sample?token=${guideToken}`), env, ctx);
+  assert.equal(guide.status, 302);
+});
+
+// API audit standards 4 and 8: every /api/ response carries X-Request-Id and
+// JSON errors carry the standard envelope while keeping `message`.
+test("API errors from the built Worker carry the request ID and error envelope", async () => {
+  const worker = await loadWorker();
+  const DB = { prepare() { return { bind() { return { async first() { return { count: 1 }; }, async run() { return {}; } }; } }; } };
+  const response = await worker.fetch(
+    new Request("https://tradehustl3.com/api/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Request-Id": "audit-test-0001" },
+      body: JSON.stringify({ email: "not-an-email", interest: "Top 10 Trades" }),
+    }),
+    { DB },
+    { waitUntil() {}, passThroughOnException() {} },
+  );
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get("x-request-id"), "audit-test-0001");
+  const body = await response.json();
+  assert.equal(body.ok, false);
+  assert.equal(body.requestId, "audit-test-0001");
+  assert.equal(body.error.code, "invalid_request");
+  assert.equal(body.error.message, body.message);
+  assert.match(body.message, /valid email/);
+
+  const internal = await worker.fetch(
+    new Request("https://tradehustl3.com/api/internal/v1/purchase-status", { method: "POST", body: "{}" }),
+    {},
+    { waitUntil() {}, passThroughOnException() {} },
+  );
+  assert.equal(internal.status, 503, "v1 alias reaches the purchase-status route, which fails closed without its secret");
+  assert.match(internal.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/);
 });

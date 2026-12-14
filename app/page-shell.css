@@ -609,6 +609,45 @@
   .book-page .book-sticky-buy { padding-inline: 12px; gap: 8px; }
   .book-sticky-formats { padding-inline: 4px; font-size: 10px; }
 }
+/* ---- Help page topic list: finger-sized links with room before the first answer ---- */
+.policy-page .help-topics { margin: 0 0 40px; }
+.policy-page .help-topics ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.policy-page .help-topics a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #d6a52a66; color: var(--gold); text-decoration: none; }
+.policy-page .help-topics a:hover, .policy-page .help-topics a:focus-visible { border-color: var(--gold); background: #d6a52a1a; }
+
+/* ---- phones: readable small print and finger-sized links ----
+   The desktop design uses 9-10px uppercase labels. On a phone that is too small to
+   read in daylight, and footer links were about 15px tall, well under the 44px
+   touch size Apple and Google recommend. Phone-only so the desktop look stays. */
+@media (max-width: 760px) {
+  .book-hero-proof small, .countdown-wrap > p, .availability-grid span,
+  .sample-card-kicker, .sample-quote figcaption, .book-parts article > span,
+  .toc-part summary > span, .toc-part summary > small, .book-schools-details dt,
+  .ebook-launch-gate span, .policy-hero small, .policy-contact-card span,
+  .book-page .signup label, .policy-page .signup label,
+  .sample-card .resource-form .field-row label, .program-inquiry-form label {
+    font-size: 12px;
+  }
+  .sample-consent, .purchase-terms, .program-inquiry-consent, .ebook-launch-gate small {
+    font-size: 13px;
+  }
+  .footer-links, .footer-legal, .policy-footer-links { gap: 0 20px; font-size: 12px; }
+  .footer-links a, .footer-legal a, .policy-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .copyright, .policy-footer > small { font-size: 11px; }
+  .policy-header nav { font-size: 12px; }
+  .policy-header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .book-sticky-formats { display: inline-flex; align-items: center; min-height: 44px; }
+  .book-hero-formats a, .book-schools-email a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Help answers end with one to three next-step links. On a phone they stack as
+     full-height rows instead of a 22px line joined by dots. */
+  .policy-page .help-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+  .policy-page .help-links-sep { display: none; }
+  .policy-page .help-links a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .book-page *, .book-page *::before, .book-page *::after { scroll-behavior: auto !important; }
 }

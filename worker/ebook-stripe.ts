@@ -1,8 +1,11 @@
+import { sendTransactional } from "./transactional-email";
 import { bookSenderEmail } from "./sender-addresses";
+import { queueCrmSync, type ZohoCrmEnv } from "./zoho-crm";
 /** Stripe checkout/refund webhook handling and private eBook delivery. */
-export interface EbookStripeEnv {
+export interface EbookStripeEnv extends ZohoCrmEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
   BREVO_BOOK_SENDER_EMAIL?: string;
@@ -97,99 +100,75 @@ export async function verifyStripeSignature(payload: string, header: string, sec
 }
 
 async function sendEbookDeliveryEmail(env: EbookStripeEnv, email: string, downloadUrl: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo eBook delivery is not configured.");
-
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: bookSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: bookSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "Your TRADE HUSTL3 eBook is ready",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your TRADE HUSTL3 eBook is ready.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">Thank you for investing in your skilled-trades future. Use the private link below to download the complete eBook.</p>
-            <p style="margin:28px 0"><a href="${downloadUrl}" style="display:inline-block;background:#d9361e;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">DOWNLOAD YOUR EBOOK</a></p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">Keep this email for future downloads. This private link is tied to your purchase and should not be shared.</p>
-            <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
-          </div>
-        </div>`,
-      // Plain-text part: HTML-only mail is a common spam-filter signal.
-      textContent: [
-        "Your TRADE HUSTL3 eBook is ready.",
-        "",
-        "Thank you for investing in your skilled-trades future. Use this private link to download the complete eBook:",
-        downloadUrl,
-        "",
-        "Keep this email for future downloads. This private link is tied to your purchase and should not be shared.",
-        "",
-        "BUILT BY HUSTL3. BACKED BY TRADES.",
-      ].join("\n"),
-    }),
-  });
+    to: [{ email }],
+    subject: "Your TRADE HUSTL3 eBook is ready",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your TRADE HUSTL3 eBook is ready.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">Thank you for investing in your skilled-trades future. Use the private link below to download the complete eBook.</p>
+          <p style="margin:28px 0"><a href="${downloadUrl}" style="display:inline-block;background:#d9361e;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">DOWNLOAD YOUR EBOOK</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">Keep this email for future downloads. This private link is tied to your purchase and should not be shared.</p>
+          <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        </div>
+      </div>`,
+    // Plain-text part: HTML-only mail is a common spam-filter signal.
+    textContent: [
+      "Your TRADE HUSTL3 eBook is ready.",
+      "",
+      "Thank you for investing in your skilled-trades future. Use this private link to download the complete eBook:",
+      downloadUrl,
+      "",
+      "Keep this email for future downloads. This private link is tied to your purchase and should not be shared.",
+      "",
+      "BUILT BY HUSTL3. BACKED BY TRADES.",
+    ].join("\n"),
+  }, "BOOKS");
 
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    console.error("Brevo eBook delivery failed", response.status, detail);
-    throw new Error("Brevo eBook delivery failed.");
+    console.error("eBook delivery failed", response.status);
+    throw new Error("eBook delivery failed.");
   }
 }
 
 async function sendEbookPreorderConfirmationEmail(env: EbookStripeEnv, email: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo eBook preorder delivery is not configured.");
-
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: bookSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: bookSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "Your TRADE HUSTL3 eBook preorder is confirmed",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your eBook preorder is confirmed.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">Thank you for investing in your skilled-trades future. Your complete TRADE HUSTL3 eBook will be delivered to this email address on September 15, 2026.</p>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">No download is available before launch. You will receive a second email with your private download link when the book is released.</p>
-            <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
-          </div>
-        </div>`,
-      textContent: [
-        "Your eBook preorder is confirmed.",
-        "",
-        "Thank you for investing in your skilled-trades future. Your complete TRADE HUSTL3 eBook will be delivered to this email address on September 15, 2026.",
-        "",
-        "No download is available before launch. You will receive a second email with your private download link when the book is released.",
-        "",
-        "BUILT BY HUSTL3. BACKED BY TRADES.",
-      ].join("\n"),
-    }),
-  });
+    to: [{ email }],
+    subject: "Your TRADE HUSTL3 eBook preorder is confirmed",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your eBook preorder is confirmed.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">Thank you for investing in your skilled-trades future. Your complete TRADE HUSTL3 eBook will be delivered to this email address on September 15, 2026.</p>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">No download is available before launch. You will receive a second email with your private download link when the book is released.</p>
+          <p style="color:#d6a52a;font-weight:700">BUILT BY HUSTL3. BACKED BY TRADES.</p>
+        </div>
+      </div>`,
+    textContent: [
+      "Your eBook preorder is confirmed.",
+      "",
+      "Thank you for investing in your skilled-trades future. Your complete TRADE HUSTL3 eBook will be delivered to this email address on September 15, 2026.",
+      "",
+      "No download is available before launch. You will receive a second email with your private download link when the book is released.",
+      "",
+      "BUILT BY HUSTL3. BACKED BY TRADES.",
+    ].join("\n"),
+  }, "BOOKS");
 
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 500);
-    console.error("Brevo eBook preorder confirmation failed", response.status, detail);
-    throw new Error("Brevo eBook preorder confirmation failed.");
+    console.error("eBook preorder confirmation failed", response.status);
+    throw new Error("eBook preorder confirmation failed.");
   }
 }
 
@@ -313,7 +292,7 @@ async function fulfillPaidEbookSession(session: Record<string, unknown>, env: Eb
 
   try {
     const downloadToken = randomDownloadToken();
-    await env.DB.prepare(
+    const inserted = await env.DB.prepare(
       `INSERT OR IGNORE INTO ebook_orders
        (stripe_session_id, email, payment_link_id, stripe_payment_intent_id, amount_total,
         amount_refunded, currency, status, download_token)
@@ -345,6 +324,19 @@ async function fulfillPaidEbookSession(session: Record<string, unknown>, env: Eb
       throw new Error("The paid eBook order could not be stored safely.");
     }
     if (order.status !== "paid") return jsonResponse({ received: true });
+
+    // First stored confirmation only (Stripe retries hit INSERT OR IGNORE): one Zoho CRM Deal per order.
+    if (inserted?.meta?.changes === 1) {
+      await queueCrmSync(env.DB, env, {
+        type: "purchase",
+        product: "ebook",
+        email: order.email || email,
+        fullName: typeof customerDetails?.name === "string" ? customerDetails.name : undefined,
+        orderRef: sessionId,
+        amountCents: amountTotal,
+        currency,
+      });
+    }
 
     if (Date.now() < EBOOK_RELEASE_AT) {
       if (!order.emailed_at) {

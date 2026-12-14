@@ -1,3 +1,4 @@
+import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
 import { reportingExclusions } from './funnel-reporting-exclusions';
@@ -5,6 +6,9 @@ import { storedStyle, defaultStyle, firstBuildTrack, isCareerTrack, isTemplateKe
 import { errorKind } from "./resume-safe-log";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
+import { enqueueDeliveryJob } from "./delivery-queue";
+import { requestIdHeaders } from "./api-contract";
+import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -31,6 +35,7 @@ import { lockedBulletCount, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
 import { resumeSenderEmail } from "./sender-addresses";
+import { consumeRateLimit } from "./rate-limit";
 import {
   assessIntakeSubstance,
   canonicalSourceRecord,
@@ -48,9 +53,10 @@ import {
   withEditorialSelection,
 } from "./resume-quality";
 
-export interface ResumeBuilderEnv {
+export interface ResumeBuilderEnv extends ZohoCrmEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
   BREVO_AUTH_SENDER_EMAIL?: string;
@@ -92,6 +98,8 @@ export interface ResumeBuilderEnv {
 export interface ResumeBuilderDependencies {
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
+  /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
+  requestId?: string;
   /** Test seam for GA4 Measurement Protocol delivery. */
   ga4Fetch?: typeof fetch;
   /** Internal reconciliation only; never derived from request JSON or headers. */
@@ -532,14 +540,25 @@ export function requestIp(request: Request): string {
  * deployed Worker (HTTPS custom domain, no opt-in) always sends real email.
  */
 function localDevMagicLinkOrigin(request: Request, env: ResumeBuilderEnv): string | null {
-  if (env.RESUME_DEV_MAGIC_LINK_CONSOLE?.trim() !== "1" || env.BREVO_API_KEY?.trim()) return null;
+  if (env.RESUME_DEV_MAGIC_LINK_CONSOLE?.trim() !== "1" || mailConfigured(env)) return null;
   const url = new URL(request.url);
   return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1") ? url.origin : null;
 }
 
+/**
+ * State-changing routes refuse a request whose Origin is not the site, and,
+ * when a browser omits Origin, one the browser itself marks as coming from
+ * another site (`Sec-Fetch-Site: cross-site` or `same-site`; API audit gap 11).
+ * A request with neither header is not a modern browser's cross-site request
+ * (those always carry Origin), and the session cookie is SameSite=Lax, so it
+ * stays accepted rather than risk locking out older customer devices.
+ */
 function hasTrustedOrigin(request: Request): boolean {
   const origin = request.headers.get("Origin");
-  if (!origin) return true;
+  if (!origin) {
+    const fetchSite = request.headers.get("Sec-Fetch-Site");
+    return fetchSite === null || fetchSite === "same-origin" || fetchSite === "none";
+  }
   try {
     const parsedOrigin = new URL(origin).origin;
     return parsedOrigin === SITE_URL || parsedOrigin === new URL(request.url).origin;
@@ -608,19 +627,7 @@ export async function checkRateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<boolean> {
-  const windowStart = Math.floor(nowSeconds() / windowSeconds) * windowSeconds;
-  const row = await env.DB.prepare(
-    `INSERT INTO rate_limits (bucket, window_start, count)
-     VALUES (?, ?, 1)
-     ON CONFLICT(bucket) DO UPDATE SET
-       count = CASE
-         WHEN rate_limits.window_start = excluded.window_start THEN rate_limits.count + 1
-         ELSE 1
-       END,
-       window_start = excluded.window_start
-     RETURNING count`,
-  ).bind(bucket, windowStart).first<{ count: number }>();
-  return Boolean(row && row.count <= limit);
+  return consumeRateLimit(env.DB, bucket, limit, windowSeconds, nowSeconds());
 }
 
 async function requireUser(request: Request, env: ResumeBuilderEnv): Promise<AuthenticatedUser | null> {
@@ -640,53 +647,42 @@ async function requireUser(request: Request, env: ResumeBuilderEnv): Promise<Aut
 }
 
 async function sendMagicLinkEmail(env: ResumeBuilderEnv, email: string, confirmationUrl: string, code: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo authentication email is not configured.");
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: resumeSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: resumeSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "Your TRADE HUSTL3 Resume Builder sign-in code",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
-            <h1 style="margin:16px 0;color:#ffffff">Your sign-in code</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">Type this code on the Resume Builder page you just left:</p>
-            <p style="margin:20px 0;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;color:#ffffff">${code}</p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.</p>
-            <p style="font-size:15px;line-height:1.6;color:#c5ced5;margin-top:28px">On a different device? Open the confirmation page instead, then press the confirmation button.</p>
-            <p style="margin:16px 0"><a href="${confirmationUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:14px 20px;text-decoration:none;font-weight:700">OPEN CONFIRMATION PAGE</a></p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">This link expires in 20 minutes and can only be used once. The extra confirmation step keeps automated email security scanners from signing in as you.</p>
-          </div>
-        </div>`,
-      // Plain-text part: HTML-only mail is a common spam-filter signal.
-      textContent: [
-        "TRADE HUSTL3 Resume Builder",
-        "",
-        `Your sign-in code: ${code}`,
-        "",
-        "Type this code on the Resume Builder page you just left. The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.",
-        "",
-        "On a different device? Open the confirmation page instead, then press the confirmation button:",
-        confirmationUrl,
-        "",
-        "This link expires in 20 minutes and can only be used once.",
-      ].join("\n"),
-    }),
-  });
+    to: [{ email }],
+    subject: "Your TRADE HUSTL3 Resume Builder sign-in code",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">ENTER. EARN. ELEVATE.</p>
+          <h1 style="margin:16px 0;color:#ffffff">Your sign-in code</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">Type this code on the Resume Builder page you just left:</p>
+          <p style="margin:20px 0;font-family:'Courier New',monospace;font-size:36px;font-weight:700;letter-spacing:10px;color:#ffffff">${code}</p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.</p>
+          <p style="font-size:15px;line-height:1.6;color:#c5ced5;margin-top:28px">On a different device? Open the confirmation page instead, then press the confirmation button.</p>
+          <p style="margin:16px 0"><a href="${confirmationUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:14px 20px;text-decoration:none;font-weight:700">OPEN CONFIRMATION PAGE</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">This link expires in 20 minutes and can only be used once. The extra confirmation step keeps automated email security scanners from signing in as you.</p>
+        </div>
+      </div>`,
+    // Plain-text part: HTML-only mail is a common spam-filter signal.
+    textContent: [
+      "TRADE HUSTL3 Resume Builder",
+      "",
+      `Your sign-in code: ${code}`,
+      "",
+      "Type this code on the Resume Builder page you just left. The code expires in 10 minutes and works once. Never share it. TRADE HUSTL3 will never ask you for it.",
+      "",
+      "On a different device? Open the confirmation page instead, then press the confirmation button:",
+      confirmationUrl,
+      "",
+      "This link expires in 20 minutes and can only be used once.",
+    ].join("\n"),
+  }, "RESUME");
   if (!response.ok) {
-    const detail = (await response.text()).slice(0, 300);
-    console.error("Resume Builder magic-link delivery failed", response.status, detail);
+    console.error("Resume Builder magic-link delivery failed", response.status);
     throw new Error("Magic-link delivery failed.");
   }
 }
@@ -956,7 +952,13 @@ async function createResume(request: Request, env: ResumeBuilderEnv, dependencie
   // eligible for recovery. Never trust an uploaded resume's contact address.
   const email = user.email.trim();
   const emailEligible = isValidEmail(email);
-  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env);
+  notifyResumeRecovery({ resumeId, email, emailEligible }, dependencies.recoveryContext, env, (delivery, error) => enqueueDeliveryJob(env.DB, {
+    jobId: `resume_recovery_webhook:${delivery.resumeId}`,
+    email: delivery.email,
+    kind: "resume_recovery_webhook",
+    payload: { resumeId: delivery.resumeId },
+    error,
+  }), dependencies.requestId);
   return json({ ok: true, resumeId, status: "draft", price: { amount: RESUME_PRICE_CENTS, currency: "usd" } }, 201);
 }
 
@@ -1978,6 +1980,20 @@ async function handleResumeStripeWebhook(
   const settled = await env.DB.prepare("SELECT status FROM resume_orders WHERE order_id = ?")
     .bind(orderId).first<{ status: string }>();
   if (!order.paid_at && settled?.status === "paid" && !isSmokeTestEmail(email)) {
+    // First confirmed payment only: one Zoho CRM Deal per order.
+    if (zohoCrmSettings(env)) {
+      const buyer = await env.DB.prepare("SELECT full_name FROM users WHERE user_id = ?")
+        .bind(userId).first<{ full_name: string | null }>().catch(() => null);
+      await queueCrmSync(env.DB, env, {
+        type: "purchase",
+        product: "resume_builder",
+        email,
+        fullName: buyer?.full_name ?? undefined,
+        orderRef: orderId,
+        amountCents: RESUME_PRICE_CENTS,
+        currency: "usd",
+      });
+    }
     const ga4Identity = ga4IdentityFromStripeMetadata(metadata);
     if (ga4Identity) {
       sendGa4Event(ga4Identity, ga4PurchaseEvent(orderId, RESUME_PRICE_CENTS), {
@@ -2043,7 +2059,8 @@ function isReviewAdmin(user: AuthenticatedUser, env: ResumeBuilderEnv): boolean 
 // Mirrors drizzle/0006_verified_customer_reviews.sql so the feature works whether
 // the Worker deploys before or after the migration. It only creates tables and
 // indexes; it never seeds invitations (the run-once migration does that).
-const REVIEW_SCHEMA_STATEMENTS = [
+/** Same tables and indexes as drizzle/0006 (tests/runtime-schema-parity.test.ts keeps them equal). */
+export const REVIEW_SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS review_requests (
     request_id TEXT PRIMARY KEY NOT NULL,
     user_id TEXT NOT NULL,
@@ -2126,50 +2143,40 @@ async function queuePaidReviewRequest(env: ResumeBuilderEnv, orderId: string): P
 }
 
 async function sendReviewRequestEmail(env: ResumeBuilderEnv, email: string, reviewUrl: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo review email is not configured.");
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
+  const response = await sendTransactional(env, {
+    sender: {
+      name: "TRADE HUSTL3",
+      email: resumeSenderEmail(env),
     },
-    body: JSON.stringify({
-      sender: {
-        name: "TRADE HUSTL3",
-        email: resumeSenderEmail(env),
-      },
-      to: [{ email }],
-      subject: "How did TRADE HUSTL3 work for you?",
-      htmlContent: `
-        <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
-          <div style="max-width:620px;margin:auto">
-            <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">TRADE HUSTL3 RESUME BUILDER</p>
-            <h1 style="margin:16px 0;color:#ffffff">Tell us how the builder worked for you.</h1>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.</p>
-            <p style="font-size:16px;line-height:1.6;color:#c5ced5">You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.</p>
-            <p style="margin:28px 0"><a href="${reviewUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">LEAVE HONEST FEEDBACK</a></p>
-            <p style="font-size:13px;line-height:1.6;color:#9cabb5">This private review link can be used once and expires 30 days after it is sent.</p>
-          </div>
-        </div>`,
-      textContent: [
-        "TRADE HUSTL3 Resume Builder",
-        "",
-        "Tell us how the builder worked for you.",
-        "",
-        "We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.",
-        "",
-        "You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.",
-        "",
-        `Leave honest feedback: ${reviewUrl}`,
-        "",
-        "This private review link can be used once and expires 30 days after it is sent.",
-      ].join("\n"),
-    }),
-  });
+    to: [{ email }],
+    subject: "How did TRADE HUSTL3 work for you?",
+    htmlContent: `
+      <div style="background:#071a2b;padding:32px;font-family:Arial,sans-serif;color:#f4f0e7">
+        <div style="max-width:620px;margin:auto">
+          <p style="color:#d6a52a;font-weight:700;letter-spacing:2px">TRADE HUSTL3 RESUME BUILDER</p>
+          <h1 style="margin:16px 0;color:#ffffff">Tell us how the builder worked for you.</h1>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.</p>
+          <p style="font-size:16px;line-height:1.6;color:#c5ced5">You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.</p>
+          <p style="margin:28px 0"><a href="${reviewUrl}" style="display:inline-block;background:#d71920;color:#ffffff;padding:16px 22px;text-decoration:none;font-weight:700">LEAVE HONEST FEEDBACK</a></p>
+          <p style="font-size:13px;line-height:1.6;color:#9cabb5">This private review link can be used once and expires 30 days after it is sent.</p>
+        </div>
+      </div>`,
+    textContent: [
+      "TRADE HUSTL3 Resume Builder",
+      "",
+      "Tell us how the builder worked for you.",
+      "",
+      "We want your honest feedback. Positive, negative, and mixed feedback are all welcome. Your review helps us improve the Resume Builder for skilled-trades job seekers.",
+      "",
+      "You choose whether TRADE HUSTL3 may publish your review. No discount, payment, reward, or other incentive is provided for leaving a review.",
+      "",
+      `Leave honest feedback: ${reviewUrl}`,
+      "",
+      "This private review link can be used once and expires 30 days after it is sent.",
+    ].join("\n"),
+  }, "RESUME");
   if (!response.ok) {
-    // Log only the status: Brevo error bodies can echo recipient details.
+    // Log only the status: error bodies can echo recipient details.
     console.error("Resume Builder review email failed", response.status);
     throw new Error("Review email delivery failed.");
   }
@@ -3199,7 +3206,7 @@ async function callResumeImportModel(
     if (!bridgeUrl || !bridgeSecret) throw new Error("Gemini is not configured.");
     const response = await (dependencies.geminiFetch ?? fetch)(`${bridgeUrl}/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}`, ...requestIdHeaders(dependencies.requestId) },
       body: JSON.stringify({
         model: env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
         systemInstruction: { parts: [{ text: resumeImportSystemPrompt() }] },
@@ -3409,6 +3416,7 @@ async function callGemini(
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${bridgeSecret}`,
+      ...requestIdHeaders(dependencies.requestId),
     },
     body: JSON.stringify({
       model,
@@ -4217,6 +4225,17 @@ function funnelMetadata(value: unknown): string | null {
   return Object.keys(safe).length ? JSON.stringify(safe) : null;
 }
 
+/**
+ * Guards for the public funnel endpoint. A real event body is well under 3 KB
+ * (ids capped at 128 chars, path at 512, eight metadata keys at 256), so 8 KB
+ * leaves room without letting a caller stream large bodies into the Worker.
+ * The per-IP window is sized for shared networks (a school lab or a carrier
+ * NAT behind one address): one visitor sends roughly a dozen events per run.
+ */
+export const FUNNEL_EVENT_MAX_BYTES = 8_192;
+export const FUNNEL_EVENT_IP_LIMIT = 300;
+export const FUNNEL_EVENT_IP_WINDOW_SECONDS = 10 * 60;
+
 async function recordFunnelEvent(
   request: Request,
   env: ResumeBuilderEnv,
@@ -4226,10 +4245,27 @@ async function recordFunnelEvent(
     return json({ ok: false, message: "Method not allowed." }, 405);
   }
 
+  // Same rule as the other browser-facing POST routes: a cross-site page may
+  // not write funnel rows or trigger GA4 forwarding.
+  if (!hasTrustedOrigin(request)) {
+    return json({ ok: false, message: "Request origin rejected." }, 403);
+  }
+
+  const bodyText = await readBodyText(request, FUNNEL_EVENT_MAX_BYTES);
+  if (bodyText === null) {
+    return json({ ok: false, message: "Event payload too large." }, 413);
+  }
+
+  const ipBucket = await sha256Hex(requestIp(request));
+  const allowed = await checkRateLimit(env, `funnel-ip:${ipBucket}`, FUNNEL_EVENT_IP_LIMIT, FUNNEL_EVENT_IP_WINDOW_SECONDS);
+  if (!allowed) {
+    return json({ ok: false, message: "Too many events. Try again later." }, 429);
+  }
+
   let payload: Record<string, unknown>;
 
   try {
-    const value = await request.json();
+    const value = JSON.parse(bodyText) as unknown;
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       return json({ ok: false, message: "Invalid event payload." }, 400);
     }

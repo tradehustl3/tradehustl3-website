@@ -1,3 +1,4 @@
+import { SiteSignature } from "../../site-signature";
 import { brandText } from "../../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -198,7 +199,7 @@ function FixHeader({ index, id, kicker, title, intro }: { index: number; id: str
 
 export default function MaintenanceResumeTipsPage() {
   return (
-    <main className={`rb-page ${shared.page}`}>
+    <main data-th3-page="" className={`rb-page ${shared.page}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
       <ResumeBuilderHeader action={
@@ -332,7 +333,8 @@ export default function MaintenanceResumeTipsPage() {
         <BuilderCta location="maintenance_tips_closing" label="Build my maintenance resume" />
       </section>
 
-      <footer className="rb-footer">
+      <SiteSignature />
+      <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
         <div className="rb-footer-links"><Link href="/#resume-start">Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Support</a></div>

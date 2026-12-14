@@ -64,7 +64,8 @@ export function AccountStart({ value }: { value?: ReactNode } = {}) {
         <div>
           <p>Verified account</p>
           <strong>{user.fullName || user.email}</strong>
-          <small>{user.email}</small>
+          {/* Without a saved name the address is already the bold line; don't repeat it. */}
+          {user.fullName ? <small>{user.email}</small> : null}
         </div>
         <a className="rb-button rb-button-primary" href={intakeHref()}>Upload resume or start fresh <span>→</span></a>
       </div>

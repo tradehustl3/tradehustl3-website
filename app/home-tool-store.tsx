@@ -11,7 +11,7 @@ import styles from "./home-tool-store.module.css";
 export function HomeToolStore() {
   if (!isToolStoreLive()) return null;
   return (
-    <section className={styles.card} aria-labelledby="home-tools-title">
+    <section data-th3-card="" className={styles.card} aria-labelledby="home-tools-title">
       <ToolSilhouette name="wrench" size={44} className={styles.art} />
       <div>
         <p className={styles.kicker}>ENTER • EARN • ELEVATE</p>

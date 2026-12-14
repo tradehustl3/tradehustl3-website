@@ -1,3 +1,4 @@
+import { sendTransactional } from "./transactional-email";
 import {
   PROGRAM_FORMATS,
   PROGRAM_INQUIRY_HONEYPOT,
@@ -191,6 +192,7 @@ type D1Like = {
 
 export type ProgramInquiryEnv = {
   DB?: D1Like;
+  ZOHO_SEND_MAIL_TOKEN?: string;
   BREVO_API_KEY?: string;
   BREVO_SAMPLE_SENDER_EMAIL?: string;
   BREVO_BOOK_SENDER_EMAIL?: string;
@@ -205,6 +207,8 @@ export type ProgramInquiryDependencies = {
   syncContact(contact: { email: string; interest: string; source: string }): Promise<void>;
   queueContactSync(email: string, payload: Record<string, unknown>, error: unknown): Promise<boolean>;
   logEvent(event: string, severity: "warning" | "error", details: Record<string, unknown>): void;
+  /** Queues the inquiry as a Zoho CRM Lead (worker/zoho-crm.ts). Never throws. */
+  queueCrmLead?(inquiry: ProgramInquiry): Promise<unknown>;
 };
 
 const SUCCESS_MESSAGE = "Thanks. Your request is in. We'll reply by email with the options available for your program.";
@@ -232,21 +236,15 @@ function ensureSchema(db: D1Like): Promise<void> {
 }
 
 async function sendPartnersNotification(env: ProgramInquiryEnv, inquiry: ProgramInquiry, inquiryId: string): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  if (!apiKey) throw new Error("Brevo notification is not configured.");
   const { subject, htmlContent } = renderProgramInquiryNotification(inquiry, inquiryId);
-  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json", "api-key": apiKey },
-    body: JSON.stringify({
-      sender: { name: "TRADE HUSTL3 Website", email: bookSenderEmail(env) },
-      to: [{ email: BOOK_PARTNERSHIPS_EMAIL }],
-      replyTo: { email: inquiry.email, name: inquiry.contactName },
-      subject,
-      htmlContent,
-    }),
-  });
-  if (!response.ok) throw new Error(`Brevo notification failed with status ${response.status}.`);
+  const response = await sendTransactional(env, {
+    sender: { name: "TRADE HUSTL3 Website", email: bookSenderEmail(env) },
+    to: [{ email: BOOK_PARTNERSHIPS_EMAIL }],
+    replyTo: { email: inquiry.email, name: inquiry.contactName },
+    subject,
+    htmlContent,
+  }, "EDUCATION");
+  if (!response.ok) throw new Error(`notification failed with status ${response.status}.`);
 }
 
 export async function handleProgramInquiry(
@@ -324,6 +322,14 @@ export async function handleProgramInquiry(
   } catch (error) {
     deps.logEvent("book_program_inquiry_contact_sync_deferred", "warning", { inquiryId });
     await deps.queueContactSync(inquiry.email, { interest: contact.interest, source: contact.source }, error);
+  }
+
+  if (deps.queueCrmLead) {
+    try {
+      await deps.queueCrmLead(inquiry);
+    } catch {
+      deps.logEvent("book_program_inquiry_crm_queue_failed", "warning", { inquiryId });
+    }
   }
 
   return json({ ok: true, message: SUCCESS_MESSAGE });

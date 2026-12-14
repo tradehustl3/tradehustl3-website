@@ -22,35 +22,91 @@ function setting(config: RecoveryConfig | undefined, key: keyof RecoveryConfig):
   return typeof value === "string" ? value.trim() : "";
 }
 
+export type RecoveryDelivery = { resumeId: string; email: string };
+
+/** Valid, sendable payload and settings, or null when nothing must be sent. */
+function recoveryTarget(payload: RecoveryPayload, config: RecoveryConfig | undefined) {
+  const resumeId = payload.resumeId?.trim();
+  const email = payload.email?.trim();
+  const url = setting(config, "N8N_RESUME_RECOVERY_WEBHOOK_URL");
+  const secret = setting(config, "N8N_RESUME_RECOVERY_WEBHOOK_SECRET");
+  if (!resumeId || !email || payload.emailEligible !== true || !url || secret.length < MIN_SECRET_LENGTH) return null;
+  return { resumeId, email, url, secret };
+}
+
+export class RecoveryWebhookError extends Error {
+  constructor(message: string, readonly status: number | null) {
+    super(message);
+    this.name = "RecoveryWebhookError";
+  }
+}
+
+/**
+ * One delivery attempt. Resolves when n8n accepted the call; throws
+ * RecoveryWebhookError on a network failure, timeout or non-2xx answer
+ * (a redirect counts as a rejection). Used directly by the retry queue.
+ * Errors never carry the email, resume ID, URL, secret or response body.
+ */
+export async function deliverResumeRecovery(
+  payload: RecoveryPayload,
+  config?: RecoveryConfig,
+  requestId?: string,
+): Promise<"sent" | "not_configured"> {
+  const target = recoveryTarget(payload, config);
+  if (!target) return "not_configured";
+  let response: Response;
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json", Authorization: `Bearer ${target.secret}` };
+    if (requestId) headers["X-Request-Id"] = requestId;
+    response = await fetch(target.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ resumeId: target.resumeId, email: target.email, emailEligible: true }),
+      signal: AbortSignal.timeout(5_000),
+      // workerd rejects redirect "error"; "manual" keeps redirects unfollowed and a 3xx is not ok.
+      redirect: "manual",
+    });
+  } catch {
+    throw new RecoveryWebhookError("Resume recovery webhook delivery failed", null);
+  }
+  await response.body?.cancel();
+  if (!response.ok) throw new RecoveryWebhookError(`Resume recovery webhook rejected with status ${response.status}`, response.status);
+  return "sent";
+}
+
 /**
  * Best-effort notification: never join delivery to the customer response.
  * The n8n webhook sends customer email, so it is only called with its bearer
  * secret. Without a 32+ character secret nothing is sent (fail closed).
+ * A failed attempt is handed to `onFailure` (the durable retry queue) so a
+ * temporary n8n outage or credential problem no longer loses the reminder.
  */
-export function notifyResumeRecovery(payload: RecoveryPayload, context?: RecoveryContext, config?: RecoveryConfig): void {
+export function notifyResumeRecovery(
+  payload: RecoveryPayload,
+  context?: RecoveryContext,
+  config?: RecoveryConfig,
+  onFailure?: (delivery: RecoveryDelivery, error: RecoveryWebhookError) => Promise<unknown>,
+  requestId?: string,
+): void {
   try {
-    const resumeId = payload.resumeId?.trim();
-    const email = payload.email?.trim();
-    const emailEligible = payload.emailEligible;
-    const url = setting(config, "N8N_RESUME_RECOVERY_WEBHOOK_URL");
-    const secret = setting(config, "N8N_RESUME_RECOVERY_WEBHOOK_SECRET");
-    if (!resumeId || !email || emailEligible !== true || !url || secret.length < MIN_SECRET_LENGTH) return;
+    const target = recoveryTarget(payload, config);
+    if (!target) return;
 
     const delivery = (async () => {
       try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-          body: JSON.stringify({ resumeId, email, emailEligible }),
-          signal: AbortSignal.timeout(5_000),
-          // workerd rejects redirect "error"; "manual" keeps redirects unfollowed and a 3xx is not ok.
-          redirect: "manual",
-        });
-        if (!response.ok) console.warn("Resume recovery webhook rejected", response.status);
-        await response.body?.cancel();
-      } catch {
+        await deliverResumeRecovery(payload, config, requestId);
+      } catch (error) {
+        const failure = error instanceof RecoveryWebhookError ? error : new RecoveryWebhookError("Resume recovery webhook delivery failed", null);
         // Never log the email, resume ID, webhook URL, secret, or provider response body.
-        console.warn("Resume recovery webhook delivery failed");
+        if (failure.status !== null) console.warn("Resume recovery webhook rejected", failure.status);
+        else console.warn("Resume recovery webhook delivery failed");
+        if (onFailure) {
+          try {
+            await onFailure({ resumeId: target.resumeId, email: target.email }, failure);
+          } catch {
+            console.warn("Resume recovery retry could not be queued");
+          }
+        }
       }
     })();
     // Workers otherwise may cancel outbound work once the response is returned.

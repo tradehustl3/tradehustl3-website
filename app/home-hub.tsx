@@ -69,7 +69,7 @@ export function HubHero() {
 
         <div className={styles.storyCards} aria-label="Three ways to move forward in the skilled trades">
           {STORY_STEPS.map((step) => (
-            <article className={styles.storyCard} key={step.pillar}>
+            <article data-th3-card="" className={styles.storyCard} key={step.pillar}>
               <div className={styles.storyCardTop}>
                 <span className={styles.storyNumber} aria-hidden="true">{step.number}</span>
                 <span className={styles.storyPillar}>{step.pillar}</span>

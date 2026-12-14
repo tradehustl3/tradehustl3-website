@@ -94,7 +94,7 @@ export function VerifiedReviews({ reviews, className }: { reviews: PublicReview[
       <div className={styles.box}>
         <div className={styles.verifiedGrid}>
           {reviews.map((review) => (
-            <article className={styles.verifiedCard} key={review.id}>
+            <article data-th3-card="" className={styles.verifiedCard} key={review.id}>
               <div className={styles.verifiedTop}>
                 <div className={styles.avatar} aria-hidden="true">
                   {review.name.charAt(0).toUpperCase()}

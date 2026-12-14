@@ -141,7 +141,7 @@ h2 em { color: var(--red); font-style: normal; }
 .resource-form { position: relative; z-index: 3; display: grid; gap: 14px; margin-top: auto; }
 .field-row { display: grid; gap: 7px; }
 .field-row label { font: 700 10px monospace; text-transform: uppercase; letter-spacing: .09em; }.field-row label span { color: #8a8e91; font-weight: 400; }
-.field-row input, .field-row select { width: 100%; min-height: 47px; padding: 0 13px; border: 1px solid #bfc1c2; border-radius: 0; background: #fff; color: #111; font: 15px Arial, sans-serif; }
+.field-row input, .field-row select { width: 100%; min-height: 47px; padding: 0 13px; border: 1px solid #bfc1c2; border-radius: 0; background: #fff; color: #111; font: 16px Arial, sans-serif; }
 .field-row input:focus, .field-row select:focus { outline: 3px solid #d7192030; border-color: var(--red); }
 .form-button { width: 100%; margin-top: 5px; border: 0; }.form-button:disabled { cursor: wait; opacity: .7; }
 .form-status { min-height: 30px; margin: 0 !important; color: #72777b !important; font-size: 10px !important; line-height: 1.4 !important; }.form-status.is-error { padding-left: 9px; border-left: 2px solid var(--red); color: #8b171b !important; }
@@ -313,3 +313,13 @@ footer, .founder-section { --brand-text-red: var(--brand-red-on-dark); }
 }
 #trade-guides, #join-the-movement, .book-mindset, .hero { --brand-text-red: var(--brand-red-on-dark); }
 #built-by-a-tradesman, #hub-mission { --brand-text-red: var(--brand-red-on-dark); }
+/* Every site footer carries data-th3-footer. On a phone its text links (Privacy,
+   Terms, Support...) are about 18px tall, well under the 44px touch size Apple and
+   Google recommend, so they become full finger-sized rows. Phone-only. */
+@media (max-width: 760px) {
+  [data-th3-footer] nav a[href], [data-th3-footer] .rb-footer-links a[href] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

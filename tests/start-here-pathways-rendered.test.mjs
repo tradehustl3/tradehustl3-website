@@ -50,13 +50,10 @@ test("each plan shows stage-tagged free steps, then exactly one paid offer at th
   }
 });
 
-test("homepage path selector, footer, header and llms.txt link the new pages", async () => {
+test("homepage footer, header and llms.txt link the new pages", async () => {
   const home = await page("/");
-  // The selector is tabbed: the open choice's plan link is in the HTML, and the
-  // others are switched in by the picker. /start-here lists all five for crawlers
-  // and no-JS visitors.
-  assert.ok(home.includes('href="/start-here/in-school"') && home.includes('data-item="full_plan"'), "selector links its plan");
-  for (const slug of PLANS) assert.ok(home.includes(`"planHref":"/start-here/${slug}"`) || home.includes(`\\"planHref\\":\\"/start-here/${slug}\\"`), `selector data missing ${slug}`);
+  // The homepage stage picker was removed with the older folded sections; the
+  // footer's Start Here link leads to /start-here, which lists all five plans.
   const index = await page("/start-here");
   for (const slug of PLANS) assert.ok(index.includes(`href="/start-here/${slug}"`), `/start-here missing plan ${slug}`);
   for (const path of ["/start-here", "/start-here/lane-finder", "/pathways/hvac", "/pathways/facilities-maintenance", "/educators"]) {

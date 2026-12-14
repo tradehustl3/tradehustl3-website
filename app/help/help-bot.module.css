@@ -283,17 +283,28 @@
 }
 
 @media (max-width: 720px) {
-  /* The homepage sticky CTA (app/cta-analytics.tsx) stays hidden while any visible
-     control sits in the bottom 96px of the viewport, so the launcher must clear
-     that band or the sticky button never appears. 96px + 12px gap. */
+  /* Phones: the launcher sits low in the corner so it doesn't cover page text
+     (it used to float 108px up and sat on prices and headings). When a page's
+     sticky action button shows, CtaAnalytics marks <html data-mobile-sticky="shown">
+     and the launcher steps up above the 96px band that button uses. */
   .root {
     right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    transition: bottom 0.2s ease;
+  }
+
+  :global(html[data-mobile-sticky="shown"]) .root {
     bottom: calc(108px + env(safe-area-inset-bottom));
   }
 
   .launcher {
-    min-height: 52px;
-    padding-right: 8px;
+    min-height: 48px;
+    padding: 3px;
+  }
+
+  .launcherAvatar {
+    width: 40px;
+    height: 40px;
   }
 
   .launcherText {
@@ -307,11 +318,18 @@
   }
 
   .panel {
+    max-height: calc(100vh - 96px);
+    max-height: calc(100dvh - 96px);
+  }
+
+  :global(html[data-mobile-sticky="shown"]) .panel {
     max-height: calc(100vh - 196px);
+    max-height: calc(100dvh - 196px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .root,
   .launcher {
     transition: none;
   }

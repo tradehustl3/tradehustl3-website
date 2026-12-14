@@ -541,7 +541,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   const getStartedMode = step === 0 && !uploadedResumeMode;
 
   return (
-    <div className="rb-wiz">
+    <div className="rb-wiz" data-step={step}>
       {!uploadVerificationMode ? <WizardProgress step={step} percent={percent} onJump={editStep} /> : null}
 
       <div className={classSet("rb-wiz-shell", getStartedMode && "rb-wiz-shell-wide")}>

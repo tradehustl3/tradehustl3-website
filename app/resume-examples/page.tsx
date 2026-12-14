@@ -1,3 +1,4 @@
+import { SiteSignature } from "../site-signature";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -83,11 +84,11 @@ const metrics = [
 
 export default function ResumeExamplesCatalogPage() {
   return (
-    <main className={styles.page}>
+    <main data-th3-page="" className={styles.page}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
 
-      <header className={styles.header}>
+      <header data-th3-bar="" className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
@@ -190,7 +191,8 @@ export default function ResumeExamplesCatalogPage() {
         </Link>
       </section>
 
-      <footer className={styles.footer}>
+      <SiteSignature />
+      <footer data-th3-footer="" className={styles.footer}>
         <div><Image src="/optimized/trade-hustl3-logo.webp" alt="TRADE HUSTL3" width={48} height={48} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
