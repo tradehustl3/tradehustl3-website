@@ -88,6 +88,10 @@ const LINK = {
   laneFinder: { label: "Take the 10-question lane finder", href: "/start-here/lane-finder" },
   hvacPath: { label: "See the HVAC career path", href: "/pathways/hvac" },
   maintenancePath: { label: "See the facilities maintenance career path", href: "/pathways/facilities-maintenance" },
+  electricalPath: { label: "See the electrical career path", href: "/pathways/electrical" },
+  plumbingPath: { label: "See the plumbing career path", href: "/pathways/plumbing" },
+  weldingPath: { label: "See the welding career path", href: "/pathways/welding" },
+  constructionPath: { label: "See the construction career path", href: "/pathways/construction" },
   educators: { label: "See the page for educators", href: "/educators" },
 } as const satisfies Record<string, HelpLink>;
 
@@ -150,11 +154,11 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
   {
     id: "career-path-maps",
     topic: "start",
-    question: "What does an HVAC or maintenance career path look like?",
+    question: "What does a trade career path look like?",
     answer:
-      "The career path maps follow HVAC and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.",
-    keywords: ["career path", "pathway", "hvac career", "maintenance career", "facilities", "how much", "pay", "salary", "stages", "move up", "own business"],
-    links: [LINK.hvacPath, LINK.maintenancePath],
+      "The career path maps follow HVAC, electrical, plumbing and pipefitting, welding and fabrication, construction and carpentry, and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.",
+    keywords: ["career path", "pathway", "hvac career", "maintenance career", "facilities", "electrician career", "electrical career", "plumber career", "plumbing career", "welder career", "welding career", "carpenter career", "construction career", "how much", "pay", "salary", "stages", "move up", "own business"],
+    links: [LINK.hvacPath, LINK.electricalPath, LINK.plumbingPath, LINK.weldingPath, LINK.constructionPath, LINK.maintenancePath],
     source: "/pathways/hvac",
   },
 

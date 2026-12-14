@@ -143,6 +143,10 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <a href="/start-here/lane-finder">Lane Finder</a>
           <Link href="/pathways/hvac">HVAC Career Path</Link>
           <Link href="/pathways/facilities-maintenance">Maintenance Career Path</Link>
+          <Link href="/pathways/electrical">Electrical Career Path</Link>
+          <Link href="/pathways/plumbing">Plumbing Career Path</Link>
+          <Link href="/pathways/welding">Welding Career Path</Link>
+          <Link href="/pathways/construction">Construction Career Path</Link>
           <Link href="/resume-examples">Trade Career Catalog</Link>
           {/* Server-rendered links to pages that the client-side stage picker
               only shows after a click, so crawlers can always reach them. */}

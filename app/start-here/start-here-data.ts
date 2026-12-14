@@ -95,7 +95,7 @@ const DEFINITIONS: readonly PathDefinition[] = [
     steps: [
       { title: "Take the 10-question lane finder", body: "No account and no email. It suggests 2 or 3 trade families and shows which of your answers pointed there.", href: LANE_FINDER_PATH, stage: "enter" },
       { title: "Compare the trade families", body: "See what the work is in each family and the job titles inside it.", href: "/resume-examples", stage: "enter" },
-      { title: "Walk one career path start to finish", body: "Follow HVAC or facilities maintenance through six stages, from exploring to running your own work, with U.S. Bureau of Labor Statistics pay.", href: "/pathways/hvac", stage: "enter" },
+      { title: "Walk one career path start to finish", body: "Follow one trade, like HVAC, electrical, plumbing, welding, construction, or facilities maintenance, through six stages, from exploring to running your own work, with U.S. Bureau of Labor Statistics pay.", href: "/pathways/hvac", stage: "enter" },
       { title: "See which credentials each trade asks for", body: "Every credential links to its official issuer and shows when we last checked it.", href: CREDENTIAL_INDEX_PATH, stage: "enter" },
       { title: "Get the Top 10 Trades preview", body: "A free guide sent to your email.", href: "/top-10-trades", stage: "enter" },
     ],
@@ -135,7 +135,7 @@ const DEFINITIONS: readonly PathDefinition[] = [
     intro: "You're ready for more responsibility: lead, supervisor, or running your own work. These free steps show what that stage looks like and how to show you're ready.",
     metaDescription: "A free, step-by-step plan for tradespeople moving into lead, supervisor, or owner roles: what the stage asks for and how to show you're ready.",
     steps: [
-      { title: "See the Elevate and Own stages", body: "What leads, supervisors, and owners take on in HVAC and facilities maintenance.", href: "/pathways/hvac#elevate", stage: "elevate" },
+      { title: "See the Elevate and Own stages", body: "What leads, supervisors, and owners take on, trade by trade.", href: "/pathways/hvac#elevate", stage: "elevate" },
       { title: "Read what maintenance managers look for", body: "How to show crew, safety, and work-order experience.", href: "/resume-examples/maintenance-resume-tips", stage: "elevate" },
       { title: "Pick credentials that carry weight", body: "Voluntary certifications such as NATE and CAMT, with what each one proves.", href: CREDENTIAL_INDEX_PATH, stage: "elevate" },
       credentialStep("state-trade-license", "elevate", "Check your state's license rules", "Contractor and trade licenses are set by states, and sometimes cities or counties."),

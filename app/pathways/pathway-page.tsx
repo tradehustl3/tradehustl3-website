@@ -10,7 +10,7 @@ import { guidePageMetadata, guideStructuredData } from "../start-here/page-metad
 import plan from "../start-here/plan.module.css";
 import { START_HERE_PATH, startPathHref } from "../start-here/paths";
 import { StageLegend, StageTag } from "../start-here/start-path-page";
-import { PATHWAY_FACT_DATES, PATHWAYS, pathwayBySlug, type Pathway } from "./pathway-data";
+import { PATHWAYS, pathwayBySlug, type Pathway, type PathwayPay } from "./pathway-data";
 
 const formatDate = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -19,6 +19,27 @@ function pathway(slug: string): Pathway {
   const found = pathwayBySlug(slug);
   if (!found) notFound();
   return found;
+}
+
+function PaySource({ pay }: { pay: PathwayPay }) {
+  const program = pay.source === "oews"
+    ? <>Occupational Employment and Wage Statistics, {pay.payPeriod}, for &ldquo;{pay.title}&rdquo; (SOC {pay.soc}),{" "}<a href={pay.sourceUrl} rel="noopener">national estimates</a></>
+    : <><a href={pay.sourceUrl} rel="noopener">Occupational Outlook Handbook</a>, for &ldquo;{pay.title}&rdquo; (SOC {pay.soc}): median pay and pay range for {pay.payPeriod}, jobs and projected growth</>;
+  const separateGrowth = pay.growth && pay.growth.url !== pay.sourceUrl;
+  const separateRange = pay.range.url !== pay.sourceUrl;
+  return (
+    <p className={styles.sourceNote}>
+      Source: U.S. Bureau of Labor Statistics, {program}. Checked {formatDate(pay.checkedOn)}.
+      {separateGrowth && pay.growth ? (
+        <> Growth: <a href={pay.growth.url} rel="noopener">BLS Occupational Outlook Handbook</a>, checked {formatDate(pay.growth.checkedOn)}.</>
+      ) : null}
+      {separateRange ? (
+        <> Pay range: <a href={pay.range.url} rel="noopener">BLS Occupational Outlook Handbook</a>, checked {formatDate(pay.range.checkedOn)}.</>
+      ) : null}{" "}
+      The median is the middle wage: half of workers earned more and half earned less. Pay differs by location, experience, and employer.
+      {pay.scope ? <> {pay.scope}</> : null}
+    </p>
+  );
 }
 
 const pageTitle = (map: Pathway) => `${map.name} Career Path: 6 Stages, Credentials & Pay | TRADE HUSTL3`;
@@ -30,7 +51,7 @@ export function pathwayMetadata(slug: string): Metadata {
 
 export function PathwayPage({ slug }: { slug: string }) {
   const map = pathway(slug);
-  const { wages, outlook } = map;
+  const { pay } = map;
   const other = PATHWAYS.filter((candidate) => candidate.slug !== map.slug);
   const location = `pathway_${map.slug}`;
 
@@ -47,14 +68,14 @@ export function PathwayPage({ slug }: { slug: string }) {
             extra: [{
               "@type": "Occupation",
               "@id": `${map.path}#occupation`,
-              name: wages.title,
-              occupationalCategory: wages.soc,
+              name: pay.title,
+              occupationalCategory: pay.soc,
               estimatedSalary: {
                 "@type": "MonetaryAmountDistribution",
                 name: "Median annual wage",
                 currency: "USD",
                 duration: "P1Y",
-                median: wages.medianAnnual,
+                median: pay.medianAnnual,
               },
               mainEntityOfPage: { "@id": `${map.path}#webpage` },
             }],
@@ -79,21 +100,18 @@ export function PathwayPage({ slug }: { slug: string }) {
         <section className={plan.block} aria-labelledby="facts-title">
           <h2 id="facts-title" className={styles.h2}>By the numbers</h2>
           <dl className={plan.factStrip}>
-            <div><dt>Median pay per year, {PATHWAY_FACT_DATES.wages.period}</dt><dd>{formatPay(wages.medianAnnual)}</dd></div>
-            <div><dt>Median pay per hour, {PATHWAY_FACT_DATES.wages.period}</dt><dd>{formatHourly(wages.medianHourly)}</dd></div>
-            <div><dt>People employed, {PATHWAY_FACT_DATES.wages.period}</dt><dd>{formatCount(wages.employment)}</dd></div>
-            {outlook?.growthPercent !== undefined ? (
-              <div><dt>Projected growth, {PATHWAY_FACT_DATES.outlook.period}</dt><dd>{outlook.growthPercent}%</dd></div>
+            <div><dt>Median pay per year, {pay.payPeriod}</dt><dd>{formatPay(pay.medianAnnual)}</dd></div>
+            <div><dt>Median pay per hour, {pay.payPeriod}</dt><dd>{formatHourly(pay.medianHourly)}</dd></div>
+            <div><dt>National pay range per year, {pay.range.period}</dt><dd>{formatPay(pay.range.lowest10Annual)} to {formatPay(pay.range.highest10Annual)}</dd></div>
+            <div><dt>{pay.count.label}</dt><dd>{formatCount(pay.count.value)}</dd></div>
+            {pay.growth ? (
+              <div><dt>Projected growth, {pay.growth.period}</dt><dd>{pay.growth.percent}%</dd></div>
             ) : null}
           </dl>
-          <p className={styles.sourceNote}>
-            Source: U.S. Bureau of Labor Statistics, Occupational Employment and Wage Statistics, {PATHWAY_FACT_DATES.wages.period}, for &ldquo;{wages.title}&rdquo; (SOC {wages.soc}),{" "}
-            <a href={wages.oewsUrl} rel="noopener">national estimates</a>. Checked {formatDate(PATHWAY_FACT_DATES.wages.checkedOn)}.
-            {outlook?.growthPercent !== undefined ? (
-              <> Growth: <a href={outlook.sourceUrl} rel="noopener">BLS Occupational Outlook Handbook</a>, checked {formatDate(PATHWAY_FACT_DATES.outlook.checkedOn)}.</>
-            ) : null}{" "}
-            The median is the middle wage: half of workers earned more and half earned less. Pay differs by location, experience, and employer.
+          <p className={styles.body}>
+            Across the U.S., the lowest 10% of workers in this occupation earned less than {formatPay(pay.range.lowest10Annual)} a year, and the highest 10% earned more than {formatPay(pay.range.highest10Annual)}.
           </p>
+          <PaySource pay={pay} />
         </section>
 
         <section className={plan.block} aria-labelledby="stages-title">

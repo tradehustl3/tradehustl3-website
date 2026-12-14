@@ -10,6 +10,10 @@ Every answer below restates a page on https://tradehustl3.com. The Help page has
 - [Lane finder](https://tradehustl3.com/start-here/lane-finder): 10 questions, no account: suggests 2 or 3 trade families with the reasons.
 - [HVAC career path](https://tradehustl3.com/pathways/hvac): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
 - [Facilities maintenance career path](https://tradehustl3.com/pathways/facilities-maintenance): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [Electrical career path](https://tradehustl3.com/pathways/electrical): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [Plumbing and pipefitting career path](https://tradehustl3.com/pathways/plumbing): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [Welding and fabrication career path](https://tradehustl3.com/pathways/welding): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
+- [Construction and carpentry career path](https://tradehustl3.com/pathways/construction): Six stages from Explore to Own, with May 2025 BLS pay and credentials.
 - [For educators](https://tradehustl3.com/educators): The Teacher's Guide, program copies, and each book chapter paired with a free page.
 - [Help and FAQ](https://tradehustl3.com/help): Answers about the book, the Resume Builder and support.
 - [Resource Center](https://tradehustl3.com/resources): Trade and credential resources.
@@ -45,8 +49,8 @@ Source: https://tradehustl3.com/start-here
 Take the lane finder: 10 questions, no account and no email. It suggests 2 or 3 trade families and shows which of your answers pointed there. You can send the results link to a parent or counselor.
 Source: https://tradehustl3.com/start-here/lane-finder
 
-### What does an HVAC or maintenance career path look like?
-The career path maps follow HVAC and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.
+### What does a trade career path look like?
+The career path maps follow HVAC, electrical, plumbing and pipefitting, welding and fabrication, construction and carpentry, and facilities maintenance through six stages, Explore, Train, Enter, Earn, Elevate and Own, with U.S. Bureau of Labor Statistics pay from May 2025 and the credentials each stage asks for.
 Source: https://tradehustl3.com/pathways/hvac
 
 ## The book
