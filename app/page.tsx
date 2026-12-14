@@ -148,7 +148,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           <Link href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}>Resume Builder</Link>
           <Link href="/resources">Resource Center</Link>
           <Link href="/start-here">Start Here</Link>
-          <Link href="/start-here/lane-finder">Lane Finder</Link>
+          <a href="/start-here/lane-finder">Lane Finder</a>
           <Link href="/pathways/hvac">HVAC Career Path</Link>
           <Link href="/pathways/facilities-maintenance">Maintenance Career Path</Link>
           <Link href="/resume-examples">Trade Career Catalog</Link>

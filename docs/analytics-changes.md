@@ -3,6 +3,16 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## 2026-12-12 — Lane Finder privacy guard
+
+The Lane Finder no longer loads site analytics or sends quiz, suggestion, share,
+or result-link events. Do not interpret their absence as zero participation.
+Inbound clicks to the public Lane Finder can still be measured where already
+configured. Scoring happens in the browser and new share links carry answers in
+a fragment, not the HTTP URL. A legacy query link reaches the Worker once; the
+Worker validates it and redirects before rendering a document with tags or
+reporting it as a view. This does not erase historical URLs or access logs.
+
 ## 2026-12-12 — Start Here plans, lane finder, pathway maps and /educators
 
 New pages, new events, and one new `placement` value. No existing event
@@ -17,8 +27,8 @@ the site opt-out still suppress them):
 | `lane_finder_complete` | results shown | `content_name`, `families` (comma-joined trade-family slugs), `suggestion_count` |
 | `lane_finder_share` | "Copy link" on the results | same as `lane_finder_complete` |
 
-The lane finder never sends answers, the share code, or any identifier. A
-test (`tests/start-here-pathways.test.ts`) fails if any other field is added.
+Those custom event payloads omitted the answer fields and share code. The original
+GET form did put answers in the URL, which was outside those payload tests.
 
 **Changed value:** `generate_lead` with `content_name: "school_program_inquiry"`
 now carries `placement: "educators"` for requests sent from `/educators`.
