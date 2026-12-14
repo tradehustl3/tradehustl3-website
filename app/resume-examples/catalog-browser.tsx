@@ -11,7 +11,7 @@ type CatalogFilter = "all" | "detailed" | "builder";
 const FILTERS: { value: CatalogFilter; label: string }[] = [
   { value: "all", label: "All career families" },
   { value: "detailed", label: "Detailed guides" },
-  { value: "builder", label: "New builder tracks" },
+  { value: "builder", label: "Builder only" },
 ];
 
 export function CatalogBrowser() {
@@ -42,13 +42,12 @@ export function CatalogBrowser() {
     <section className={styles.catalogSection} id="career-catalog" aria-labelledby="catalog-title">
       <div className={styles.catalogIntro}>
         <div>
-          <p className={styles.kicker}>BROWSE THE TRADE CAREER MAP</p>
-          <h2 id="catalog-title">Find your lane. Then build for that job.</h2>
+          <p className={styles.kicker}>FIND YOUR TRADE</p>
+          <h2 id="catalog-title">Choose your trade or search your job title.</h2>
         </div>
         <p>
-          Search a job title or browse by career family. Every family below is a live guided Resume Builder
-          track. Seven also have a full trade-specific guide; the next seven are now inside the builder and
-          will receive their own role pages piece by piece.
+          Browse all 14 trade families. Open an available guide for writing help,
+          or choose your trade to start a free resume preview.
         </p>
       </div>
 
@@ -82,45 +81,44 @@ export function CatalogBrowser() {
 
       {results.length > 0 ? (
         <div className={styles.familyGrid}>
-          {results.map(({ family, visibleRoles }, index) => {
+          {results.map(({ family, visibleRoles }) => {
             const builderHref = intakeEntryHref(family.builderTrack);
             return (
               <article data-th3-card="" className={styles.familyCard} id={family.slug} key={family.slug}>
                 <div className={styles.familyTopline}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <strong>{family.guideHref ? "DETAILED GUIDE + BUILDER" : "GUIDED BUILDER TRACK"}</strong>
+                  <strong>{family.guideHref ? "Writing guide available" : "Free builder preview"}</strong>
                 </div>
                 <h3>{family.name}</h3>
                 <p>{family.description}</p>
-                <div className={styles.resumeFocus}>
-                  <strong>What the resume should prove</strong>
-                  <span>{family.resumeFocus}</span>
-                </div>
+                <details className={styles.moreRoles}>
+                  <summary>Skills and experience to highlight <span aria-hidden="true">＋</span></summary>
+                  <p>{family.resumeFocus}</p>
+                </details>
                 <div className={styles.roleHeading}>
                   <strong>{visibleRoles.length} {visibleRoles.length === 1 ? "job title" : "job titles"}</strong>
                   {normalizedQuery && visibleRoles.length !== family.roles.length ? <span>{family.roles.length} mapped in family</span> : null}
                 </div>
                 <ul className={styles.roleList}>
-                  {visibleRoles.slice(0, normalizedQuery ? visibleRoles.length : 6).map((role) => <li key={role}>{role}</li>)}
+                  {visibleRoles.slice(0, normalizedQuery ? visibleRoles.length : 3).map((role) => <li key={role}>{role}</li>)}
                 </ul>
-                {!normalizedQuery && visibleRoles.length > 6 ? (
+                {!normalizedQuery && visibleRoles.length > 3 ? (
                   <details className={styles.moreRoles}>
                     <summary>Show all {visibleRoles.length} job titles <span aria-hidden="true">＋</span></summary>
                     <ul className={styles.roleList}>
-                      {visibleRoles.slice(6).map((role) => <li key={role}>{role}</li>)}
+                      {visibleRoles.slice(3).map((role) => <li key={role}>{role}</li>)}
                     </ul>
                   </details>
                 ) : null}
                 <div className={styles.familyActions}>
                   <Link
-                    className={styles.builderLink}
+                    className={`button primary ${styles.builderLink}`} data-th3-action=""
                     href={builderHref}
                     data-analytics-event="cta_click"
                     data-location="resume_catalog_family"
                     data-destination={builderHref}
                     data-item={family.slug}
                   >
-                    Start this resume <span aria-hidden="true">→</span>
+                    Start this resume
                   </Link>
                   {family.guideHref ? (
                     <Link
@@ -131,7 +129,7 @@ export function CatalogBrowser() {
                       data-destination={family.guideHref}
                       data-item={`${family.slug}_guide`}
                     >
-                      Read detailed guide
+                      View writing guide
                     </Link>
                   ) : null}
                 </div>
