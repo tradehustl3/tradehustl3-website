@@ -1,0 +1,42 @@
+/* /educators layout: Teacher's Guide cover in the hero and the guide card.
+   Colors come from the .page variables in resources.module.css. */
+
+.heroGrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 4vw, 56px); align-items: center; }
+.heroCopy { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.heroActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.heroSecondary { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 2px solid var(--gold); border-radius: 8px; color: var(--gold); font-weight: 700; font-size: 17px; text-decoration: none; }
+.heroSecondary:hover { background: var(--gold); color: var(--navy); }
+
+/* Cover tilted slightly for the same raised, 3D feel as the homepage book covers. */
+.heroCover { display: flex; flex-direction: column; align-items: center; gap: 12px; text-decoration: none; perspective: 900px; }
+.heroCover img { display: block; width: clamp(200px, 24vw, 300px); height: auto; border-radius: 4px; transform: rotateY(-8deg); box-shadow: 18px 22px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.12); transition: transform 0.25s ease; }
+.heroCover:hover img { transform: rotateY(0deg) translateY(-4px); }
+.coverLabel { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); }
+
+.guideCard { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 24px; align-items: start; padding: 24px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; }
+.guideCover { display: block; }
+.guideCover img { display: block; width: 100%; height: auto; border-radius: 4px; box-shadow: 8px 10px 22px rgba(11, 31, 51, 0.35); }
+.guideDetails { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.guideDetails dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
+.guideDetails dt { font-weight: 700; color: var(--ink-soft); }
+.guideDetails dd { margin: 0; color: var(--navy); overflow-wrap: anywhere; }
+.guideActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+
+.h3 { margin: 18px 0 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; color: var(--navy); }
+.checks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.checks li { position: relative; padding-left: 30px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
+.checks li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 22px; color: var(--red); font-weight: 800; text-align: center; }
+
+@media (max-width: 760px) {
+  .heroGrid { grid-template-columns: 1fr; }
+  .heroCover { order: -1; }
+  .heroCover img { width: min(50vw, 210px); transform: none; }
+  .heroActions > a { flex: 1 1 100%; justify-content: center; }
+  .guideCard { grid-template-columns: 1fr; justify-items: center; }
+  .guideCover { width: min(40vw, 160px); }
+  .guideDetails { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroCover img { transition: none; }
+}
