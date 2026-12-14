@@ -2,6 +2,7 @@ import { SiteSignature } from "../site-signature";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../resume-builder/trade-preselect";
 import { CtaAnalytics } from "../cta-analytics";
 import { SITE_NAME, SITE_URL } from "../site";
 import { CATALOG_METRICS } from "./catalog-metrics";
@@ -97,10 +98,10 @@ export default function ResumeExamplesCatalogPage() {
           <Link href="/resume-examples/skilled-trades">Detailed examples</Link>
           <Link
             className={styles.headerCta}
-            href="/#resume-start"
+            href={BUILDER_START_HREF}
             data-analytics-event="cta_click"
             data-location="resume_catalog_header"
-            data-destination="/#resume-start"
+            data-destination={BUILDER_START_HREF}
             data-item="resume_catalog"
           >
             Build free preview
@@ -120,10 +121,10 @@ export default function ResumeExamplesCatalogPage() {
           <div className={styles.heroActions}>
             <Link
               className={styles.primaryCta}
-              href="/#resume-start"
+              href={BUILDER_START_HREF}
               data-analytics-event="cta_click"
               data-location="resume_catalog_hero"
-              data-destination="/#resume-start"
+              data-destination={BUILDER_START_HREF}
               data-item="resume_catalog"
             >
               Build my free preview <span aria-hidden="true">→</span>
@@ -181,10 +182,10 @@ export default function ResumeExamplesCatalogPage() {
         <p><i className="brand-hustl3">HUSTL3</i> BOT organizes the tools, systems, licenses, scope, and results you actually provide. It does not give you a borrowed story or made-up numbers.</p>
         <Link
           className={styles.primaryCta}
-          href="/#resume-start"
+          href={BUILDER_START_HREF}
           data-analytics-event="cta_click"
           data-location="resume_catalog_closing"
-          data-destination="/#resume-start"
+          data-destination={BUILDER_START_HREF}
           data-item="resume_catalog"
         >
           Start my resume <span aria-hidden="true">→</span>
@@ -197,7 +198,7 @@ export default function ResumeExamplesCatalogPage() {
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
           <Link href="/">Home</Link>
-          <Link href="/#resume-start">Resume Builder</Link>
+          <Link href={BUILDER_START_HREF}>Resume Builder</Link>
           <Link href="/top-10-trades">Top 10 Trades</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>

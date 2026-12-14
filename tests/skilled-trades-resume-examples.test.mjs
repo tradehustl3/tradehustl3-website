@@ -58,7 +58,8 @@ test("page gives distinct, crawlable examples and internal guides for all seven 
 
 test("page moves readers to the existing preview-first $9.99 funnel", async () => {
   const html = await (await renderPage()).text();
-  const builderLinks = html.match(/href="\/#resume-start"/g) ?? [];
+  const builderLinks = html.match(/href="\/resume-builder\/start"/g) ?? [];
+  assert.doesNotMatch(html, /href="\/#resume-start"/);
   assert.ok(builderLinks.length >= 5, `expected at least 5 builder links, found ${builderLinks.length}`);
   assert.match(html, /data-item="skilled_trades_resume_examples"/);
   assert.match(html, /Preview before payment/i);

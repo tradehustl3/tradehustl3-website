@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../../resume-builder/trade-preselect";
 import { notFound } from "next/navigation";
 import { CtaAnalytics } from "../../cta-analytics";
 import { homeBodyFont, homeDisplayFont } from "../../home-fonts";
@@ -248,10 +249,10 @@ export function CredentialGuidePage({ slug }: { slug: string }) {
             </div>
             <Link
               className={styles.textLink}
-              href="/#resume-start"
+              href={BUILDER_START_HREF}
               data-analytics-event="cta_click"
               data-location="credential_guide"
-              data-destination="/#resume-start"
+              data-destination={BUILDER_START_HREF}
               data-item="resume_builder"
             >
               Build a resume that lists it correctly →

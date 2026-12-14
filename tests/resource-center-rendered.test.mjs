@@ -133,9 +133,10 @@ test("December career guides render sourced advice and book-first next steps", a
     assert.ok(article.includes('href="' + source + '"'));
     assert.match(article, /href="\/book"/);
     assert.match(article, /data-cta="buy-the-book"/);
-    assert.match(article, /href="\/#resume-start"/);
+    assert.match(article, /href="\/resume-builder\/start"/);
+    assert.doesNotMatch(article, /href="\/#resume-start"/);
     assert.match(article, /href="\/join"/);
-    assert.ok(article.indexOf('href="/book"') < article.indexOf('href="/#resume-start"'));
+    assert.ok(article.indexOf('href="/book"') < article.indexOf('href="/resume-builder/start"'));
     assert.ok(html.includes('rel="canonical" href="https://tradehustl3.com' + path + '"'));
     if (path === "/top-10-trades") {
       assert.match(html, /FREE • 6 PAGES • EMAIL DELIVERY/);

@@ -2,6 +2,7 @@ import { SiteSignature } from "../../site-signature";
 import { brandText } from "../../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../../resume-builder/trade-preselect";
 import { CtaAnalytics } from "../../cta-analytics";
 import { ResumeBuilderHeader } from "../../resume-builder/resume-builder-header";
 import { SITE_NAME, SITE_URL } from "../../site";
@@ -240,10 +241,10 @@ function BuilderCta({ location, label, className = "" }: { location: string; lab
   return (
     <Link
       className={`rb-button rb-button-primary ${className}`.trim()}
-      href="/#resume-start"
+      href={BUILDER_START_HREF}
       data-analytics-event="cta_click"
       data-location={location}
-      data-destination="/#resume-start"
+      data-destination={BUILDER_START_HREF}
       data-item="skilled_trades_resume_examples"
     >
       <span>{label}</span><span aria-hidden="true">→</span>
@@ -386,7 +387,7 @@ export default function SkilledTradesResumeExamplesPage() {
       <SiteSignature />
       <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><Link href="/#resume-start">Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
+        <div className="rb-footer-links"><Link href={BUILDER_START_HREF}>Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Support</a></div>
       </footer>
     </main>

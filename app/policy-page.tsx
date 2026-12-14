@@ -1,5 +1,6 @@
 import { SiteSignature } from "./site-signature";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "./resume-builder/trade-preselect";
 import type { ReactNode } from "react";
 import "./page-shell.css";
 import { BrandLockup } from "./brand-lockup";
@@ -27,7 +28,7 @@ export function PolicyPage({
         <Link className="policy-brand" href="/" aria-label="TRADE HUSTL3 home"><BrandLockup size="sm" /></Link>
         <nav aria-label="Policy navigation">
           <Link href="/book">The Book</Link>
-          <Link href="/#resume-start">Resume Builder</Link>
+          <Link href={BUILDER_START_HREF}>Resume Builder</Link>
           <Link href="/contact">Support</Link>
         </nav>
       </header>
