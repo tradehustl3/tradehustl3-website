@@ -285,7 +285,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
       <SiteSignature />
       <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><a href={HUB_HREF}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
+        <div className="rb-footer-links"><a href={intakeEntryHref(content.trade)}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a>
           <a href="/resume-builder/refund-policy">Refunds</a><a href="/contact">Support</a></div>
       </footer>

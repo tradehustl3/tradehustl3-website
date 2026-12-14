@@ -180,7 +180,8 @@ test("policy pages publish their own meta description and link straight to the b
     seen.set(description, pathname);
 
     assert.equal(html.includes('href="/resume-builder"'), false, `${pathname} links to the redirecting route`);
-    assert.ok(html.includes('href="/#resume-start"'), `${pathname} must link to the builder start point`);
+    assert.ok(html.includes('href="/resume-builder/start"'), `${pathname} must link to the builder start point`);
+    assert.equal(html.includes('href="/#resume-start"'), false, `${pathname} links into the folded homepage section`);
   }
   assert.equal(seen.size, 7);
 });
@@ -191,10 +192,11 @@ test("Top 10 Trades leads with the book and links the optional Resume Builder di
   const html = await response.text();
 
   assert.equal(html.includes('href="/resume-builder"'), false);
-  assert.equal(html.match(/href="\/#resume-start"/g)?.length ?? 0, 1);
+  assert.equal(html.includes('href="/#resume-start"'), false);
+  assert.equal(html.match(/href="\/resume-builder\/start"/g)?.length ?? 0, 1);
   assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="top-10-header")[^>]*>/);
   assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
-  assert.match(html, /<a(?=[^>]*href="\/#resume-start")(?=[^>]*data-cta="resume-builder")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
+  assert.match(html, /<a(?=[^>]*href="\/resume-builder\/start")(?=[^>]*data-cta="resume-builder")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
 });
 
 test("signup confirmation page renders without a legal revision date and stays out of search", async () => {

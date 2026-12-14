@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../resume-builder/trade-preselect";
 import { PolicyPage, PolicySection, SUPPORT_EMAIL } from "../policy-page";
 
 const PAGE_DESCRIPTION = "Your email is confirmed. You're on the TRADE HUSTL3 list for skilled-trades career updates.";
@@ -22,7 +23,7 @@ export default function SubscribedPage() {
       <PolicySection title="Keep moving">
         <ul>
           <li><Link href="/book">TRADE <i className="brand-hustl3">HUSTL3</i>: the book</Link></li>
-          <li><Link href="/resume-builder">Build your skilled-trades resume</Link></li>
+          <li><Link href={BUILDER_START_HREF}>Build your skilled-trades resume</Link></li>
           <li><Link href="/resources">Free skilled-trades resource center</Link></li>
         </ul>
       </PolicySection>

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { readCampaignAttribution } from "./campaign-attribution";
 import { trackNavigationEvent } from "./meta-pixel";
+import { SCROLL_SETTLE_MS, shouldShowStickyCta, sitsInStickyBand } from "./mobile-sticky-cta";
 
 /**
  * Fires centralized GA4 + Meta navigation events. Homepage cards use
@@ -11,7 +12,7 @@ import { trackNavigationEvent } from "./meta-pixel";
  * Also keeps the mobile sticky CTA out of the hero so visitors never see
  * the header CTA, hero CTA, and sticky CTA stacked together. The sticky CTA
  * appears only after the hero has been scrolled past and hides again when
- * the final CTA is visible.
+ * the final CTA is visible. The rules themselves live in ./mobile-sticky-cta.
  */
 export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "default" | "hub" | "campaign" } = {}) {
   useEffect(() => {
@@ -99,32 +100,61 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
 
     let heroPassed = false;
     let finalCtaVisible = false;
+    // Whether a page control sat in the reserved bottom band at the last scroll
+    // rest. Checked only when scrolling settles (see refreshBandBlocked), never
+    // per frame: a per-frame check made the button blink as each link passed.
+    let bandBlocked = false;
 
     const syncStickyCta = () => {
       if (!stickyCta) return;
-      const editing = document.activeElement?.matches("input, textarea, select, [contenteditable=true]");
-      // Also protect controls outside the named offer sections (path cards,
-      // footer links, newly revealed forms). Reserve the bottom 96px including
-      // the phone safe area; hidden elements have no layout rectangle.
-      const bottom = window.visualViewport?.height ?? window.innerHeight;
-      const wouldCoverControl = mobileQuery.matches && heroPassed && Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary")).some((control) => {
-        // The floating help launcher moves up above the sticky button whenever the
-        // button shows (see help-bot.module.css), so it never blocks the button.
-        if (control === stickyCta || control.closest('[aria-hidden="true"], [hidden], [data-floating-help]')) return false;
-        const rect = control.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && rect.right > 12 && rect.left < window.innerWidth - 12 && rect.bottom > bottom - 96 && rect.top < bottom;
+      const editing = document.activeElement?.matches("input, textarea, select, [contenteditable=true]") ?? false;
+      const shouldShow = shouldShowStickyCta({
+        isPhone: mobileQuery.matches,
+        pastBoundary: heroPassed,
+        finalCtaVisible,
+        exclusionVisible: visibleExclusions.size > 0,
+        editing,
+        bandBlocked,
       });
-      const shouldShow = mobileQuery.matches && heroPassed && !finalCtaVisible && visibleExclusions.size === 0 && !editing && !wouldCoverControl;
-      stickyCta.style.display = shouldShow ? "flex" : "none";
+      const nextDisplay = shouldShow ? "flex" : "none";
+      // Only touch the DOM on a real change, so observers and scroll frames that
+      // agree with the current state cost nothing and restart no transitions.
+      if (stickyCta.style.display === nextDisplay) return;
+      stickyCta.style.display = nextDisplay;
       stickyCta.setAttribute("aria-hidden", shouldShow ? "false" : "true");
-      // A hidden control must not take keyboard focus.
-      stickyCta.tabIndex = shouldShow ? 0 : -1;
+      // A hidden control must not take keyboard focus. The /book bar is a plain
+      // container: its own links tab normally and display:none removes them.
+      if (stickyCta.matches("a[href], button")) stickyCta.tabIndex = shouldShow ? 0 : -1;
       // Lets other fixed elements (the help launcher) step out of the button's way.
       if (shouldShow) document.documentElement.dataset.mobileSticky = "shown";
       else delete document.documentElement.dataset.mobileSticky;
     };
 
-    syncStickyCta();
+    // Also protect controls outside the named offer sections (path cards,
+    // footer links, newly revealed forms). Reserve the bottom band including
+    // the phone safe area; hidden elements have no layout rectangle.
+    const refreshBandBlocked = () => {
+      if (!stickyCta || !mobileQuery.matches) {
+        bandBlocked = false;
+        return;
+      }
+      const viewportBottom = window.visualViewport?.height ?? window.innerHeight;
+      bandBlocked = Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary")).some((control) => {
+        // The sticky element's own links (the /book bar holds two) never block it:
+        // counting them hid the bar on every frame it showed, then showed it again.
+        // The floating help launcher moves up above the sticky button whenever the
+        // button shows (see help-bot.module.css), so it never blocks the button.
+        if (stickyCta.contains(control) || control.closest('[aria-hidden="true"], [hidden], [data-floating-help]')) return false;
+        return sitsInStickyBand(control.getBoundingClientRect(), window.innerWidth, viewportBottom);
+      });
+    };
+
+    const settle = () => {
+      refreshBandBlocked();
+      syncStickyCta();
+    };
+
+    settle();
     if (!stickyCta || typeof IntersectionObserver === "undefined") {
       return () => {
         cleanupViews();
@@ -137,7 +167,11 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     // that sits below the first screen from "above" to "below" without ever
     // intersecting, so no observer callback fires and the button would stay up.
     const updateHeroPassed = () => {
+      const wasPassed = heroPassed;
       heroPassed = stickyBoundary ? stickyBoundary.getBoundingClientRect().bottom <= 62 : false;
+      // Check the band once at the moment the boundary is passed, so the button
+      // can appear right away instead of waiting for the scroll to stop.
+      if (heroPassed && !wasPassed) refreshBandBlocked();
       syncStickyCta();
     };
     const heroObserver = stickyBoundary
@@ -146,14 +180,31 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
 
     if (stickyBoundary && heroObserver) heroObserver.observe(stickyBoundary);
     let scrollFrame = 0;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const settleSoon = () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(settle, SCROLL_SETTLE_MS);
+    };
     const onScroll = () => {
+      // The band is checked again once the page stops moving; until then the
+      // button keeps its last settled state instead of blinking per link.
+      settleSoon();
       if (scrollFrame) return;
       scrollFrame = requestAnimationFrame(() => {
         scrollFrame = 0;
         updateHeroPassed();
       });
     };
+    const onScrollEnd = () => {
+      clearTimeout(settleTimer);
+      settle();
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
+    // Browsers with scrollend settle at once; the timer covers the rest (older iOS Safari).
+    window.addEventListener("scrollend", onScrollEnd);
+    // The phone address bar and keyboard change the visible height without a scroll.
+    window.visualViewport?.addEventListener("resize", settleSoon);
+    window.addEventListener("resize", settleSoon);
 
     const finalCtaObserver = finalCta
       ? new IntersectionObserver(
@@ -176,8 +227,9 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
     });
     for (const element of stickyExclusions) exclusionObserver.observe(element);
 
-    const onFocusChange = () => queueMicrotask(syncStickyCta);
-    mobileQuery.addEventListener("change", syncStickyCta);
+    // Focus can reveal a form or bring up the keyboard: settle against the new layout.
+    const onFocusChange = () => queueMicrotask(settle);
+    mobileQuery.addEventListener("change", settle);
     document.addEventListener("focusin", onFocusChange);
     document.addEventListener("focusout", onFocusChange);
 
@@ -186,10 +238,14 @@ export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "def
       document.removeEventListener("click", onClick, { capture: true });
       heroObserver?.disconnect();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onScrollEnd);
+      window.visualViewport?.removeEventListener("resize", settleSoon);
+      window.removeEventListener("resize", settleSoon);
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      clearTimeout(settleTimer);
       finalCtaObserver?.disconnect();
       exclusionObserver.disconnect();
-      mobileQuery.removeEventListener("change", syncStickyCta);
+      mobileQuery.removeEventListener("change", settle);
       document.removeEventListener("focusin", onFocusChange);
       document.removeEventListener("focusout", onFocusChange);
       delete document.documentElement.dataset.mobileSticky;

@@ -7,6 +7,41 @@
   --th3-mist: #f1f6fb;
   --th3-bar: linear-gradient(110deg, #102e50, #071c30);
   --th3-depth: inset 0 1px 0 #fff6, 0 4px 0 #071f4021, 0 12px 26px #071f4014;
+  /* The homepage's 3D look, shared so every page matches it (app/home-experience.css).
+     Slab: a card on stacked paper edges. Pressed: the same card pushed down on tap.
+     Raised: a title lifted off a light background. Lifted / lifted-gold: the hero
+     headline and its gold words on navy. Depth comes from shadows only, so nothing
+     moves or widens the layout. */
+  --th3-3d-slab:
+    inset 0 2px #fff,
+    0 3px 0 #d6e2ee,
+    0 6px 0 #9fb6cc,
+    2px 9px 0 #f3f8ff,
+    3px 11px 0 #8fa7c1,
+    8px 20px 24px -8px #15395c55;
+  --th3-3d-pressed:
+    inset 0 2px #fff,
+    0 2px 0 #9fb6cc,
+    0 6px 10px -4px #15395c44;
+  --th3-3d-raised:
+    0 1px 0 #fff,
+    0 2px 0 #b9cbdd,
+    0 3px 0 #8fa7c1,
+    0 7px 10px #0d2b4a33;
+  --th3-3d-lifted:
+    0 1px 0 #c6d6e4,
+    0 2px 0 #97aec5,
+    0 4px 0 #354e69,
+    0 10px 15px #00152d99;
+  --th3-3d-lifted-gold:
+    0 1px #efac35,
+    0 3px #a96111,
+    0 8px 14px #0006;
+  /* The homepage hero's navy with its diagonal stripes, layered over --th3-navy. */
+  --th3-3d-hero-texture:
+    linear-gradient(110deg, #071c38 18%, transparent 80%),
+    repeating-linear-gradient(120deg, transparent 0 13px, #5ca4ef12 14px 15px),
+    radial-gradient(ellipse at 81% 75%, #185491, transparent 65%);
 }
 @media screen {
   body {
@@ -46,10 +81,10 @@
     background: transparent;
     box-shadow: none;
   }
-  body main[data-th3-page] header[data-th3-bar] nav a[href]:not([data-th3-action],.button,.rb-button,[data-cta]) {
+  body main[data-th3-page] header[data-th3-bar] nav:not([data-site-nav]) a[href]:not([data-th3-action],.button,.rb-button,[data-cta]) {
     color: #f1f6fb;
   }
-  body main[data-th3-page] header[data-th3-bar] nav a[href]:is(:hover,[aria-current=page]):not([data-th3-action],.button,.rb-button) {
+  body main[data-th3-page] header[data-th3-bar] nav:not([data-site-nav]) a[href]:is(:hover,[aria-current=page]):not([data-th3-action],.button,.rb-button) {
     color: var(--th3-gold);
   }
   body main[data-th3-page] footer[data-th3-footer] {
