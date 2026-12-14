@@ -71,7 +71,7 @@
     },
     "/resources/certifications": {
       "lastModified": "2026-12-14",
-      "fingerprint": "2e358f271259d448"
+      "fingerprint": "dcc1950bd907a091"
     },
     "/resources/certifications/aerial-lift-operator": {
       "lastModified": "2026-12-14",
@@ -134,16 +134,16 @@
       "fingerprint": "ea2a9c3f5d3d4e70"
     },
     "/resume-builder/construction-carpentry": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "83f9588129f49892"
+      "lastModified": "2026-12-14",
+      "fingerprint": "87f31d14d116ace0"
     },
     "/resume-builder/electrician": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "cc869d707644c52e"
+      "lastModified": "2026-12-14",
+      "fingerprint": "2cfec6adc09035fe"
     },
     "/resume-builder/facilities-maintenance": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "286fb616b47e58b2"
+      "lastModified": "2026-12-14",
+      "fingerprint": "69b35a621091509b"
     },
     "/resume-builder/general-labor": {
       "lastModified": "2026-12-11",
@@ -158,8 +158,8 @@
       "fingerprint": "00359cfd858d5b1c"
     },
     "/resume-builder/plumbing": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "1234d89159e12a56"
+      "lastModified": "2026-12-14",
+      "fingerprint": "c13e19aaa359a880"
     },
     "/resume-builder/refund-policy": {
       "lastModified": "2026-10-22",
@@ -218,8 +218,8 @@
       "fingerprint": "f0b1947180aa641d"
     },
     "/top-10-trades": {
-      "lastModified": "2026-11-29",
-      "fingerprint": "0cfeac5cce496bcc"
+      "lastModified": "2026-12-14",
+      "fingerprint": "47ee6321fbdd2d02"
     }
   }
 }

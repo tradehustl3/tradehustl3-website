@@ -525,9 +525,9 @@ export const FACILITIES_MAINTENANCE_LANDING: TradeLandingContent = {
     pricing: "facilities_pricing",
     closing: "facilities_closing",
   },
-  seoTitle: "Facility Maintenance Resume Example & Builder | TRADE HUSTL3",
+  seoTitle: "Maintenance Worker Resume Example: Facility & Building | TRADE HUSTL3",
   seoDescription:
-    "See a facility maintenance resume example with CMMS, preventive maintenance, and work-order bullets. Build a free preview; unlock for $9.99 once.",
+    "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for building jobs. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "facilities maintenance resume builder",
@@ -538,6 +538,8 @@ export const FACILITIES_MAINTENANCE_LANDING: TradeLandingContent = {
     "facility maintenance resume",
     "facility maintenance technician resume",
     "facilities technician resume",
+    "maintenance worker resume",
+    "resume for maintenance worker",
   ],
 
   hero: {
@@ -916,9 +918,9 @@ export const ELECTRICIAN_LANDING: TradeLandingContent = {
     pricing: "electrician_pricing",
     closing: "electrician_closing",
   },
-  seoTitle: "Electrician Resume Builder | Electrical Technician Resume | TRADE HUSTL3",
+  seoTitle: "Journeyman & Apprentice Electrician Resume Builder | TRADE HUSTL3",
   seoDescription:
-    "Turn your troubleshooting, wiring, conduit, and panel work into an ATS-ready electrician resume — apprentice to journeyman. $9.99 one-time, no subscription.",
+    "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, and panel work. Preview free; unlock for $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "electrician resume builder",
@@ -929,6 +931,7 @@ export const ELECTRICIAN_LANDING: TradeLandingContent = {
     "electrical maintenance technician resume",
     "apprentice electrician resume",
     "journeyman electrician resume",
+    "industrial electrician resume",
   ],
 
   hero: {
@@ -1229,9 +1232,9 @@ export const PLUMBING_LANDING: TradeLandingContent = {
     pricing: "plumbing_pricing",
     closing: "plumbing_footer_cta",
   },
-  seoTitle: "Plumbing Resume Example & Skills | TRADE HUSTL3",
+  seoTitle: "Plumber & Apprentice Plumber Resume Example | TRADE HUSTL3",
   seoDescription:
-    "See an apprentice plumber resume example, plumbing skills, and honest ways to show hours and completed jobs. Preview free; unlock for $9.99 once.",
+    "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "plumbing resume",
@@ -1948,9 +1951,9 @@ export const CONSTRUCTION_CARPENTRY_LANDING: TradeLandingContent = {
     pricing: "construction_pricing",
     closing: "construction_footer_cta",
   },
-  seoTitle: "Carpenter & Construction Resume Builder | TRADE HUSTL3",
+  seoTitle: "Carpenter Resume Builder | Construction & Framing | TRADE HUSTL3",
   seoDescription:
-    "Turn your framing, finish, layout, and jobsite work into an ATS-ready carpenter and construction resume. $9.99 one-time, no subscription. TRADE HUSTL3.",
+    "Build a carpenter resume from your real framing, forms, finish, and layout work, with example bullets to follow. Preview free; $9.99 once.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: [
     "construction resume builder",
@@ -1961,6 +1964,7 @@ export const CONSTRUCTION_CARPENTRY_LANDING: TradeLandingContent = {
     "carpenter resume skills",
     "framing carpenter resume",
     "finish carpenter resume",
+    "carpenter resume sample",
   ],
 
   hero: {
