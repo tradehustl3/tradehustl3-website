@@ -98,7 +98,7 @@ export default function EducatorsPage() {
                 alt={`${TEACHERS_GUIDE.title} paperback cover`}
                 width={TEACHERS_GUIDE_COVER.width}
                 height={TEACHERS_GUIDE_COVER.height}
-                sizes="(max-width: 760px) 55vw, 180px"
+                sizes="(max-width: 760px) 40vw, 180px"
               />
             </a>
             <div className={edu.guideDetails}>

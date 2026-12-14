@@ -33,7 +33,7 @@
   .heroCover img { width: min(50vw, 210px); transform: none; }
   .heroActions > a { flex: 1 1 100%; justify-content: center; }
   .guideCard { grid-template-columns: 1fr; justify-items: center; }
-  .guideCover { width: min(55vw, 220px); }
+  .guideCover { width: min(40vw, 160px); }
   .guideDetails { width: 100%; }
 }
 
