@@ -436,7 +436,7 @@ export function Experience({ guide }: { guide: HomeGuide }) {
           <h2>Plan your next step</h2>
           <a href="/resources/certifications">Explore trade certifications</a>
           <a href="/resources">Browse career resources</a>
-          <a href="/resume-builder">See how the Resume Builder works</a>
+          <a href="/resume-builder/start">See how the Resume Builder works</a>
         </section>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { brandText } from "../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../resume-builder/trade-preselect";
 import { BrandLockup } from "../brand-lockup";
 import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { ResourceFooter } from "../resources/resource-chrome";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 const benefits = [
   { number: "01", title: "Free trade career resources", body: "Explore practical guides and paths into skilled trades, including options for students and career changers.", href: "/resources", link: "Explore resources" },
   { number: "02", title: "Credentials made clearer", body: "Find sourced certification and licensing information, with links to the agencies and organizations that set requirements.", href: "/resources/certifications", link: "Browse certifications" },
-  { number: "03", title: "Career-building guidance", body: "Get helpful resume, interview, and career preparation tips. The Resume Builder is optional and its paid download is separate.", href: "/#resume-start", link: "Explore Resume Builder" },
+  { number: "03", title: "Career-building guidance", body: "Get helpful resume, interview, and career preparation tips. The Resume Builder is optional and its paid download is separate.", href: BUILDER_START_HREF, link: "Explore Resume Builder" },
   { number: "04", title: "Updates from TRADE HUSTL3", body: "Receive news about new career guides, tools, book updates, and future HUSTL3 News editions by email.", href: "/book", link: "See the book" },
 ];
 

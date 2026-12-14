@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "./editorial-launch.module.css";
+import { BUILDER_START_HREF } from "./resume-builder/trade-preselect";
 
 function BookNextStep({ location }: { location: string }) {
   return (
@@ -8,7 +9,7 @@ function BookNextStep({ location }: { location: string }) {
       <p>Keep exploring your options with the TRADE <i className="brand-hustl3">HUSTL3</i> book. When you are ready to present your own experience professionally, the Resume Builder is a separate, optional next step.</p>
       <div className={styles.actions}>
         <Link className={styles.primary} href="/book" data-cta="buy-the-book" data-cta-location={location}><span>Explore the TRADE <i className="brand-hustl3">HUSTL3</i> book</span></Link>
-        <Link href="/#resume-start" data-cta="resume-builder" data-cta-location={location}>Explore the Resume Builder</Link>
+        <Link href={BUILDER_START_HREF} data-cta="resume-builder" data-cta-location={location}>Explore the Resume Builder</Link>
         <Link href="/join" data-cta="join-the-hustl3" data-cta-location={location}>Join the <i className="brand-hustl3">HUSTL3</i></Link>
       </div>
     </div>

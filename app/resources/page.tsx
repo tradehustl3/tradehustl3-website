@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BUILDER_START_HREF } from "../resume-builder/trade-preselect";
 import { CtaAnalytics } from "../cta-analytics";
 import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { CATALOG_METRICS } from "../resume-examples/catalog-metrics";
@@ -226,10 +227,10 @@ export default function ResourceCenterPage() {
           </div>
           <Link
             className={styles.primaryCta}
-            href="/#resume-start"
+            href={BUILDER_START_HREF}
             data-analytics-event="cta_click"
             data-location="resources_bridge"
-            data-destination="/#resume-start"
+            data-destination={BUILDER_START_HREF}
             data-item="resume_builder"
           >
             Preview my resume free <span aria-hidden="true">→</span>

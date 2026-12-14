@@ -105,6 +105,14 @@ export function intakeEntryHref(track: TradeTrack): string {
   return `/?trade=${slugForTradeTrack(track)}#resume-start`;
 }
 
+/**
+ * The Resume Builder's own start page (sample, price, steps and the "Pick your
+ * trade and start" button). Links from guides, resources and policy pages use it
+ * when no trade is known: "/#resume-start" opens a folded section in the middle
+ * of the book-first homepage instead. Trade pages keep intakeEntryHref.
+ */
+export const BUILDER_START_HREF = "/resume-builder/start";
+
 /** Direct intake URL with a preselected trade (used once an account is verified). */
 export function intakeWizardHref(track: TradeTrack): string {
   return `/resume-builder/intake?trade=${slugForTradeTrack(track)}`;
