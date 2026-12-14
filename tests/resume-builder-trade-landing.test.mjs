@@ -41,8 +41,8 @@ const PAGES = [
   },
   {
     slug: "facilities-maintenance",
-    title: "Facility Maintenance Resume Example & Builder | TRADE HUSTL3",
-    descPrefix: "See a facility maintenance resume example with CMMS, preventive maintenance, and work-order bullets.",
+    title: "Maintenance Worker Resume Example: Facility & Building | TRADE HUSTL3",
+    descPrefix: "See a full maintenance worker resume example with CMMS, preventive maintenance, and work-order bullets for facility and building jobs.",
     breadcrumb: "Facilities Maintenance",
     heroLocation: "facilities_hero",
     analyticsItem: "resume_builder_facilities_maintenance",
@@ -61,8 +61,8 @@ const PAGES = [
   },
   {
     slug: "electrician",
-    title: "Electrician Resume Builder | Electrical Technician Resume | TRADE HUSTL3",
-    descPrefix: "Turn your troubleshooting, wiring, conduit, and panel work into an ATS-ready electrician resume — apprentice to journeyman.",
+    title: "Journeyman & Apprentice Electrician Resume Builder | TRADE HUSTL3",
+    descPrefix: "Build a journeyman, apprentice, or industrial electrician resume from your real wiring, conduit, panel, and troubleshooting work.",
     breadcrumb: "Electrician",
     heroLocation: "electrician_hero",
     analyticsItem: "resume_builder_electrician",
@@ -81,8 +81,8 @@ const PAGES = [
   },
   {
     slug: "plumbing",
-    title: "Plumbing Resume Example & Skills | TRADE HUSTL3",
-    descPrefix: "See an apprentice plumber resume example, plumbing skills, and honest ways to show hours and completed jobs.",
+    title: "Plumber & Apprentice Plumber Resume Example | TRADE HUSTL3",
+    descPrefix: "See a full apprentice plumber resume example, the plumbing skills employers scan for, and honest ways to show hours and completed jobs.",
     breadcrumb: "Plumbing",
     heroLocation: "plumbing_hero",
     analyticsItem: "resume_builder_plumbing",
@@ -121,8 +121,8 @@ const PAGES = [
   },
   {
     slug: "construction-carpentry",
-    title: "Carpenter & Construction Resume Builder | TRADE HUSTL3",
-    descPrefix: "Turn your framing, finish, layout, and jobsite work into an ATS-ready carpenter and construction resume.",
+    title: "Carpenter Resume Builder | Construction & Framing | TRADE HUSTL3",
+    descPrefix: "Build a carpenter resume from your real framing, forms, finish, and layout work, with example bullets to follow.",
     breadcrumb: "Construction & Carpentry",
     heroLocation: "construction_hero",
     analyticsItem: "resume_builder_construction_carpentry",

@@ -9,9 +9,13 @@ import styles from './page.module.css';
 import { BrandLockup } from '../brand-lockup';
 import { FindYourLaneArticle } from '../editorial-launch';
 
-const PAGE_TITLE = 'Free Top 10 Trades Guide for 2026–2027 | TRADE HUSTL3';
+// Searchers reach this page on "10 trades" and "best trades to get into 2027"
+// (Search Console, Nov 15 - Dec 12 2026, average position 8-10), so the title
+// leads with that wording. It still describes only what the page gives: a free
+// six-page preview with two trade profiles, not the full list of ten.
+const PAGE_TITLE = 'Top 10 Trades to Get Into for 2026–2027 | Free Guide Preview';
 const PAGE_DESCRIPTION =
-  'Get the free six-page preview of the TRADE HUSTL3 Top 10 Trades 2026–2027 guide, featuring power-line and HVAC profiles.';
+  'Choosing a trade to get into? Get a free six-page preview of the TRADE HUSTL3 Top 10 Trades 2026–2027 guide: power-line and HVAC profiles, pay context, and next steps.';
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
