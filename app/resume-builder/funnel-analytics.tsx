@@ -36,11 +36,14 @@ function getOrCreateAnalyticsId(
 function firstPartyDedupeKey(
   eventName: string,
   resumeId?: string,
+  step?: string,
 ): string {
   return [
     "tradehustl3_first_party_funnel",
     eventName,
     resumeId || "session",
+    // Per-step events are counted once per step, not once per session.
+    ...(step ? [step] : []),
   ].join(":");
 }
 
@@ -66,7 +69,9 @@ function sendFirstPartyFunnelEvent(
         ? parameters.resume_id
         : undefined;
 
-    const dedupeKey = firstPartyDedupeKey(eventName, resumeId);
+    const step = typeof parameters.step === "string" ? parameters.step : undefined;
+
+    const dedupeKey = firstPartyDedupeKey(eventName, resumeId, step);
 
     if (window.sessionStorage.getItem(dedupeKey) === "1") {
       return true;
@@ -74,8 +79,9 @@ function sendFirstPartyFunnelEvent(
 
     const metadata = {
       ...attribution,
-      // The only non-campaign field forwarded; the Worker allowlists its values.
+      // The only non-campaign fields forwarded; the Worker allowlists their values.
       ...(typeof parameters.auth_method === "string" ? { auth_method: parameters.auth_method } : {}),
+      ...(step ? { step } : {}),
     };
 
     void fetch("/api/resume-builder/funnel-events", {
@@ -247,6 +253,16 @@ export function trackResumeIntakeStarted(): void {
 /** `resume_guest_intake_started` = a signed-out visitor opened the intake (added Dec 4 2026). */
 export function trackResumeGuestIntakeStarted(): void {
   trackResumeFunnelEvent("resume_guest_intake_started");
+}
+
+/**
+ * `resume_guest_step_viewed` = a guest opened one of the four steps before the
+ * email save (added Dec 14 2026). Sent once per step per browser session, so
+ * the gap between two steps shows where guests stop. Stored first-party only;
+ * it is not forwarded to GA4.
+ */
+export function trackResumeGuestStepViewed(step: string): void {
+  trackResumeFunnelEvent("resume_guest_step_viewed", { step });
 }
 
 /** `resume_save_prompt_shown` = a guest reached the "Save your progress" email step (added Dec 4 2026). */

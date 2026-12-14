@@ -178,3 +178,13 @@ test("guest answers carry into the account, and contact and work history come af
   assert.ok(STEP["work-history"] >= GUEST_STEP_LIMIT);
   assert.match(wizard, /Your answers so far carry over, and everything after this saves to your account\./);
 });
+
+test("the wizard records each guest step before the save, and only while signed out", () => {
+  const wizard = readFileSync(new URL("../app/resume-builder/intake/wizard.tsx", import.meta.url), "utf8");
+  const analytics = readFileSync(new URL("../app/resume-builder/funnel-analytics.tsx", import.meta.url), "utf8");
+  assert.match(wizard, /if \(initializing \|\| !guest \|\| savePrompt \|\| step >= GUEST_STEP_LIMIT\) return;/);
+  assert.match(wizard, /trackResumeGuestStepViewed\(stepKey\)/);
+  assert.match(analytics, /trackResumeFunnelEvent\("resume_guest_step_viewed", \{ step \}\)/);
+  // One event per step per session: the step is part of the dedupe key.
+  assert.match(analytics, /firstPartyDedupeKey\(eventName, resumeId, step\)/);
+});

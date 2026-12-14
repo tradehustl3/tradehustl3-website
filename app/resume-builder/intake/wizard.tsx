@@ -48,7 +48,7 @@ import {
 import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
 import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type GuestDraft } from "./guest-draft";
 import { EmailCodeSignIn } from "../email-code-sign-in";
-import { trackResumeGuestIntakeStarted, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
+import { trackResumeGuestIntakeStarted, trackResumeGuestStepViewed, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
 
 type User = { email: string; fullName: string | null };
@@ -296,6 +296,14 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     if (initializing) return;
     headingRef.current?.focus();
   }, [step, initializing]);
+
+  // Guests only: record each of the four pre-save steps once per session, so the
+  // drop-off between "started" and "Save your progress" can be placed on a step.
+  useEffect(() => {
+    if (initializing || !guest || savePrompt || step >= GUEST_STEP_LIMIT) return;
+    const stepKey = WIZARD_STEPS[step]?.key;
+    if (stepKey) trackResumeGuestStepViewed(stepKey);
+  }, [step, guest, initializing, savePrompt]);
 
   const stepErrors = useMemo(() => validateStep(step, data, paid, legalConsent), [step, data, paid, legalConsent]);
 
