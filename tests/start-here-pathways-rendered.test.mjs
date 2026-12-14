@@ -134,6 +134,9 @@ test("/educators pairs all 21 chapters with live free pages and offers the Teach
   }
   assert.match(html, /9798146787626/);
   assert.match(html, /364 pages/);
+  assert.match(html, /teachers-guide-cover-v1\.webp/, "Teacher's Guide cover is shown");
+  assert.match(html, /alt="Cover of the TRADE HUSTL3 Teacher(?:&#x27;|')s Guide"/, "hero cover has descriptive alt text");
+  assert.ok(html.includes('href="#program-copies"'), "hero links to the program copies form");
   assert.ok(html.includes('id="program-copies"'));
   assert.match(html, /<option value="Teacher&#x27;s Guide">|<option value="Teacher's Guide">/);
   assert.match(html, /<option value="Book \+ Teacher&#x27;s Guide">|<option value="Book \+ Teacher's Guide">/);

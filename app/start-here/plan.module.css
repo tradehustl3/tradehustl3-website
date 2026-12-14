@@ -108,11 +108,6 @@
 .chapterTable tbody th { font-weight: 700; color: var(--navy); }
 .chapterTable td a { font-weight: 700; color: #0b2c49; }
 .partRow th { background: var(--cream); font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted) !important; }
-.guideCard { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: 24px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; }
-.guideCard > div { flex: 1 1 360px; display: flex; flex-direction: column; gap: 8px; }
-.guideCard dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 15px; }
-.guideCard dt { font-weight: 700; color: var(--muted); }
-.guideCard dd { margin: 0; color: var(--navy); }
 .formPanel { padding: clamp(20px, 3vw, 36px); border-radius: 12px; background: #071a2b; box-shadow: inset 0 6px 0 var(--red); }
 .formPanel h2 { margin: 0 0 6px; color: var(--cream); font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 30px; text-transform: uppercase; }
 .formPanel > p { margin: 0 0 18px; color: var(--sky); font-size: 15px; line-height: 1.5; }
