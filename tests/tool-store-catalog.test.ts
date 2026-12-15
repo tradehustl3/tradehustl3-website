@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import {
   AMAZON_DISCLOSURE,
@@ -158,4 +158,15 @@ test("the featured tools link independently to the book and label paid links", (
   assert.match(store, /Paid link · Opens in a new tab/);
   assert.match(store, /href="\/book".*data-location="tools_featured_book"/);
   assert.match(store, /No tool purchase needed/);
+});
+
+test("the public product asset directory contains only publication-cleared photos", () => {
+  const publicDir = "public/tools/products";
+  const files = existsSync(publicDir) ? readdirSync(publicDir, { recursive: true, withFileTypes: true }) : [];
+  const allowedPaths = new Set(publishablePicks(TOOL_PICKS).flatMap((entry) => entry.image ? [`public${entry.image.src}`] : []));
+  for (const file of files) {
+    if (file.isDirectory()) continue;
+    const path = `${file.parentPath}/${file.name}`;
+    assert.ok(allowedPaths.has(path), `Uncleared product asset would be served publicly: ${path}`);
+  }
 });
