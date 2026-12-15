@@ -203,6 +203,7 @@
 .teacherOffer h3 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.1; }
 .teacherOffer p:not(.eyebrow) { color: #31404b; font-size: 1rem; line-height: 1.6; margin: 16px 0; }
 .teacherOffer .productCover { box-shadow: 4px 4px 0 #10253a, 8px 12px 20px #1c2c3c26; }
+.teacherActions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 @media (max-width: 1100px) and (min-width: 721px) {
   .home .homeHero { --hero-start: 6vw; padding-right: 9vw; column-gap: 32px; }
@@ -278,6 +279,7 @@
   .teacherOffer { grid-template-columns: minmax(0, 1fr); text-align: center; }
   .teacherOffer > .productCover { width: min(45vw, 180px); justify-self: center; }
   .teacherOffer .button { width: 100%; justify-content: center; }
+  .teacherActions { flex-direction: column; }
 }
 /* Phones and tablets: the hero covers on the homepage and /book stand as 3D books,
    matching the homepage bookshelf. Static tilt only, so reduced motion is unaffected. */
