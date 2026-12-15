@@ -23,7 +23,7 @@ export const PHONES = [
   { name: "iphone", width: 390, height: 844, ua: IPHONE_UA, platform: "iPhone" },
   { name: "iphone-max", width: 430, height: 932, ua: IPHONE_UA, platform: "iPhone" },
 ];
-const PAGES = ["/", "/book", "/book/sample", "/resume-builder/start", "/resume-builder/intake", "/resume-builder/hvac", "/help", "/top-10-trades", "/tools", "/start-here", "/resources"];
+const PAGES = ["/", "/book", "/book/sample", "/resume-builder/start", "/resume-builder/intake", "/resume-builder/hvac", "/resume-builder/automotive-diesel-fleet-maintenance", "/help", "/top-10-trades", "/tools", "/start-here", "/resources"];
 const SHOT_WIDTHS = new Set([360]);
 
 // Runs inside the page. Returns plain JSON.

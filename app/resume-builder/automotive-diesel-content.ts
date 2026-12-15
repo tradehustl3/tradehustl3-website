@@ -11,7 +11,7 @@ export const AUTOMOTIVE_DIESEL_LANDING: TradeLandingContent = {
   ctaLocations: { header: "automotive_diesel_header", hero: "automotive_diesel_hero", pricing: "automotive_diesel_pricing_card", closing: "automotive_diesel_footer_cta" },
   seoTitle: "Diesel Mechanic Resume Example & Builder | TRADE HUSTL3",
   seoDescription:
-    "Build a diesel mechanic, fleet, or automotive technician resume around your ASE areas, diagnostics, air brakes, and PM work. Preview free; $9.99 once to unlock.",
+    "Build a diesel mechanic, fleet, or automotive technician resume around your ASE areas, diagnostics, air brakes, and PM work. Preview free; $9.99 to unlock.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: ["diesel mechanic resume", "diesel technician resume", "fleet maintenance technician resume", "automotive technician resume", "truck mechanic resume skills"],
   hero: {

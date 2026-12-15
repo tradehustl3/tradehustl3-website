@@ -174,8 +174,22 @@ try {
     await screenshot("guest-verification-mobile");
     await evaluate("document.querySelector('.rb-wiz-nav .rb-button-ghost').click()"); await sleep(150);
     check("Back closes the save panel and keeps the answers", await evaluate("!document.querySelector('#save-progress-title') && document.querySelector('.rb-field-grid input').value === 'HVAC Apprentice' && !!document.querySelector('.rb-wiz-nav .rb-button-primary')"));
-    await navigate("/?trade=hvac");
-    check("campaign keeps its existing resume entry", await evaluate("!document.querySelector('#resume-quick-start') && document.querySelectorAll('#resume-start').length === 1"));
+    // Older /?trade= links land on the trade's own page with that trade kept.
+    await send("Page.navigate", { url: new URL("/?trade=diesel-mechanic&utm_source=review#resume-start", baseUrl).href });
+    await waitFor("location.pathname === '/resume-builder/automotive-diesel-fleet-maintenance' && document.readyState === 'complete'");
+    check("an older trade link opens that trade's page and keeps campaign parameters", await evaluate("location.search === '?utm_source=review' && document.querySelectorAll('#resume-start').length === 1"));
+    for (const width of [390, 1440]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height: width > 720 ? 900 : 844, deviceScaleFactor: 1, mobile: width <= 720 });
+      for (const trade of ["automotive-diesel-fleet-maintenance", "hvac", "plumbing", "electrician"]) {
+        await navigate(`/resume-builder/${trade}`);
+        check(`${width}px ${trade} page has no horizontal overflow`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
+        await screenshot(`trade-${trade}-${width}`, true);
+      }
+    }
+    await navigate("/resume-builder/automotive-diesel-fleet-maintenance");
+    await evaluate("document.querySelector('[data-location=automotive_diesel_hero]').click()");
+    await waitFor("location.pathname === '/resume-builder/intake' && document.querySelector('[role=radio][aria-checked=true], input[type=radio]:checked')");
+    check("the diesel page opens the builder with diesel chosen", await evaluate("/Automotive, Diesel/.test((document.querySelector('[role=radio][aria-checked=true]') || document.querySelector('input[type=radio]:checked').closest('label')).textContent)"));
     check("no uncaught browser exceptions", exceptions.length === 0);
   } else {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

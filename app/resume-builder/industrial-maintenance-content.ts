@@ -11,7 +11,7 @@ export const INDUSTRIAL_MAINTENANCE_LANDING: TradeLandingContent = {
   ctaLocations: { header: "industrial_maintenance_header", hero: "industrial_maintenance_hero", pricing: "industrial_maintenance_pricing_card", closing: "industrial_maintenance_footer_cta" },
   seoTitle: "Industrial Maintenance Technician Resume | TRADE HUSTL3",
   seoDescription:
-    "Build an industrial maintenance, millwright, or plant technician resume around your PLC, conveyor, motor, and hydraulic work. Preview free; $9.99 once to unlock.",
+    "Build an industrial maintenance, millwright, or plant technician resume around your PLC, conveyor, and motor work. Preview free; $9.99 to unlock.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: ["industrial maintenance technician resume", "maintenance mechanic resume", "millwright resume", "plant maintenance resume example", "plc technician resume"],
   hero: {

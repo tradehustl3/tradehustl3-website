@@ -11,7 +11,7 @@ export const WAREHOUSE_LOGISTICS_LANDING: TradeLandingContent = {
   ctaLocations: { header: "warehouse_header", hero: "warehouse_hero", pricing: "warehouse_pricing_card", closing: "warehouse_footer_cta" },
   seoTitle: "Warehouse & Forklift Resume Example & Builder | TRADE HUSTL3",
   seoDescription:
-    "Build a warehouse associate, forklift operator, or shipping and receiving resume around your equipment, scanners, and accuracy. Preview free; $9.99 once to unlock.",
+    "Build a warehouse associate, forklift operator, or shipping and receiving resume around your lift equipment and scanners. Preview free; $9.99 to unlock.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: ["warehouse worker resume", "forklift operator resume", "warehouse associate resume example", "shipping and receiving resume", "order picker resume"],
   hero: {

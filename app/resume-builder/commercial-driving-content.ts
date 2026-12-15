@@ -11,7 +11,7 @@ export const COMMERCIAL_DRIVING_LANDING: TradeLandingContent = {
   ctaLocations: { header: "commercial_driving_header", hero: "commercial_driving_hero", pricing: "commercial_driving_pricing_card", closing: "commercial_driving_footer_cta" },
   seoTitle: "CDL Truck Driver Resume Example & Builder | TRADE HUSTL3",
   seoDescription:
-    "Build a CDL truck, bus, or delivery driver resume around your license class, endorsements, equipment, routes, and safety record. Preview free; $9.99 once to unlock.",
+    "Build a CDL truck, bus, or delivery driver resume around your CDL class, endorsements, equipment, and routes. Preview free; $9.99 once to unlock.",
   ogImage: "/optimized/og-resume-v3.jpg",
   targetQueries: ["truck driver resume", "cdl driver resume", "class a driver resume example", "school bus driver resume", "delivery driver resume"],
   hero: {
