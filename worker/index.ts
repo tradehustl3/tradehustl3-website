@@ -847,6 +847,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
             `Program: ${inquiry.programType}. Format: ${inquiry.format}. Copies: ${inquiry.copies}.`,
             inquiry.neededBy ? `Needed by: ${inquiry.neededBy}.` : "",
             inquiry.message ? `Message: ${inquiry.message}` : "",
+            `Book updates opt-in: ${inquiry.updatesOptIn ? "yes" : "no"}.`,
           ].filter(Boolean).join(" "),
         });
       },

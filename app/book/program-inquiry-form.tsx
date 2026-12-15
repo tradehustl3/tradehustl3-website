@@ -54,6 +54,7 @@ export function ProgramInquiryForm({
           copies: Number(field("copies")),
           neededBy: field("neededBy"),
           message: field("message"),
+          updatesOptIn: data.get("updatesOptIn") === "on",
           [PROGRAM_INQUIRY_HONEYPOT]: field(PROGRAM_INQUIRY_HONEYPOT),
         }),
       });
@@ -118,6 +119,12 @@ export function ProgramInquiryForm({
           <label htmlFor={`${id}-message`}>Anything else? <span>(optional)</span></label>
           <textarea id={`${id}-message`} name="message" rows={3} maxLength={PROGRAM_INQUIRY_LIMITS.message} placeholder="Course or cohort, start date, questions about using the book with your program." />
         </div>
+        <div className="field-row field-row-wide program-inquiry-updates">
+          <label htmlFor={`${id}-updates`}>
+            <input id={`${id}-updates`} name="updatesOptIn" type="checkbox" />
+            <span>Also send me TRADE <i className="brand-hustl3">HUSTL3</i> book and program updates (optional). Unsubscribe anytime.</span>
+          </label>
+        </div>
         {/* Honeypot: hidden from people and assistive tech; bots that fill it are dropped. */}
         <div className="program-inquiry-trap" aria-hidden="true">
           <label htmlFor={`${id}-trap`}>Leave this field empty</label>
@@ -142,7 +149,7 @@ export function ProgramInquiryForm({
         {message}
       </p>
       <small className="program-inquiry-consent">
-        By sending, you agree to receive TRADE <i className="brand-hustl3">HUSTL3</i> book and program updates. Unsubscribe anytime.
+        We use your details to answer this request. You only get updates if you tick the box above.
       </small>
     </form>
   );

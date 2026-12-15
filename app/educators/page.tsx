@@ -149,6 +149,14 @@ export default function EducatorsPage() {
                       <Link href={row.pairing.href} data-analytics-event="select_content" data-location="educators_chapter_table" data-destination={row.pairing.href} data-item={`chapter_${row.number}`}>
                         {row.pairing.label}
                       </Link>
+                      {row.pairing.also ? (
+                        <>
+                          {" · "}
+                          <Link href={row.pairing.also.href} data-analytics-event="select_content" data-location="educators_chapter_table" data-destination={row.pairing.also.href} data-item={`chapter_${row.number}`}>
+                            {row.pairing.also.label}
+                          </Link>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

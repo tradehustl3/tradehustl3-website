@@ -1227,6 +1227,7 @@ test("program inquiry route stores the request and returns JSON through the depl
           programType: "Job Corps center",
           format: "Not sure yet",
           copies: 40,
+          updatesOptIn: true,
         }),
       }),
       { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3" },
