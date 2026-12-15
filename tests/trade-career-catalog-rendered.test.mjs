@@ -27,8 +27,8 @@ test("resume catalog renders one focused H1, exact coverage, and canonical metad
   assert.match(html, /14[\s\S]*Career families/i);
   assert.match(html, /207[\s\S]*Job titles mapped/i);
   assert.match(html, /14[\s\S]*Guided builder tracks/i);
-  assert.match(html, /8[\s\S]*Detailed trade guides/i);
-  assert.match(html, /57[\s\S]*Field bullet examples/i);
+  assert.match(html, /14[\s\S]*Detailed trade guides/i);
+  assert.match(html, /99[\s\S]*Field bullet examples/i);
   assert.ok(
     (html.match(/href="\/resume-examples\/skilled-trades"/gi) ?? []).length >= 2,
     "expected catalog header and hero links to the detailed skilled-trades guide",
@@ -55,18 +55,11 @@ test("resume catalog server-renders every family and the requested transportatio
     assert.ok(html.includes(role), `missing role ${role}`);
   }
 
-  assert.match(html, /href="\/\?trade=commercial-driving-transportation#resume-start"/i);
+  assert.match(html, /href="\/resume-builder\/intake\?trade=commercial-driving-transportation"/i);
+  assert.match(html, /href="\/resume-builder\/commercial-driving-transportation"/i);
   assert.match(html, /placeholder="Try school bus driver, roofer, or apartment maintenance"/i);
   assert.match(html, /One named role is one mapped job title/i);
   assert.match(html, /do not multiply the same resume by colors/i);
-});
-
-test("campaign homepage surfaces the truthful catalog counters and catalog link", async () => {
-  const html = await (await render("/?trade=hvac")).text();
-  assert.match(html, /href="\/resume-examples"/i);
-  assert.match(html, /Real coverage\. Clear numbers\./i);
-  assert.match(html, />14<\/dt>[\s\S]*Career families inside the guided builder/i);
-  assert.match(html, />207<\/dt>[\s\S]*job titles mapped/i);
 });
 
 test("resume catalog is discoverable in the XML sitemap", async () => {

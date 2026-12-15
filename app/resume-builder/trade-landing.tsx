@@ -3,19 +3,20 @@ import { brandText } from "../brand-text";
 import Image from "next/image";
 import { CtaAnalytics } from "../cta-analytics";
 import { ResumeBuilderHeader } from "./resume-builder-header";
+import { ResumeBuilderStartAnalytics } from "./funnel-analytics";
+import { JOBSITE_TRUTHS, type JobsiteTruth } from "./jobsite-truths";
 import { ResumeHeroTexture } from "./resume-hero-texture";
-import { intakeEntryHref } from "./trade-preselect";
+import { intakeWizardHref } from "./trade-preselect";
 import { TRADE_WORKSITE_IMAGES } from "./trade-worksite-images";
 import {
   buildTradeLandingJsonLd,
-  tradeLandingPath,
-  TRADE_LANDING_PAGES,
   type LabeledGroup,
   type TradeLandingContent,
 } from "./trade-landing-content";
 import styles from "./trade-landing.module.css";
 
-const HUB_HREF = "/#trade-guides";
+/** Every trade page, listed once. Trade pages link here instead of listing each other. */
+const ALL_TRADES_HREF = "/resume-examples#career-catalog";
 
 function BuildCta({ content, location, label, className, withArrow = true }: {
   content: TradeLandingContent;
@@ -24,7 +25,7 @@ function BuildCta({ content, location, label, className, withArrow = true }: {
   className: string;
   withArrow?: boolean;
 }) {
-  const href = intakeEntryHref(content.trade);
+  const href = intakeWizardHref(content.trade);
   return (
     <a className={className} href={href} data-analytics-event="cta_click"
       data-location={location} data-destination={href} data-item={content.analyticsItem}>
@@ -46,16 +47,13 @@ function ChipCards({ groups }: { groups: LabeledGroup[] }) {
   );
 }
 
-function SiblingGuides({ content }: { content: TradeLandingContent }) {
+function TruthText({ truth }: { truth: JobsiteTruth }) {
   return (
-    <nav className={styles.siblingGuides} aria-label="Other trade Resume Builder guides">
-      <p>Building for a different trade?</p>
-      <ul>
-        {TRADE_LANDING_PAGES.filter((page) => page.slug !== content.slug).map((page) => (
-          <li key={page.slug}><a href={tradeLandingPath(page)}>{page.breadcrumbName}</a></li>
-        ))}
-      </ul>
-    </nav>
+    <>
+      <p className={styles.truthKicker}>{truth.label} jobsite truth</p>
+      <p className={styles.truthFact}>{truth.fact}</p>
+      <p className={styles.truthLine}>{truth.line}</p>
+    </>
   );
 }
 
@@ -102,8 +100,8 @@ function CompleteResumeExample({ content }: { content: TradeLandingContent }) {
           label="Build my free preview" className="rb-button rb-button-primary" />
         <p>$9.99 once to unlock your resume and matching cover letter as PDF + DOCX. No subscription.</p>
         <nav aria-label="More skilled-trades resume guidance">
-          <a href="/resume-examples/skilled-trades">Compare examples across seven trades</a>
-          <a href="/resume-examples">Browse all trade career families</a>
+          <a href="/resume-examples/skilled-trades">More resume examples</a>
+          <a href="/resume-examples">Looking for a different trade?</a>
         </nav>
       </div>
     </section>
@@ -118,11 +116,17 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
     height: 1024,
   };
 
+  const truth = JOBSITE_TRUTHS[content.trade];
+  // Some trades use the same photo for the hero and the truth. Those show the
+  // truth under the hero photo so the page never repeats a picture.
+  const truthInHero = truth?.image === worksiteImage.src;
+
   return (
     <main data-th3-page="" className={`rb-page ${styles.page}`}>
       <script type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildTradeLandingJsonLd(content)) }} />
       <CtaAnalytics />
+      <ResumeBuilderStartAnalytics trigger="visible" />
       <ResumeBuilderHeader action={
         <BuildCta content={content} location={content.ctaLocations.header} label="Build my resume"
           className="rb-button rb-button-primary rb-header-cta" withArrow={false} />
@@ -130,7 +134,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
 
       <div className={styles.tradeBar}>
         <span>{content.breadcrumbName} career tool</span><span>Built from the field</span>
-        <a href={HUB_HREF}>View all trade guides</a>
+        <a href={ALL_TRADES_HREF}>All trades</a>
       </div>
 
       <section className={`rb-entry ${styles.hero}`}>
@@ -157,7 +161,8 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
               width={worksiteImage.width} height={worksiteImage.height} priority />
             <span className={styles.previewBadge}>Preview before payment</span>
           </div>
-          <div className={styles.priceCard}>
+          {truth && truthInHero ? <div className={styles.truthCaption}><TruthText truth={truth} /></div> : null}
+          <div className={styles.priceCard} id="resume-start">
             <p className={styles.eyebrow}>One completed resume package</p>
             <h2 id="pricing-title">{content.pricing.heading}</h2>
             <div className="rb-package-price" aria-label="$9.99 one-time">
@@ -167,17 +172,26 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
             <ul><li>✓ Matching cover letter included at no extra cost</li>{content.pricing.bullets.slice(0, 3).map((bullet) => <li key={bullet}>✓ {bullet}</li>)}</ul>
             <BuildCta content={content} location={content.ctaLocations.pricing} label={content.pricing.ctaLabel}
               className="rb-button rb-button-primary rb-button-full" />
-            <small>Secure checkout powered by Stripe · One-time $9.99 · No subscription.</small>
+            <small>Secure checkout powered by Stripe · One-time $9.99 · No subscription · <a href="/resume-builder/refund-policy">Refund policy</a></small>
           </div>
         </aside>
       </section>
 
       <section className={styles.promiseStrip} aria-label="How the purchase works">
         <div><strong>01</strong><span>Build free</span><small>Guided trade intake</small></div>
-        <div><strong>02</strong><span>Preview first</span><small>Check every fact</small></div>
+        <div><strong>02</strong><span>Preview first</span><small>Summary, skills &amp; first bullets</small></div>
         <div><strong>03</strong><span>Unlock once</span><small>$9.99 · no subscription</small></div>
         <div><strong>04</strong><span>Leave ready</span><small>PDF + DOCX + cover letter</small></div>
       </section>
+
+      {truth && !truthInHero ? (
+        <section className={`${styles.section} ${styles.truthBand}`} aria-label={`${truth.label} jobsite truth`}>
+          <div className={styles.truthPhoto}>
+            <Image src={truth.image} alt={truth.alt} fill sizes="(max-width: 820px) 92vw, 46vw" />
+          </div>
+          <div><TruthText truth={truth} /></div>
+        </section>
+      ) : null}
 
       <section className={`${styles.section} ${styles.whiteSection}`} aria-labelledby="why-title">
         <header className={styles.sectionHeader}>
@@ -242,7 +256,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         <header className={styles.sectionHeader}>
           <p className="rb-kicker">FROM EXPERIENCE TO DOWNLOADS</p>
           <h2 id="how-title">BUILD IT IN FOUR STRAIGHTFORWARD STEPS.</h2>
-          <p>No subscription trap. You see the resume before checkout.</p>
+          <p>No subscription trap. See your summary, skills and first bullets before checkout.</p>
         </header>
         <ol className={styles.steps}>{content.howItWorks.map((step, index) => (
           <li key={step.title}><span>{String(index + 1).padStart(2, "0")}</span>
@@ -281,11 +295,10 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </div>
       </section>
 
-      <SiblingGuides content={content} />
       <SiteSignature />
       <footer data-th3-footer="" className="rb-footer">
         <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><a href={intakeEntryHref(content.trade)}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
+        <div className="rb-footer-links"><a href={intakeWizardHref(content.trade)}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
           <a href="/privacy">Privacy</a><a href="/terms">Terms</a>
           <a href="/resume-builder/refund-policy">Refunds</a><a href="/contact">Support</a></div>
       </footer>

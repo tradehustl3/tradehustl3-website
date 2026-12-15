@@ -17,6 +17,13 @@ import { SITE_NAME, SITE_URL } from "../site";
 import type { TradeTrack } from "./trade-content";
 import { slugForTradeTrack } from "./trade-preselect";
 import { HEAVY_EQUIPMENT_OPERATOR_LANDING } from "./heavy-equipment-content";
+import { AUTOMOTIVE_DIESEL_LANDING } from "./automotive-diesel-content";
+import { COMMERCIAL_DRIVING_LANDING } from "./commercial-driving-content";
+import { INDUSTRIAL_MAINTENANCE_LANDING } from "./industrial-maintenance-content";
+import { LANDSCAPING_LANDING } from "./landscaping-content";
+import { ROOFING_LANDING } from "./roofing-content";
+import { WAREHOUSE_LOGISTICS_LANDING } from "./warehouse-logistics-content";
+import { HOW_IT_WORKS } from "./trade-landing-shared";
 
 export type LabeledGroup = { label: string; items: string[] };
 export type FaqItem = { question: string; answer: string };
@@ -154,32 +161,6 @@ export function buildTradeLandingJsonLd(content: TradeLandingContent) {
     ],
   };
 }
-
-// The 4 "how it works" steps are the same funnel for every trade; only the
-// trade label, the preselected intake track, and the BOT's focus differ.
-// `corrections` lets a trade use its reviewed wording; the others keep the shared sentence.
-const HOW_IT_WORKS = (tradeLabel: string, intakeTrade: string, botFocus: string, corrections = "Up to 3 corrections.") => [
-  {
-    title: "Start without an email",
-    body: "No email for the first four steps. When there's work to save, confirm a 6-digit code sent to your email. No password.",
-  },
-  {
-    title: `Answer the guided ${tradeLabel} intake`,
-    body:
-      `The trade is preselected to ${intakeTrade}. Add your certifications and licenses, the ${botFocus} you know, `
-      + "each role, and the job you're targeting. HUSTL3 BOT prompts you for the specifics at every step.",
-  },
-  {
-    title: `Preview your ${tradeLabel} resume free`,
-    body: "Review a watermarked, ATS-friendly draft before paying. Check every fact and number.",
-  },
-  {
-    title: "Unlock for $9.99 one-time",
-    body:
-      `Remove the watermark and download a clean PDF plus an editable DOCX. ${corrections} `
-      + "No subscription, no auto-renewal.",
-  },
-];
 
 // ===========================================================================
 // HVAC & Refrigeration
@@ -437,7 +418,7 @@ export const HVAC_LANDING: TradeLandingContent = {
     },
     {
       title: "Preview your HVAC resume free",
-      body: "Review a watermarked, ATS-friendly draft before paying. Check every fact and number.",
+      body: "See your summary, skills, certifications and first bullets in a watermarked, ATS-friendly draft before paying. The rest unlocks with your purchase.",
     },
     {
       title: "Unlock for $9.99 one-time",
@@ -2559,8 +2540,8 @@ export const GENERAL_LABOR_LANDING: TradeLandingContent = {
   },
 };
 
-/** Every trade landing page in the site — drives the sitemap, the hub's trade
- *  links, and the sibling cross-links on each page. Order = display order. */
+/** One page per builder trade family (all 14) — drives the sitemap and the
+ *  ?trade= redirects. Each page covers its own trade only. Order = display order. */
 export const TRADE_LANDING_PAGES: TradeLandingContent[] = [
   HVAC_LANDING,
   FACILITIES_MAINTENANCE_LANDING,
@@ -2570,9 +2551,15 @@ export const TRADE_LANDING_PAGES: TradeLandingContent[] = [
   CONSTRUCTION_CARPENTRY_LANDING,
   GENERAL_LABOR_LANDING,
   HEAVY_EQUIPMENT_OPERATOR_LANDING,
+  AUTOMOTIVE_DIESEL_LANDING,
+  COMMERCIAL_DRIVING_LANDING,
+  WAREHOUSE_LOGISTICS_LANDING,
+  INDUSTRIAL_MAINTENANCE_LANDING,
+  LANDSCAPING_LANDING,
+  ROOFING_LANDING,
 ];
 
-/** Landing page for a given intake trade, if one exists (used by the hub). */
+/** Landing page for a given intake trade. */
 export function tradeLandingForTrack(track: TradeTrack): TradeLandingContent | undefined {
   return TRADE_LANDING_PAGES.find((page) => page.trade === track);
 }

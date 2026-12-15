@@ -87,6 +87,4 @@ test("start page puts the guest start button above the sample on phones only", (
   assert.match(block, /\.rb-start-card \.rb-entry-choices \{ display: contents; \}/);
   assert.match(block, /\.rb-start-card \.rb-guest-start,\s*\.rb-start-card \.rb-account-ready \{ order: 1;/);
   assert.match(block, /\.rb-start-card \.rb-start-value \{ order: 2;/);
-  // Scoped to the start page: the campaign homepage's account entry is untouched.
-  assert.doesNotMatch(read("app/home-resume-start.tsx"), /rb-start-card/);
 });

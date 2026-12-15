@@ -61,8 +61,8 @@ test("trade page footer Resume Builder link keeps the trade instead of the trade
     assert.ok(footer, `${path} footer renders`);
     const builder = anchors(footer).find((anchor) => />Resume Builder</.test(anchor));
     assert.ok(builder, `${path} footer has a Resume Builder link`);
-    assert.equal(hrefOf(builder), `/?trade=${slug}#resume-start`, path);
-    assert.match(html, /href="\/#trade-guides"[^>]*>View all trade guides</, `${path} keeps the guide list link`);
+    assert.equal(hrefOf(builder), `/resume-builder/intake?trade=${slug}`, path);
+    assert.match(html, /href="\/resume-examples#career-catalog"[^>]*>All trades</, `${path} links to the full trade list`);
   }
 });
 
@@ -70,7 +70,7 @@ test("maintenance resume tips footer keeps the facilities trade", async () => {
   const html = await render("/resume-examples/maintenance-resume-tips");
   assert.doesNotMatch(html, /href="\/#resume-start"/);
   const footer = html.match(/<footer data-th3-footer=""[\s\S]*?<\/footer>/)?.[0] ?? "";
-  assert.match(footer, /href="\/\?trade=facilities-maintenance#resume-start"[^>]*>Resume Builder</);
+  assert.match(footer, /href="\/resume-builder\/intake\?trade=facilities-maintenance"[^>]*>Resume Builder</);
 });
 
 test("homepage resources link opens the builder start page, not a redirect back to the homepage", async () => {

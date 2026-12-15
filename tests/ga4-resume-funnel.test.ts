@@ -49,7 +49,9 @@ test("browser funnel tracking never calls gtag directly (prevents drops and doub
 });
 
 test("funnel observers are mounted on the actual Resume Builder stages", () => {
-  assert.match(homePage, /<ResumeBuilderStartAnalytics trigger=\{isCampaignVisit \? 'mount' : 'visible'\} \/>/);
+  const start = /<ResumeBuilderStartAnalytics trigger="visible" \/>/;
+  assert.match(homePage, start);
+  assert.match(fs.readFileSync("app/resume-builder/trade-landing.tsx", "utf8"), start);
   assert.match(intakePage, /<ResumeIntakeAnalytics\s*\/>/);
   assert.match(reviewPage, /<ResumeReviewAnalytics\s*\/>/);
   assert.match(confirm, /trackResumeFunnelEvent\("sign_up"/);
@@ -73,7 +75,6 @@ test("hub homepage views are not counted as Resume Builder starts (Oct 21 2026 c
   assert.match(analytics, /trigger === "mount"/);
   assert.match(analytics, /new IntersectionObserver/);
   assert.match(analytics, /document\.getElementById\(targetId\)/);
-  assert.match(homePage, /isCampaignVisit \? 'mount' : 'visible'/);
   assert.ok(fs.existsSync("docs/analytics-changes.md"), "the definition change is documented for reporting");
 });
 

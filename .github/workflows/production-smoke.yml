@@ -250,22 +250,35 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/smoke-fetch.sh"
           # The hub links to the dedicated account entry instead of embedding it
-          # (homepage conversion redesign, PR #274); campaign visits still embed it.
+          # (homepage conversion redesign, PR #274).
           smoke_fetch "$CUSTOM_ORIGIN/" /tmp/custom-home.html 9 5 \
             --header 'Cache-Control: no-cache'
           if ! grep -Fq 'href="/resume-builder/start"' /tmp/custom-home.html; then
             echo '::error::Live homepage does not link to the Resume Builder account entry.'
             exit 1
           fi
-          for page in resume-builder/start '?trade=hvac'; do
-            smoke_fetch "$CUSTOM_ORIGIN/$page" /tmp/custom-account.html 9 5 \
+          smoke_fetch "$CUSTOM_ORIGIN/resume-builder/start" /tmp/custom-account.html 9 5 \
+            --header 'Cache-Control: no-cache'
+          if ! grep -Fq 'Continue with email' /tmp/custom-account.html; then
+            echo '::error::/resume-builder/start is missing the verified-account entry.'
+            exit 1
+          fi
+          if grep -Fq 'Create account &amp; continue' /tmp/custom-account.html; then
+            echo '::error::/resume-builder/start is serving the old Resume Builder account screen.'
+            exit 1
+          fi
+          # Each trade has its own page, and older /?trade= links redirect to it.
+          for page in resume-builder/hvac resume-builder/automotive-diesel-fleet-maintenance; do
+            trade="${page#resume-builder/}"
+            smoke_fetch "$CUSTOM_ORIGIN/$page" /tmp/custom-trade.html 9 5 \
               --header 'Cache-Control: no-cache'
-            if ! grep -Fq 'Continue with email' /tmp/custom-account.html; then
-              echo "::error::/$page is missing the verified-account entry."
+            if ! grep -Fq "/resume-builder/intake?trade=$trade" /tmp/custom-trade.html; then
+              echo "::error::/$page does not open the builder with its trade chosen."
               exit 1
             fi
-            if grep -Fq 'Create account &amp; continue' /tmp/custom-account.html; then
-              echo "::error::/$page is serving the old Resume Builder account screen."
+            location="$(curl --silent --output /dev/null --write-out '%{redirect_url}' "$CUSTOM_ORIGIN/?trade=$trade")"
+            if [ "$location" != "$CUSTOM_ORIGIN/$page" ]; then
+              echo "::error::/?trade=$trade does not redirect to its own page."
               exit 1
             fi
           done

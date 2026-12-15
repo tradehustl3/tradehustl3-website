@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CtaAnalytics } from "../../cta-analytics";
 import { ResumeBuilderHeader } from "../../resume-builder/resume-builder-header";
-import { intakeEntryHref } from "../../resume-builder/trade-preselect";
+import { intakeWizardHref } from "../../resume-builder/trade-preselect";
 import { SITE_NAME, SITE_URL } from "../../site";
 // Shared page chrome (hero, sections, FAQ, closing CTA) keeps the guides visually consistent.
 import shared from "../skilled-trades/skilled-trades.module.css";
@@ -26,7 +26,7 @@ const PAGE_DESCRIPTION =
 const PUBLISHED_AT = "2026-10-14";
 const EXAMPLE_PATH = "/resume-builder/facilities-maintenance";
 const ANALYTICS_ITEM = "maintenance_resume_tips";
-const BUILDER_HREF = intakeEntryHref("Facilities Maintenance");
+const BUILDER_HREF = intakeWizardHref("Facilities Maintenance");
 
 const EPA_608_SOURCE = "https://www.epa.gov/section608/section-608-technician-certification-0";
 const OSHA_OUTREACH_SOURCE = "https://www.osha.gov/training/outreach";

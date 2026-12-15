@@ -3,6 +3,24 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## Trade pages release (December 2026) — every trade has its own page
+
+**Before:** `/?trade=<slug>` rendered a resume-first homepage layout listing every
+trade, and fired `resume_builder_start` on load. Trade-page buttons went there first.
+
+**After:** `/?trade=<slug>` redirects to the trade's own page (campaign parameters
+are kept) and trade-page buttons open `/resume-builder/intake?trade=<slug>` directly.
+On a trade page `resume_builder_start` fires when the price and start card
+(`#resume-start`) is at least 40% visible, the same rule as the homepage.
+
+**Reporting impact:** do not compare `resume_builder_start` counts across the
+deploy date. People who search straight into a trade page and see the start card now
+count, and they did not before. `resume_guest_intake_started` keeps its meaning and
+is the safer comparison. The locations `hero`, `hero_trade_picker`,
+`jobsite_truths`, `homepage_catalog`, `guide_signup` and `footer_cta` from the old
+layout stop; use each trade page's own `*_hero`, `*_header`, `*_pricing_card` and
+`*_footer_cta` locations.
+
 ## 2026-12-14 — guest step views: which of the four guest steps a visitor reached
 
 **Before:** a guest start (`resume_guest_intake_started`) and the "Save your

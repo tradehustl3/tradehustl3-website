@@ -42,20 +42,13 @@ test("hub first screen states the scaffold's price line and links the builder en
   assert.equal((html.match(/id="resume-start"/g) ?? []).length, 1);
 });
 
-test("hub renders a phone sticky button to the builder entry; campaign keeps its own", async () => {
+test("hub renders a phone sticky button to the builder entry", async () => {
   const hub = await render();
   const sticky = tagWith(hub, 'data-location="mobile_sticky"');
   assert.match(sticky, /href="\/resume-builder\/start"/);
   assert.match(sticky, /hubStickyCta/);
   assert.match(sticky, /aria-hidden="true"/);
   assert.match(hub, /data-location="mobile_sticky"[^>]*>Free Resume Preview/);
-
-  const campaign = await render("/?trade=hvac");
-  const campaignSticky = tagWith(campaign, 'data-location="mobile_sticky"');
-  assert.match(campaignSticky, /href="#resume-start"/);
-  assert.doesNotMatch(campaignSticky, /hubStickyCta/);
-  assert.match(campaign, /data-location="mobile_sticky"[^>]*>Build Free Preview/);
-  assert.doesNotMatch(campaign, /id="resume-quick-start"/);
 });
 
 test("start page keeps the guest start, sample and price above the email box", async () => {

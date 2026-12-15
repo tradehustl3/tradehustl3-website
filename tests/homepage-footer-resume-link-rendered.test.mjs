@@ -25,9 +25,3 @@ test("hub footer Resume Builder link goes to the builder start page", async () =
   assert.match(nav, /<a[^>]*href="\/resume-builder\/start"[^>]*>Resume Builder<\/a>/);
   assert.doesNotMatch(nav, /href="#resume-start"/);
 });
-
-test("campaign footer Resume Builder link keeps the visible on-page start point", async () => {
-  const html = await renderHome("/?trade=hvac");
-  assert.match(footerNav(html), /<a[^>]*href="#resume-start"[^>]*>Resume Builder<\/a>/);
-  assert.match(html, /id="resume-start"/);
-});
