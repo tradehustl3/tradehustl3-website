@@ -499,7 +499,7 @@ export default function BookPage() {
             {programHighlights.map((item) => <li key={item}>{item}</li>)}
           </ul>
           <dl className="book-schools-details">
-            <div><dt>Formats</dt><dd>Paperback, hardcover, or direct eBook (PDF). Each PDF is a personal license, so group copies go through a program request.</dd></div>
+            <div><dt>Formats</dt><dd>Paperback, hardcover, or direct eBook (PDF). Each PDF is a personal license, so group copies go through a program request. The Kindle and Google Play eBooks are for individual readers.</dd></div>
             <div><dt>Paperback ISBN</dt><dd>{BOOK_PAPERBACK_ISBN}</dd></div>
             <div><dt>Hardcover ISBN</dt><dd>{AMAZON_HARDCOVER.isbn}</dd></div>
             <div>
@@ -514,7 +514,17 @@ export default function BookPage() {
                 >
                   {brandText(TEACHERS_GUIDE.title)}
                 </a>{" "}
-                ({TEACHERS_GUIDE.pages} pages, ISBN {TEACHERS_GUIDE.isbn}) on Amazon
+                ({TEACHERS_GUIDE.pages} pages, ISBN {TEACHERS_GUIDE.isbn}) in paperback on Amazon, or the{" "}
+                <a
+                  className="text-link"
+                  href={GOOGLE_PLAY_TEACHERS_EDITION.url}
+                  rel="noopener"
+                  data-cta="google-play-teachers-edition"
+                  data-cta-location="book-schools"
+                >
+                  Teacher&apos;s Edition eBook
+                </a>{" "}
+                on Google Play
               </dd>
             </div>
           </dl>
@@ -658,7 +668,7 @@ export default function BookPage() {
           <div>
             <p className={promotion.eyebrow}>FOR EDUCATORS &amp; PROGRAMS</p>
             <h3 id="teachers-guide-title">TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide</h3>
-            <p>A separate printed companion for teachers, schools, and workforce programs.</p>
+            <p>A separate companion for teachers, schools, and workforce programs, in print and as an eBook.</p>
             <p>{TEACHERS_GUIDE.pages} pages · Paperback on Amazon · eBook on Google Play</p>
             <div className={promotion.teacherActions}>
               <a className="button button-primary" href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-availability">
