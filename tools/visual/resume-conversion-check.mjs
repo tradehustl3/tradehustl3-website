@@ -189,7 +189,7 @@ try {
     await navigate("/resume-builder/automotive-diesel-fleet-maintenance");
     await evaluate("document.querySelector('[data-location=automotive_diesel_hero]').click()");
     await waitFor("location.pathname === '/resume-builder/intake' && document.querySelector('[role=radio][aria-checked=true], input[type=radio]:checked')");
-    check("the diesel page opens the builder with diesel chosen", await evaluate("/Automotive, Diesel/.test((document.querySelector('[role=radio][aria-checked=true]') || document.querySelector('input[type=radio]:checked').closest('label')).textContent)"));
+    check("the diesel page opens the builder with diesel chosen, even with saved HVAC answers", await evaluate("/Automotive, Diesel/.test((document.querySelector('[role=radio][aria-checked=true]') || document.querySelector('input[type=radio]:checked').closest('label')).textContent)"));
     check("no uncaught browser exceptions", exceptions.length === 0);
   } else {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

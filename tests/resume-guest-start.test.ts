@@ -179,6 +179,11 @@ test("guest answers carry into the account, and contact and work history come af
   assert.match(wizard, /Your answers so far carry over, and everything after this saves to your account\./);
 });
 
+test("a link for a different trade than the saved guest answers opens on the trade step", () => {
+  assert.match(wizard, /const tradeChanged = Boolean\(requestedTrade && saved\?\.trade && saved\.trade !== requestedTrade\);/);
+  assert.match(wizard, /setStep\(saved && !tradeChanged && isTradeTrack\(guestData\.trade\) \? saved\.step : 0\);/);
+});
+
 test("the wizard records each guest step before the save, and only while signed out", () => {
   const wizard = readFileSync(new URL("../app/resume-builder/intake/wizard.tsx", import.meta.url), "utf8");
   const analytics = readFileSync(new URL("../app/resume-builder/funnel-analytics.tsx", import.meta.url), "utf8");

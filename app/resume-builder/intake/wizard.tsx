@@ -153,7 +153,10 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           if (guestTrade) guestData.trade = guestTrade;
           setGuest(true);
           setData(guestData);
-          setStep(saved && isTradeTrack(guestData.trade) ? saved.step : 0);
+          // A link for a different trade than the saved answers opens on the trade
+          // step, so the visitor sees the new choice before older answers are reused.
+          const tradeChanged = Boolean(requestedTrade && saved?.trade && saved.trade !== requestedTrade);
+          setStep(saved && !tradeChanged && isTradeTrack(guestData.trade) ? saved.step : 0);
           trackResumeGuestIntakeStarted();
           return;
         }
