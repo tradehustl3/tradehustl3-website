@@ -1099,6 +1099,9 @@ test("links the live Amazon paperback and Kindle editions and leads with the pap
   assert.match(formats, /AMAZON HARDCOVER<\/span><strong>\$(?:<!-- -->)?34\.99/);
   assert.match(formats, /href="https:\/\/www\.amazon\.com\/dp\/B0HSTJ78MP"[^>]*data-cta="amazon-hardcover"/);
   assert.match(formats, /id="teachers-guide"[\s\S]*href="https:\/\/www\.amazon\.com\/dp\/B0HT7LZHTP"[^>]*data-cta="amazon-teachers-guide"/);
+  assert.match(formats, /GOOGLE PLAY eBOOK<\/span><strong>\$(?:<!-- -->)?9\.99/);
+  assert.match(formats, /href="https:\/\/play\.google\.com\/store\/books\/details\?id=2NAoEgAAQBAJ"[^>]*data-cta="google-play-ebook"/);
+  assert.match(formats, /id="teachers-guide"[\s\S]*href="https:\/\/play\.google\.com\/store\/books\/details\?id=DQY1EgAAQBAJ"[^>]*data-cta="google-play-teachers-edition"/);
 
   // Purchase clicks are measurable through the shared CTA analytics.
   assert.match(html, /data-cta="amazon-paperback"/);

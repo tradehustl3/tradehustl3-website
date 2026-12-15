@@ -24,6 +24,7 @@ import {
   BOOK_PARTNERSHIPS_EMAIL,
   DIRECT_EBOOK,
   GOOGLE_PLAY_EBOOK,
+  GOOGLE_PLAY_TEACHERS_EDITION,
   TEACHERS_GUIDE,
 } from "./editions";
 import { BOOK_CHAPTER_COUNT as CHAPTER_COUNT, BOOK_PARTS as chapterParts, BOOK_PROGRAM_HIGHLIGHTS as programHighlights } from "./chapters";
@@ -188,7 +189,7 @@ const faqs: Array<{ question: string; answer: ReactNode }> = [
   {
     question: "Is there a Teacher's Guide?",
     answer: <>
-      Yes. The {TEACHERS_GUIDE.pages}-page TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide is a separate printed companion for educators and programs. <a href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-faq">Buy the Teacher&apos;s Guide on Amazon</a>.
+      Yes. The {TEACHERS_GUIDE.pages}-page TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide is a separate companion for educators and programs, with lesson plans, an answer key, and reproducible student masters. Get the <a href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-faq">paperback on Amazon</a> or the <a href={GOOGLE_PLAY_TEACHERS_EDITION.url} rel="noopener" data-cta="google-play-teachers-edition" data-cta-location="book-faq">Teacher&apos;s Edition eBook on Google Play</a>.
     </>,
   },
   {
@@ -579,7 +580,7 @@ export default function BookPage() {
         <p className="section-label">/ AVAILABILITY</p>
         <h2 id="final-cta-title">PICK YOUR FORMAT.<br /><span>AVAILABLE NOW.</span></h2>
         <p>
-          The paperback, hardcover, and Kindle editions are sold and delivered by Amazon. The direct eBook is a PDF from TRADE <i className="brand-hustl3">HUSTL3</i>, delivered by email after secure checkout.
+          The paperback, hardcover, and Kindle editions are sold and delivered by Amazon. The Google Play eBook is sold and delivered by Google Play Books. The direct eBook is a PDF from TRADE <i className="brand-hustl3">HUSTL3</i>, delivered by email after secure checkout.
         </p>
         <div className="availability-grid">
           <article className="availability-featured">
@@ -625,6 +626,20 @@ export default function BookPage() {
             </a>
           </article>
           <article>
+            <span>GOOGLE PLAY eBOOK</span>
+            <strong>${GOOGLE_PLAY_EBOOK.price}</strong>
+            <small>Read in the Google Play Books app on Android, iPhone, and the web</small>
+            <a
+              className="button button-outline"
+              href={GOOGLE_PLAY_EBOOK.url}
+              rel="noopener"
+              data-cta="google-play-ebook"
+              data-cta-location="book-availability"
+            >
+              Buy on Google Play <span>↗</span>
+            </a>
+          </article>
+          <article>
             <span>DIRECT eBOOK</span>
             <strong>${DIRECT_EBOOK.price}</strong>
             <small>Available now · secure PDF delivered by email after payment</small>
@@ -644,10 +659,15 @@ export default function BookPage() {
             <p className={promotion.eyebrow}>FOR EDUCATORS &amp; PROGRAMS</p>
             <h3 id="teachers-guide-title">TRADE <i className="brand-hustl3">HUSTL3</i> Teacher&apos;s Guide</h3>
             <p>A separate printed companion for teachers, schools, and workforce programs.</p>
-            <p>{TEACHERS_GUIDE.pages} pages · Paperback · Available on Amazon</p>
-            <a className="button button-primary" href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-availability">
-              Buy the Teacher&apos;s Guide
-            </a>
+            <p>{TEACHERS_GUIDE.pages} pages · Paperback on Amazon · eBook on Google Play</p>
+            <div className={promotion.teacherActions}>
+              <a className="button button-primary" href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="book-availability">
+                Buy the Paperback
+              </a>
+              <a className="button button-outline" href={GOOGLE_PLAY_TEACHERS_EDITION.url} rel="noopener" data-cta="google-play-teachers-edition" data-cta-location="book-availability">
+                eBook on Google Play <span>↗</span>
+              </a>
+            </div>
           </div>
         </article>
         <p className="purchase-terms"><strong>Direct eBook: Secure checkout powered by Stripe · One-time purchase · No subscription.</strong></p>
