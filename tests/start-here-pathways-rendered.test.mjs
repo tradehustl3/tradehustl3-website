@@ -148,3 +148,21 @@ test("/educators pairs all 21 chapters with live free pages and offers the Teach
   assert.doesNotMatch(updatesBox, /checked|required/, "the updates box starts unticked and is not required");
   assert.doesNotMatch(html, /By sending, you agree to receive/, "sending a request no longer signs anyone up");
 });
+
+test("/educators shows the Teacher's Guide price and how schools pay", async () => {
+  const html = (await page("/educators")).replace(/<!-- -->/g, "");
+  const pricing = html.slice(html.indexOf('id="pricing"'), html.indexOf('aria-labelledby="chapters-title"'));
+  assert.ok(pricing.length > 0, "pricing section renders before the chapter table");
+  assert.match(pricing, />\$79</, "shows the $79 list price");
+  assert.match(pricing, /per Teacher(?:&#x27;|')s Guide/);
+  assert.match(pricing, /href="https:\/\/www\.amazon\.com\/dp\/B0HT7LZHTP"[^>]*data-cta-location="educators-pricing"/);
+  assert.match(pricing, /href="#program-copies"[^>]*data-cta="classroom-set-quote"[^>]*>\s*Classroom sets: request a quote/);
+  assert.match(pricing, /purchase order/);
+  assert.match(pricing, /card or bank transfer, due in 30 days/);
+  assert.match(pricing, /W-9 on request/);
+  assert.match(pricing, /href="mailto:partners@tradehustl3\.com"/);
+  // No set price for classroom sets is promised yet.
+  assert.doesNotMatch(pricing, /discount|% off|per set/i);
+  const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("");
+  assert.match(ld, /"price":"79\.00","priceCurrency":"USD"/, "structured data carries the same price");
+});

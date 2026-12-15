@@ -32,8 +32,9 @@ export const AMAZON_HARDCOVER = {
 
 /**
  * Instructor companion sold as a printed paperback, published 2026-11-28.
- * ISBN and print length verified on Amazon.com 2026-11-28; list price from
- * the KDP Bookshelf. Kept off the public price list (schools are contact-only).
+ * ISBN and print length verified on Amazon.com 2026-11-28. List price $79
+ * (KDP Bookshelf); the owner approved showing it on /educators on 2026-12-15.
+ * /book still keeps school pricing off its page (schools use the request form).
  */
 export const TEACHERS_GUIDE = {
   title: "TRADE HUSTL3 Teacher's Guide",
@@ -41,6 +42,7 @@ export const TEACHERS_GUIDE = {
   url: "https://www.amazon.com/dp/B0HT7LZHTP",
   isbn: "9798146787626",
   pages: 364,
+  price: "79.00",
 } as const;
 
 export const AMAZON_KINDLE = {

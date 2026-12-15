@@ -53,7 +53,18 @@
 .checks li { position: relative; padding-left: 30px; font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
 .checks li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 22px; color: var(--red); font-weight: 800; text-align: center; }
 
+/* Price and how schools pay: a raised price slab beside the ways to order. */
+.priceGrid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.priceCard { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px 24px; border: 2px solid var(--navy); border-radius: 12px; background: linear-gradient(#fff, #f6faff); }
+.priceAmount { margin: 0; font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 56px; line-height: 1; color: var(--navy); text-shadow: var(--th3-3d-raised); }
+.priceLabel { margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--ink-soft); }
+.payWays { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.payWays li { padding: 14px 16px; border-left: 4px solid var(--gold); border-radius: 0 8px 8px 0; background: #f1f6fb; font-size: 16px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.payWays strong { color: var(--navy); }
+
 @media (max-width: 760px) {
+  .priceGrid { grid-template-columns: 1fr; }
+  .priceCard > a:first-of-type { align-self: stretch; justify-content: center; }
   .heroGrid { grid-template-columns: 1fr; }
   .heroCover { order: -1; }
   .heroCover img { width: min(50vw, 210px); transform: rotateY(-12deg); }
