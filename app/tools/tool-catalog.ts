@@ -126,8 +126,6 @@ export const TOOL_PICKS: readonly ToolPick[] = [
       width: 600,
       height: 600,
       source: "https://www.malcotools.com/product/malco-c-rhex-cleanable-reversible-magnetic-hex-driver-1-4-5-16-socket-with-2-shaft-length-mshc-single-pack/",
-      publicationApprovedOn: "2026-12-14",
-      permissionSource: "Malco marketing written website-use permission; supplied MSHC Media Stack, Malco_MSHC_CAT1.png.",
     },
     approvedOn: "2026-12-09",
     lastCheckedOn: "2026-12-09",

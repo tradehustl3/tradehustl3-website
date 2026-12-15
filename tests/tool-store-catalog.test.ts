@@ -137,7 +137,7 @@ test("every trade and stage has a sourced product available for owner review", (
 
 test("all 27 products are owner approved while uncleared photos stay out of publication", () => {
   assert.equal(approvedPicks().length, 27);
-  assert.deepEqual(publishablePicks().map(({ id }) => id), ["malco-mshc"]);
+  assert.deepEqual(publishablePicks(), [], "homepage photo approval must not activate featured affiliate cards on /tools");
   assert.equal(isToolStoreLive(), false);
   const noPhotos = fullTrade("hvac").map((entry) => ({ ...entry, image: undefined }));
   assert.equal(isTradeLive("hvac", noPhotos), false);
@@ -161,7 +161,7 @@ test("the featured tools link independently to the book and label paid links", (
   assert.match(store, /No tool purchase needed/);
 });
 
-test("the homepage uses the cleared Malco asset across both placements without opening unfinished lists", () => {
+test("the homepage uses the cleared Malco asset across both placements without activating Tools affiliate cards", () => {
   const guide = homeGuide();
   const photo = "/tools/products/malco-mshc-official.webp";
   for (const slug of ["hvac", "facilities-maintenance"]) {
