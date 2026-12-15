@@ -163,6 +163,9 @@ test("educator table pairs all 21 printed chapters with a free page", () => {
   assert.deepEqual(rows.map((row) => row.title), [...BOOK_CHAPTERS]);
   assert.deepEqual(Object.keys(CHAPTER_PAIRINGS).sort(), [...BOOK_CHAPTERS].sort(), "no stale pairings");
   for (const row of rows) assert.ok(row.pairing.href.startsWith("/"), row.title);
+  for (const row of rows) if (row.pairing.also) assert.ok(row.pairing.also.href.startsWith("/"), row.title);
+  const mechanical = rows.find((row) => row.title.startsWith("Mechanical Trades"));
+  assert.deepEqual([mechanical?.pairing.href, mechanical?.pairing.also?.href], ["/pathways/hvac", "/pathways/plumbing"]);
 });
 
 test("program request form offers the Teacher's Guide", () => {

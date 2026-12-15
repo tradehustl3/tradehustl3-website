@@ -365,6 +365,10 @@
 .program-inquiry-form .form-status.is-error { color: #ff8f7f; }
 .program-inquiry-form .form-status.is-success { color: #64d69b; }
 .program-inquiry-consent { color: #8a99a4; font-size: 11px; line-height: 1.6; }
+/* Optional updates box: a real checkbox with a sentence-case label, finger-sized on phones. */
+.program-inquiry-form .program-inquiry-updates label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; color: var(--cream); font: 600 15px/1.45 var(--font-body), system-ui, sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.program-inquiry-form .program-inquiry-updates label span { color: inherit; font-weight: inherit; letter-spacing: 0; }
+.program-inquiry-form .program-inquiry-updates input { flex: none; width: 22px; min-height: 22px; height: 22px; margin: 1px 0 0; padding: 0; accent-color: var(--gold); cursor: pointer; }
 .program-inquiry-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .book-schools-email { margin: 18px 0 0; color: #9fb0bd; font-size: 13px; }
 .book-schools-email a { color: var(--gold); font-weight: 800; overflow-wrap: anywhere; }

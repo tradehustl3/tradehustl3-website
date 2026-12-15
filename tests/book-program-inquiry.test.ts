@@ -36,6 +36,15 @@ test("parses a valid inquiry and normalizes its fields", () => {
   assert.equal(result.inquiry.email, "dana.price@example.edu");
   assert.equal(result.inquiry.copies, 30);
   assert.equal(result.inquiry.message, "Spring cohort.\n\nStarts in January.");
+  assert.equal(result.inquiry.updatesOptIn, false, "no updates unless the box is ticked");
+});
+
+test("counts only an explicit true as an updates opt-in", () => {
+  for (const [value, expected] of [[true, true], [false, false], ["on", false], ["true", false], [1, false], [undefined, false]] as const) {
+    const result = parseProgramInquiry({ ...VALID, updatesOptIn: value });
+    assert.equal(result.kind, "valid");
+    if (result.kind === "valid") assert.equal(result.inquiry.updatesOptIn, expected, String(value));
+  }
 });
 
 test("accepts every program type and format the form offers", () => {
@@ -91,6 +100,7 @@ test("escapes every submitted value in the partners notification", () => {
   assert.match(htmlContent, /&amp; more/);
   assert.match(subject, /30 copies/);
   assert.match(htmlContent, /Do not quote bulk pricing/);
+  assert.match(htmlContent, /Book updates<\/td><td[^>]*>No</);
 });
 
 type Call = { sql: string; values: unknown[] };
@@ -142,10 +152,10 @@ function post(body: unknown, headers: Record<string, string> = {}) {
   });
 }
 
-test("stores the inquiry, notifies the partners inbox, and tags the Brevo contact", async () => {
+test("stores the inquiry, notifies the partners inbox, and tags the Brevo contact when updates are ticked", async () => {
   const h = harness();
   try {
-    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.equal((await response.json() as { ok: boolean }).ok, true);
 
@@ -185,10 +195,24 @@ test("keeps the inquiry when the notification fails, without logging personal da
   }
 });
 
+test("sends a request without adding the sender to the marketing list when updates are not ticked", async () => {
+  const h = harness();
+  try {
+    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    assert.equal(response.status, 200);
+    assert.ok(h.dbCalls.some((call) => /INSERT INTO book_program_inquiries/.test(call.sql)), "request still stored");
+    assert.equal(h.emails.length, 1, "partners inbox still notified");
+    assert.deepEqual(h.synced, []);
+    assert.deepEqual(h.queued, []);
+  } finally {
+    h.restore();
+  }
+});
+
 test("queues the Brevo contact sync when it fails", async () => {
   const h = harness({ syncContact: async () => { throw new Error("Brevo down"); } });
   try {
-    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.deepEqual(h.queued, [{ email: "dana.price@example.edu", payload: { interest: PROGRAM_INQUIRY_INTEREST, source: PROGRAM_INQUIRY_SOURCE } }]);
   } finally {

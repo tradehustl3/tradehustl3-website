@@ -57,6 +57,11 @@ export type ProgramInquiry = {
   copies: number;
   neededBy: string;
   message: string;
+  /**
+   * True only when the sender ticked the optional "send me updates" box.
+   * Sending a program request never adds anyone to the marketing list by itself.
+   */
+  updatesOptIn: boolean;
 };
 
 export type ParseResult =
@@ -136,7 +141,11 @@ export function parseProgramInquiry(body: Record<string, unknown>): ParseResult 
 
   return {
     kind: "valid",
-    inquiry: { organization, contactName, email, role, programType, format, copies: copiesRaw, neededBy, message },
+    inquiry: {
+      organization, contactName, email, role, programType, format, copies: copiesRaw, neededBy, message,
+      // Only an explicit JSON true counts: a missing field, a string or any other value is "no".
+      updatesOptIn: body.updatesOptIn === true,
+    },
   };
 }
 
@@ -160,6 +169,7 @@ export function renderProgramInquiryNotification(inquiry: ProgramInquiry, inquir
     ["Format", inquiry.format],
     ["Estimated copies", inquiry.copies.toLocaleString("en-US")],
     ["Needed by", inquiry.neededBy || "Not given"],
+    ["Book updates", inquiry.updatesOptIn ? "Yes, opted in" : "No"],
   ];
   const tableRows = rows
     .map(([label, value]) => `<tr><td style="padding:6px 12px 6px 0;color:#5b6770;white-space:nowrap">${escapeHtml(label)}</td><td style="padding:6px 0;color:#071a2b;font-weight:600">${escapeHtml(value)}</td></tr>`)
@@ -316,12 +326,15 @@ export async function handleProgramInquiry(
     });
   }
 
-  const contact = { email: inquiry.email, interest: PROGRAM_INQUIRY_INTEREST, source: PROGRAM_INQUIRY_SOURCE };
-  try {
-    await deps.syncContact(contact);
-  } catch (error) {
-    deps.logEvent("book_program_inquiry_contact_sync_deferred", "warning", { inquiryId });
-    await deps.queueContactSync(inquiry.email, { interest: contact.interest, source: contact.source }, error);
+  // The marketing list only gets people who ticked the optional updates box.
+  if (inquiry.updatesOptIn) {
+    const contact = { email: inquiry.email, interest: PROGRAM_INQUIRY_INTEREST, source: PROGRAM_INQUIRY_SOURCE };
+    try {
+      await deps.syncContact(contact);
+    } catch (error) {
+      deps.logEvent("book_program_inquiry_contact_sync_deferred", "warning", { inquiryId });
+      await deps.queueContactSync(inquiry.email, { interest: contact.interest, source: contact.source }, error);
+    }
   }
 
   if (deps.queueCrmLead) {

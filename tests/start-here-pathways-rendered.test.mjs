@@ -142,4 +142,9 @@ test("/educators pairs all 21 chapters with live free pages and offers the Teach
   assert.ok(html.includes('id="program-copies"'));
   assert.match(html, /<option value="Teacher&#x27;s Guide">|<option value="Teacher's Guide">/);
   assert.match(html, /<option value="Book \+ Teacher&#x27;s Guide">|<option value="Book \+ Teacher's Guide">/);
+  assert.ok(html.includes('data-destination="/pathways/plumbing" data-item="chapter_9"'), "chapter 9 also pairs with the plumbing path");
+  const updatesBox = html.match(/<input[^>]*name="updatesOptIn"[^>]*>/)?.[0] ?? "";
+  assert.match(updatesBox, /type="checkbox"/, "email updates are an optional box");
+  assert.doesNotMatch(updatesBox, /checked|required/, "the updates box starts unticked and is not required");
+  assert.doesNotMatch(html, /By sending, you agree to receive/, "sending a request no longer signs anyone up");
 });

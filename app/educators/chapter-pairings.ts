@@ -9,7 +9,9 @@ import { LANE_FINDER_PATH, START_HERE_PATH, startPathHref } from "../start-here/
  * reproduce the book. Keyed by the printed chapter title in app/book/chapters.ts;
  * tests/educators.test.mjs fails if a chapter is missing or a page isn't live.
  */
-export type ChapterPairing = { label: string; href: string };
+export type ChapterLink = { label: string; href: string };
+/** One free page per chapter, plus an optional second page when the chapter covers two trades. */
+export type ChapterPairing = ChapterLink & { also?: ChapterLink };
 
 export const CHAPTER_PAIRINGS: Readonly<Record<string, ChapterPairing>> = {
   "What a Skilled Trade Really Is": { label: "Trade families and job titles", href: "/resume-examples" },
@@ -20,7 +22,11 @@ export const CHAPTER_PAIRINGS: Readonly<Record<string, ChapterPairing>> = {
   "Trade Myths That Keep People Broke": { label: "OSHA card myth check", href: "/resources/certifications/osha-outreach-10-30#myth-check" },
   "The Different Types of Skilled Trades": { label: "Compare all trade families", href: "/resume-examples" },
   "Construction Trades": { label: "Construction and carpentry career path", href: "/pathways/construction" },
-  "Mechanical Trades: HVAC, Plumbing, Pipefitting, and Refrigeration": { label: "HVAC career path", href: "/pathways/hvac" },
+  "Mechanical Trades: HVAC, Plumbing, Pipefitting, and Refrigeration": {
+    label: "HVAC career path",
+    href: "/pathways/hvac",
+    also: { label: "Plumbing and pipefitting career path", href: "/pathways/plumbing" },
+  },
   "Electrical and Power Trades": { label: "Electrical career path", href: "/pathways/electrical" },
   "Industrial, Energy, and Infrastructure Trades": { label: "Industrial maintenance job titles", href: "/resume-examples#industrial-warehouse-maintenance" },
   "Fabrication and Precision Trades": { label: "Welding and fabrication career path", href: "/pathways/welding" },
