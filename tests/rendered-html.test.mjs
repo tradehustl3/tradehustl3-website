@@ -1144,6 +1144,7 @@ test("book page offers a contact-only path for schools and programs", async () =
   assert.match(schools, /FOR SCHOOLS &amp; PROGRAMS/);
   assert.match(schools, /href="mailto:partners@tradehustl3\.com\?subject=/);
   assert.match(schools, /href="https:\/\/www\.amazon\.com\/dp\/B0HT7LZHTP"[^>]*data-cta="amazon-teachers-guide"/);
+  assert.match(schools, /href="https:\/\/play\.google\.com\/store\/books\/details\?id=DQY1EgAAQBAJ"[^>]*data-cta="google-play-teachers-edition"/);
   // No bulk pricing is promised before it exists.
   assert.doesNotMatch(schools, /\$\d|discount|% off/i);
   // A real request form captures the program's details; email stays as a fallback.
