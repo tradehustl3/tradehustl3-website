@@ -10,11 +10,9 @@ import fi from "./home-first-impression.module.css";
  */
 export function SiteHeader({
   onHome = false,
-  campaign = false,
   current,
 }: {
   onHome?: boolean;
-  campaign?: boolean;
   /** href of the shortcut for the section this page belongs to, e.g. "/resources". */
   current?: string;
 }) {
@@ -24,7 +22,7 @@ export function SiteHeader({
         <Link className={fi.brand} href={onHome ? "#top" : "/"} aria-label="TRADE HUSTL3 home">
           <BrandLockup />
         </Link>
-        <HomeNavigation campaign={campaign} onHome={onHome} current={current} />
+        <HomeNavigation onHome={onHome} current={current} />
       </div>
     </header>
   );

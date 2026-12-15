@@ -94,7 +94,7 @@ test("homepage Know Your Trade data: seven picks, at most four credentials, gene
     const generalIndex = trade.credentials.findIndex((credential) => credential.slug === "osha-outreach-10-30");
     const specific = trade.credentials.filter((credential) => !["osha-outreach-10-30", "state-trade-license"].includes(credential.slug));
     if (generalIndex >= 0 && specific.length > 0) assert.ok(generalIndex >= specific.length, `${trade.slug}: OSHA listed before trade-specific credentials`);
-    assert.match(trade.builderHref, /^\/\?trade=[a-z0-9-]+#resume-start$/, `${trade.slug} keeps its trade into the builder`);
+    assert.equal(trade.builderHref, TRADE_CAREER_FAMILIES.find((family) => family.slug === trade.slug)?.guideHref, `${trade.slug} links to its own page`);
   }
   assert.equal(trades[0].credentials[0].slug, "epa-608");
   for (const myth of knowYourTradeMyths()) assert.match(myth.href, /^\/resources\/certifications(?:\/|#)[a-z0-9-]+$/);
@@ -143,14 +143,11 @@ test("audit fixes (Oct 21): CAMT is for life, NATE lists both pathways, NCCER tr
   assert.match(aws.renewal, /every six months/);
 });
 
-test("every one of the 14 builder tracks has a campaign headline, and every family resolves to a builder entry", async () => {
-  const { CAMPAIGN_HEADLINES } = await import("../app/home-hero-trades");
-  const { TRADE_TRACKS } = await import("../app/resume-builder/trade-content");
-  const { intakeEntryHref, resolveTradeParam } = await import("../app/resume-builder/trade-preselect");
-  assert.deepEqual(Object.keys(CAMPAIGN_HEADLINES).sort(), [...TRADE_TRACKS].sort());
+test("every family resolves to a trade page and a builder entry", async () => {
+  const { intakeWizardHref, resolveTradeParam, tradePageHref } = await import("../app/resume-builder/trade-preselect");
   for (const family of TRADE_CAREER_FAMILIES) {
-    const href = intakeEntryHref(family.builderTrack);
-    const slug = new URL(href, "https://tradehustl3.com").searchParams.get("trade");
+    assert.equal(family.guideHref, tradePageHref(family.builderTrack), `${family.slug} trade page`);
+    const slug = new URL(intakeWizardHref(family.builderTrack), "https://tradehustl3.com").searchParams.get("trade");
     assert.equal(resolveTradeParam(slug), family.builderTrack, `${family.slug} round-trips through ?trade=`);
   }
 });

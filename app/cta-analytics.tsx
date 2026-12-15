@@ -14,7 +14,7 @@ import { SCROLL_SETTLE_MS, shouldShowStickyCta, sitsInStickyBand } from "./mobil
  * appears only after the hero has been scrolled past and hides again when
  * the final CTA is visible. The rules themselves live in ./mobile-sticky-cta.
  */
-export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "default" | "hub" | "campaign" } = {}) {
+export function CtaAnalytics({ stickyLayout = "default" }: { stickyLayout?: "default" | "hub" } = {}) {
   useEffect(() => {
     function onClick(event: MouseEvent) {
       const target = event.target as HTMLElement | null;

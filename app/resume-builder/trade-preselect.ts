@@ -1,11 +1,10 @@
 /**
  * Trade preselection for the guided Resume Builder intake.
  *
- * Trade-specific SEO landing pages (for example `/resume-builder/hvac`) send
- * visitors into the *existing* intake flow with their trade already chosen.
- * There is no second intake system: the landing CTA points at the homepage
- * Resume Builder entry (`/?trade=<slug>#resume-start`), AccountStart threads
- * the slug into the "continue" link, and the wizard reads it on load. A short-lived
+ * Each trade family has its own page (for example `/resume-builder/hvac`) whose
+ * buttons open the *existing* intake with that trade already chosen
+ * (`/resume-builder/intake?trade=<slug>`). There is no second intake system.
+ * Older `/?trade=<slug>` links redirect to the trade's page. A short-lived
  * `localStorage` note bridges the magic-link email round trip, where the query
  * string cannot survive.
  *
@@ -100,20 +99,25 @@ export function slugForTradeTrack(track: TradeTrack): string {
   return CANONICAL_TRADE_SLUG[track];
 }
 
-/** Homepage entry URL that carries a preselected trade (the primary landing-page CTA target). */
-export function intakeEntryHref(track: TradeTrack): string {
-  return `/?trade=${slugForTradeTrack(track)}#resume-start`;
+/** Trade pages whose address is not the canonical intake slug. */
+const TRADE_PAGE_SLUG: Partial<Record<TradeTrack, string>> = {
+  "Roadwork, Paving, Concrete & Heavy Equipment": "heavy-equipment-operator",
+};
+
+/** The trade's own page. Every builder track has one, and it covers that trade only. */
+export function tradePageHref(track: TradeTrack): string {
+  return `/resume-builder/${TRADE_PAGE_SLUG[track] ?? slugForTradeTrack(track)}`;
 }
 
 /**
  * The Resume Builder's own start page (sample, price, steps and the "Pick your
  * trade and start" button). Links from guides, resources and policy pages use it
  * when no trade is known: "/#resume-start" opens a folded section in the middle
- * of the book-first homepage instead. Trade pages keep intakeEntryHref.
+ * of the book-first homepage instead. Trade pages use intakeWizardHref.
  */
 export const BUILDER_START_HREF = "/resume-builder/start";
 
-/** Direct intake URL with a preselected trade (used once an account is verified). */
+/** Guided intake with the trade already chosen: the target of every trade-page button. */
 export function intakeWizardHref(track: TradeTrack): string {
   return `/resume-builder/intake?trade=${slugForTradeTrack(track)}`;
 }

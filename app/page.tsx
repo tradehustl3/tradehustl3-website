@@ -3,8 +3,8 @@ import {homeGuide} from './home-guide';
 import { manrope } from './home-fonts';
 import './home-experience.css';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { CtaAnalytics } from './cta-analytics';
 import { RevealHashTarget } from './reveal-hash-target';
 import { homeBodyFont, homeDisplayFont } from './home-fonts';
@@ -19,11 +19,9 @@ import footerPolish from './home-footer-polish.module.css';
 import hubStyles from './home-storefront.module.css';
 import { FreeGuides } from './home-free-guides';
 import { isToolStoreLive, toolStorePath } from './tools/tool-catalog';
-import { ResumeFirstBody, ResumeFirstTop } from './home-resume-first';
 import { KnowYourTrade } from './home-know-your-trade';
 import { knowYourTradeMyths, knowYourTradeTrades } from './home-know-your-trade-data';
-import { heroTradeFromParam } from './home-hero-trades';
-import { resolveTradeParam } from './resume-builder/trade-preselect';
+import { resolveTradeParam, tradePageHref } from './resume-builder/trade-preselect';
 import { ResumeBuilderStartAnalytics, ResumeStartClickAnalytics } from './resume-builder/funnel-analytics';
 import './resume-builder/rb-foundation.css';
 import styles from './home-traffic-director.module.css';
@@ -103,41 +101,43 @@ function HubHome() {
   );
 }
 
+/** The trade's own page for a `?trade=` visit, with campaign parameters kept. */
+function tradeRedirect(params: Record<string, string | string[] | undefined>): string | null {
+  const track = resolveTradeParam(typeof params.trade === 'string' ? params.trade : null);
+  if (!track) return null;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (key === 'trade' || value === undefined) continue;
+    for (const item of Array.isArray(value) ? value : [value]) query.append(key, item);
+  }
+  const suffix = query.toString();
+  return suffix ? `${tradePageHref(track)}?${suffix}` : tradePageHref(track);
+}
+
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
-  // Render a ?trade= from a trade landing page or campaign on the server, so the
-  // hero never swaps its headline after hydration (and works without JavaScript).
-  const { trade } = await searchParams;
-  const tradeParam = typeof trade === 'string' ? trade : null;
-  const initialTrade = heroTradeFromParam(tradeParam);
-  // Campaign and trade-landing visits (?trade= for any of the 14 builder tracks)
-  // keep the resume-first layout; everyone else gets the hub homepage.
-  const campaignTrack = resolveTradeParam(tradeParam);
-  const isCampaignVisit = campaignTrack !== null;
+  // Older links, ads and emails use /?trade=<slug>. Each trade now has a page of
+  // its own, so send them there instead of to a page that lists every trade.
+  const tradePage = tradeRedirect(await searchParams);
+  if (tradePage) redirect(tradePage);
 
   return (
-    <main className={`${manrope.variable} ${styles.page} ${isCampaignVisit ? "" : hubStyles.hubPage}`}>
-      <CtaAnalytics stickyLayout={isCampaignVisit ? "campaign" : "hub"} />
+    <main className={`${manrope.variable} ${styles.page} ${hubStyles.hubPage}`}>
+      <CtaAnalytics stickyLayout="hub" />
       <RevealHashTarget />
-      {/* Campaign visits land on the builder itself; hub visits count only once the start section is on screen. */}
-      <ResumeBuilderStartAnalytics trigger={isCampaignVisit ? 'mount' : 'visible'} />
+      {/* Hub visits count as a builder start only once the start section is on screen. */}
+      <ResumeBuilderStartAnalytics trigger="visible" />
       <ResumeStartClickAnalytics />
       <div id="top" className={`${fi.top} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
-        <SiteHeader onHome campaign={isCampaignVisit} />
+        <SiteHeader onHome />
 
-        {isCampaignVisit ? (
-          <ResumeFirstTop initialTradeId={initialTrade?.id ?? null} campaignTrack={initialTrade ? null : campaignTrack} />
-        ) : (
-          <HubHome />
-        )}
+        <HubHome />
       </div>
 
-      {isCampaignVisit ? <ResumeFirstBody /> : null}
-
-      <footer data-th3-footer="" className={`${styles.footer} ${footerPolish.footerPolish}`} data-site-footer data-campaign-footer={isCampaignVisit || undefined}>
-        {!isCampaignVisit ? <BrandFooter/> : <div className={styles.footerBrand}><Image className={styles.footerMark} src="/optimized/th3-logo-header.webp" alt="TRADE HUSTL3 logo" width={248} height={160} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>}
+      <footer data-th3-footer="" className={`${styles.footer} ${footerPolish.footerPolish}`} data-site-footer>
+        <BrandFooter/>
         <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
         <nav aria-label="Footer links">
-          <Link href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}>Resume Builder</Link>
+          <Link href="/resume-builder/start">Resume Builder</Link>
           <Link href="/resources">Resource Center</Link>
           <Link href="/start-here">Start Here</Link>
           <a href="/start-here/lane-finder">Lane Finder</a>
@@ -166,14 +166,14 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
           CtaAnalytics shows it only after the homepage actions, and never while a book
           or other offer section is on screen. */}
       <Link
-        href={isCampaignVisit ? "#resume-start" : "/resume-builder/start"}
-        className={isCampaignVisit ? styles.mobileStickyCta : `${styles.mobileStickyCta} ${styles.hubStickyCta}`}
+        href="/resume-builder/start"
+        className={`${styles.mobileStickyCta} ${styles.hubStickyCta}`}
         data-analytics-event="cta_click"
         data-location="mobile_sticky"
         data-item="resume_builder"
         aria-hidden="true"
         tabIndex={-1}
-      >{isCampaignVisit ? "Build Free Preview" : "Free Resume Preview"} <span aria-hidden="true">→</span></Link>
+      >Free Resume Preview <span aria-hidden="true">→</span></Link>
     </main>
   );
 }

@@ -7,15 +7,16 @@ export type TradeCareerFamily = {
   resumeFocus: string;
   roles: readonly string[];
   builderTrack: TradeTrack;
-  guideHref?: string;
+  /** The family's own trade page (`/resume-builder/<trade>`). */
+  guideHref: string;
 };
 
 /**
  * The public TRADE HUSTL3 career map.
  *
  * A role listed here counts as one mapped job title. It does not count as a
- * resume template or a dedicated SEO page. `guideHref` is present only when a
- * live, trade-specific guided builder page already exists.
+ * resume template or a dedicated SEO page. Every family has one live,
+ * trade-specific page of its own, at `guideHref`.
  */
 export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
   {
@@ -188,6 +189,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Freight, passenger, specialty, local-route, public-service, and private transportation careers—not just Class A trucking.",
     resumeFocus: "License class and endorsements, equipment, route type, mileage, passengers or stops, inspection record, safety, and on-time performance.",
     builderTrack: "Commercial Driving & Transportation",
+    guideHref: "/resume-builder/commercial-driving-transportation",
     roles: [
       "Class A CDL Driver",
       "Class B CDL Driver",
@@ -224,6 +226,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Receiving, storage, picking, inventory, dock, distribution, fulfillment, and material-movement work.",
     resumeFocus: "Units, orders, pallets, accuracy, equipment authorizations, warehouse systems, dock or zone scope, productivity, and safety.",
     builderTrack: "Warehouse, Logistics & Material Handling",
+    guideHref: "/resume-builder/warehouse-logistics-material-handling",
     roles: [
       "Warehouse Associate",
       "Forklift Operator",
@@ -248,6 +251,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Production, distribution, conveyor, packaging, controls, reliability, and plant-equipment maintenance.",
     resumeFocus: "Assets supported, PM and downtime results, electrical and mechanical systems, controls, parts, CMMS use, and root-cause repairs.",
     builderTrack: "Industrial & Warehouse Maintenance",
+    guideHref: "/resume-builder/industrial-warehouse-maintenance",
     roles: [
       "Industrial Maintenance Technician",
       "Maintenance Mechanic",
@@ -272,6 +276,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Commercial and residential landscape care, irrigation, turf, tree work, grounds, and seasonal services.",
     resumeFocus: "Acres or properties covered, routes, equipment, applications, irrigation zones, crew size, seasonal work, and quality or safety results.",
     builderTrack: "Landscaping & Grounds Maintenance",
+    guideHref: "/resume-builder/landscaping-grounds-maintenance",
     roles: [
       "Landscaper",
       "Groundskeeper",
@@ -320,6 +325,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Residential and commercial roofing, sheet metal, waterproofing, siding, gutters, and exterior systems.",
     resumeFocus: "Roof or exterior system, squares or linear feet, tear-off and install scope, equipment, inspections, crew size, and leak-free results.",
     builderTrack: "Roofing & Exterior Trades",
+    guideHref: "/resume-builder/roofing-exterior-trades",
     roles: [
       "Roofer",
       "Commercial Roofer",
@@ -341,6 +347,7 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     description: "Cars, trucks, buses, trailers, fleets, heavy equipment, mobile service, and shop operations.",
     resumeFocus: "Vehicle and equipment classes, diagnostics, repair orders, turnaround time, certifications, preventive maintenance, and fleet uptime.",
     builderTrack: "Automotive, Diesel & Fleet Maintenance",
+    guideHref: "/resume-builder/automotive-diesel-fleet-maintenance",
     roles: [
       "Automotive Technician",
       "Diesel Technician",
@@ -360,8 +367,6 @@ export const TRADE_CAREER_FAMILIES: readonly TradeCareerFamily[] = [
     ],
   },
 ];
-
-export const DETAILED_GUIDE_FAMILIES = TRADE_CAREER_FAMILIES.filter((family) => Boolean(family.guideHref));
 
 export const MAPPED_ROLE_COUNT = new Set(
   TRADE_CAREER_FAMILIES.flatMap((family) => family.roles.map((role) => role.toLocaleLowerCase("en-US"))),

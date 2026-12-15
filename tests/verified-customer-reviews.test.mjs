@@ -40,8 +40,6 @@ test("homepage reviews come only from the verified paid-customer review API", ()
   assert.ok(offer.indexOf("<VerifiedCustomerReviews") > offer.indexOf("<ResumePreviewCta />"), "customer proof follows the builder offer");
   assert.match(offer, /<ResumePreviewCta \/>/);
   assert.match(reviews, /export function VerifiedCustomerReviews[\s\S]*?fetch\("\/api\/resume-builder\/reviews\/public"/);
-  const campaign = read("app/home-resume-first.tsx");
-  assert.equal(campaign.match(/<CustomerReviews \/>/g)?.length, 1);
   assert.match(reviews, /\/api\/resume-builder\/reviews\/public/);
   assert.match(reviews, /if \(reviews\.length === 0\) return null;/);
   assert.match(reviews, /VERIFIED PAID CUSTOMER/);

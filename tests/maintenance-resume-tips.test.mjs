@@ -10,7 +10,7 @@ async function loadWorker() {
 const env = { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
 const ctx = { waitUntil() {}, passThroughOnException() {} };
 const PATH = "/resume-examples/maintenance-resume-tips";
-const BUILDER_HREF = "/?trade=facilities-maintenance#resume-start";
+const BUILDER_HREF = "/resume-builder/intake?trade=facilities-maintenance";
 
 async function renderPath(path) {
   const worker = await loadWorker();

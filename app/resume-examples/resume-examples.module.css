@@ -122,14 +122,11 @@
 .catalogSection{padding:clamp(72px,8vw,118px) clamp(22px,6vw,94px);background:#eaf0f4;scroll-margin-top:90px}
 .catalogIntro{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(320px,.84fr);gap:clamp(34px,6vw,82px);align-items:end;max-width:1380px;margin:0 auto 42px}
 .catalogIntro>p{margin:0;color:#536878;font-size:16px;line-height:1.7}
-.catalogControls{display:grid;grid-template-columns:minmax(300px,1fr) auto;gap:20px;align-items:end;max-width:1380px;margin:0 auto;padding:22px;border:1px solid #cad7e0;border-radius:16px;background:#fff;box-shadow:0 14px 36px rgba(12,45,70,.07)}
+.catalogControls{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:end;max-width:1380px;margin:0 auto;padding:22px;border:1px solid #cad7e0;border-radius:16px;background:#fff;box-shadow:0 14px 36px rgba(12,45,70,.07)}
 .searchField{display:grid;gap:8px}
 .searchField>span{color:#31495b;font-size:11px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
 .searchField input{width:100%;min-height:52px;padding:0 16px;border:1px solid #afbec9;border-radius:8px;background:#f8fafb;color:#0b1f33;font:16px var(--font-body),Arial,sans-serif}
 .searchField input:focus{outline:3px solid rgba(38,113,167,.2);border-color:#2671a7}
-.filterGroup{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.filterGroup button{min-height:44px;padding:0 14px;border:1px solid #bfcdd7;border-radius:999px;background:#fff;color:#253c4e;font:800 11px var(--font-body),Arial,sans-serif;cursor:pointer}
-.filterGroup button[aria-pressed="true"]{border-color:#0b2c49;background:#0b2c49;color:#fff}
 .resultCount{max-width:1380px;margin:19px auto 28px;color:#536878;font-size:13px}
 .resultCount strong{color:#0b2c49}
 .familyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start;max-width:1380px;margin:0 auto}
@@ -162,7 +159,7 @@
 @media(max-width:1080px){
   .hero{grid-template-columns:1fr}.heroManifest{max-width:720px}
   .metricsHeading,.catalogIntro{grid-template-columns:1fr}
-  .catalogControls{grid-template-columns:1fr}.filterGroup{justify-content:flex-start}
+  .catalogControls{grid-template-columns:1fr}
   .familyGrid{grid-template-columns:1fr}
   .footer{grid-template-columns:auto 1fr}.footer nav{grid-column:1/-1;justify-content:flex-start}
 }
@@ -171,7 +168,7 @@
   .hero{padding:64px 18px}.hero h1{font-size:clamp(48px,14vw,68px)}.heroLead{font-size:16px}.heroActions{align-items:stretch;flex-direction:column}.primaryCta{width:100%}.secondaryCta{align-self:center}.priceNote{text-align:center}
   .heroManifest{padding:25px 21px;box-shadow:11px 13px 0 rgba(241,195,87,.08)}
   .metricsSection,.catalogSection{padding:62px 18px}.metricsGrid{grid-template-columns:1fr}.metricsGrid article{min-height:205px}
-  .catalogControls{padding:14px}.filterGroup{display:grid;grid-template-columns:1fr}.filterGroup button{width:100%}
+  .catalogControls{padding:14px}
   .familyCard{padding:22px 17px}.familyTopline{align-items:flex-start}.familyCard h3{font-size:27px}.roleList{grid-template-columns:1fr}.familyActions{align-items:stretch;flex-direction:column}.builderLink{justify-content:space-between}.guideLink{text-align:center}
   .closingCta{padding:62px 18px}.closingCta>p:not(.kicker){font-size:16px}
   .footer{grid-template-columns:1fr;padding:32px 18px}.footer nav{grid-column:auto}
@@ -210,24 +207,6 @@
   .catalogSection { scroll-margin-top: 82px; }
   .catalogControls { padding: 14px; border-radius: 12px; }
   .searchField input { min-height: 54px; font-size: 16px; }
-  .filterGroup {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 8px;
-    margin: 0 -2px;
-    padding: 2px 2px 6px;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
-  }
-  .filterGroup button {
-    width: auto;
-    min-height: 44px;
-    flex: 0 0 auto;
-    padding-inline: 14px;
-    white-space: nowrap;
-  }
   .familyCard { padding: 22px 18px; }
   .roleList li { min-height: 42px; font-size: 12px; }
   .moreRoles summary { min-height: 48px; }

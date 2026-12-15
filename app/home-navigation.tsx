@@ -5,13 +5,6 @@ import { useRef, useState } from "react";
 import styles from "./home-first-impression.module.css";
 import { ConversionCta } from "./conversion-cta";
 
-const CAMPAIGN_LINKS = [
-  ["Explore Trades", "/resume-examples"],
-  ["Certifications", "/resources/certifications"],
-  ["Resources", "/resources"],
-  ["The Book", "/book"],
-] as const;
-
 // The Resume Builder link goes straight to the builder entry page, so it is
 // reachable from the phone header without scrolling to the resume section.
 const HUB_LINKS = [
@@ -36,11 +29,9 @@ function hubHref(href: string, onHome: boolean): string {
  * `current` marks the link for the section the page belongs to.
  */
 export function HomeNavigation({
-  campaign = false,
   onHome = true,
   current,
 }: {
-  campaign?: boolean;
   onHome?: boolean;
   current?: string;
 }) {
@@ -62,7 +53,7 @@ export function HomeNavigation({
   }
 
   return (
-    <nav data-site-nav="" className={campaign ? styles.nav : `${styles.nav} ${styles.hubNav}`} aria-label="Primary navigation">
+    <nav data-site-nav="" className={`${styles.nav} ${styles.hubNav}`} aria-label="Primary navigation">
       <div
         className={styles.navLinks}
         ref={group}
@@ -72,7 +63,7 @@ export function HomeNavigation({
         onFocus={(event) => follow(event.target)}
         onBlur={(event) => follow(event.relatedTarget)}
       >
-        {(campaign ? CAMPAIGN_LINKS : HUB_LINKS).map(([label, href]) => {
+        {HUB_LINKS.map(([label, href]) => {
           const ariaCurrent = current === href ? "page" : undefined;
           return href === "/resume-builder/start"
             ? <Link key={href} className={styles.navLink} href={href} aria-current={ariaCurrent} data-analytics-event="cta_click"
@@ -90,13 +81,8 @@ export function HomeNavigation({
           }}
         />
       </div>
-      {campaign ? (
-        <Link href="#resume-start" className={styles.headerCta} data-analytics-event="cta_click"
-          data-location="sticky_header" data-item="resume_builder">Build my free preview</Link>
-      ) : (
-        <ConversionCta href={hubHref("#book-preview", onHome)} variant="secondary" className={styles.hubSampleLink} data-analytics-event="cta_click"
+      <ConversionCta href={hubHref("#book-preview", onHome)} variant="secondary" className={styles.hubSampleLink} data-analytics-event="cta_click"
           data-location="sticky_header" data-item="book_sample">Free book sample</ConversionCta>
-      )}
     </nav>
   );
 }

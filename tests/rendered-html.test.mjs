@@ -93,15 +93,9 @@ test("server-renders the corrected TRADE HUSTL3 brand and metadata", async () =>
   assert.match(html, /Skilled-Trades[\s\S]*Resume Builder/i);
 });
 
-test("campaign homepage server-renders Resume Builder credibility and audience content", async () => {
+test("the hub shows labeled Resume Builder samples", async () => {
   const hub = await (await render()).text();
-  assert.match(hub, /aria-label="Resume style examples"[\s\S]*Illustrative candidates[\s\S]*\/resume-templates\/plain\.png/i, "hub shows labeled Resume Builder samples");
-  const html = await (await renderPath("/?trade=hvac")).text();
-  assert.match(html, /Built around the way skilled-trades people actually work/i);
-  assert.match(html, /Shaped by 10\+ years of HVAC and facilities work\./i);
-  assert.doesNotMatch(html, /TRADE-CORRECT SETUP/i);
-  for (const proofPoint of ["Trade-specific language", "ATS-friendly structure", "Upload or guided intake", "Real preview before payment", "PDF + editable DOCX", "Built for skilled trades"]) assert.match(html, new RegExp(proofPoint.replace("+", "\\+"), "i"));
-  for (const trustPoint of [/No credit card to preview/i, /\$9\.99 one-time/i, /No subscription/i]) assert.match(html, trustPoint);
+  assert.match(hub, /aria-label="Resume style examples"[\s\S]*Illustrative candidates[\s\S]*\/resume-templates\/plain\.png/i);
 });
 
 test("publishes a canonical XML sitemap and robots discovery hints", async () => {
@@ -458,15 +452,9 @@ test("homepage routes to the verified account entry and keeps free guide signups
   const start = await (await renderPath("/resume-builder/start")).text();
   assert.match(start, /Continue with email/i);
   assert.doesNotMatch(start, /name="fullName"/i);
-  // Campaign visits keep the embedded account entry.
-  const campaign = await (await renderPath("/?trade=hvac")).text();
-  assert.match(campaign, /Continue with email/i);
-  // Guest start: both entry points also offer a no-email first step into the intake.
-  for (const page of [start, campaign]) {
-    assert.match(page, /href="\/resume-builder\/intake"[^>]*data-cta="resume-builder-guest-start"/i);
-    assert.match(page, /No email for the first four steps/i);
-  }
-  assert.match(campaign, /ACCOUNT · STAGE 1 OF 5/i);
+  // Guest start: the entry page also offers a no-email first step into the intake.
+  assert.match(start, /href="\/resume-builder\/intake"[^>]*data-cta="resume-builder-guest-start"/i);
+  assert.match(start, /No email for the first four steps/i);
   assert.match(html, /id="free-guides-title"/i);
   assert.match(html, /Top 10 Trades 2026–2027/i);
   assert.match(html, /data-cta-location="homepage_top_10_guide"/i);
@@ -518,26 +506,6 @@ test("homepage features the approved book cover and edition links without duplic
   assert.match(book, /href="https:\/\/www\.amazon\.com\/dp\/B0HFQ2ZNJN"/i);
   assert.match(book, /href="https:\/\/www\.amazon\.com\/dp\/B0HPZ2KQ1R"/i);
   assert.match(book, /href="https:\/\/buy\.stripe\.com\//i);
-});
-
-test("campaign homepage leads with preview-before-payment proof and the included cover letter before free resources", async () => {
-  const html = await (await renderPath("/?trade=hvac")).text();
-  assert.match(html, /\$0<\/b> to preview/i, "hero price line");
-  assert.match(html, /Build My Free Preview/i);
-  assert.match(html, /INCLUDED WITH YOUR RESUME PURCHASE/i);
-  assert.match(html, /A matching cover letter\. Built for the same job\./i);
-  assert.match(html, /Resume \+ matching cover letter/i);
-  assert.match(html, /Jordan Taylor/i);
-  assert.match(html, /Dear Hiring Manager/i);
-  assert.match(html, /PDF \+ editable DOCX/i);
-  assert.equal((html.match(/<footer\b/gi) ?? []).length, 1);
-  assert.match(html, /<footer[^>]*data-site-footer/i);
-  assert.doesNotMatch(html, /corrections within 7 days/i);
-  assert.match(html, /No credit card to preview/i);
-  assert.match(html, /optimized\/hustl3-bot-v1\.webp/i);
-  assert.doesNotMatch(html, /Founder, TRADE HUSTL3/i);
-  assert.match(html, /BUILT FOR THE TRADES[\s\S]*READY WHEN YOU ARE/i);
-  assert.ok(html.indexOf('id="included-cover-letter"') < html.indexOf('id="guide-title"'));
 });
 
 test("subscriber endpoint validates and stores normalized signups", async () => {
@@ -1582,7 +1550,7 @@ test("launch sweep delivers a pending preorder once after release", async () => 
   assert.equal(calls.filter((call) => /SET launch_emailed_at = CURRENT_TIMESTAMP/i.test(call.sql)).length, 1);
 });
 
-test("server-renders offer placements on the hub and keeps campaigns resume-first", async () => {
+test("server-renders offer placements on the hub", async () => {
   const hub = await (await render()).text();
   for (const location of ["sticky_header", "homepage_book_hero", "homepage_resume_builder", "find_your_lane", "first_steps"]) {
     assert.match(hub, new RegExp(`data-location="${location}"`, "i"));
@@ -1594,18 +1562,6 @@ test("server-renders offer placements on the hub and keeps campaigns resume-firs
   for (const placement of ["homepage_book_formats", "homepage_book_preview", "homepage_top_10_guide", "homepage_newsletter"]) {
     assert.match(hub, new RegExp(`data-cta-location="${placement}"`));
   }
-  const html = await (await renderPath("/?trade=hvac")).text();
-  assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), /TRADE HUSTL3 Gear/i);
-  assert.doesNotMatch(html.replace(/<[^>]+>/g, ""), /TRADE HUSTL3 Resources/i);
-  for (const title of ["Resume Builder", "Top 10 Trades for 2026–2027"]) assert.match(html, new RegExp(title, "i"));
-  assert.doesNotMatch(html, /Read 7 Pages Free/i);
-  assert.match(html, /href="#resume-start"/i);
-  assert.match(html, /id="resume-start"/i);
-  assert.match(html, /Continue with email/i);
-  assert.match(html, /href="\/book"/i);
-  for (const location of ["sticky_header", "hero", "hero_trade_picker", "guide_signup", "footer_cta"]) assert.match(html, new RegExp(`data-location="${location}"`, "i"));
-  assert.doesNotMatch(html, /data-location="book_teaser"/i);
-  assert.match(html, /data-analytics-event="select_content"/i);
 });
 
 test("routes the branded resume link to the Resume Builder", async () => {

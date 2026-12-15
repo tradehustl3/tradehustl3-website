@@ -35,12 +35,6 @@ test("homepage server-renders Know Your Trade with HVAC selected and real button
   assert.match(section, /href="\/resources"/);
 });
 
-test("homepage cover-letter sample no longer calls OSHA 10 a certification", async () => {
-  const html = await render("/?trade=hvac");
-  assert.doesNotMatch(html, /OSHA 10 certifications/);
-  assert.match(html, /completed OSHA 10-Hour training/);
-});
-
 test("/resources renders the hub with trades, credentials, and sourced BLS data", async () => {
   const html = await render("/resources");
   assert.match(html, /<title>Skilled-Trades Resource Center/);

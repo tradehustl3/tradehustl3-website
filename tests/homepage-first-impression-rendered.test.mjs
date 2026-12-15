@@ -25,46 +25,40 @@ const between = (html, start, end) => {
   return html.slice(from, to);
 };
 
-test("the hub homepage no longer opens on the resume hero; ?trade=hvac still renders the HVAC hero", async () => {
+test("the hub homepage does not open on the resume hero", async () => {
   const hub = await renderHome();
   assert.doesNotMatch(hub, /RESUME BUILDER FOR THE SKILLED TRADES/);
   assert.doesNotMatch(hub, /data-hero-cta/);
-
-  const html = await renderHome("/?trade=hvac");
-  assert.match(html, /RESUME BUILDER FOR THE SKILLED TRADES/);
-  assert.match(html, /<h1 id="hero-title"[^>]*>Build an <span[^>]*>HVAC tech<\/span> resume that looks ready for the job\./);
-  const cta = html.match(/<a\b[^>]*data-hero-cta[^>]*>/)?.[0] ?? "";
-  assert.match(cta, /href="\/\?trade=hvac#resume-start"/);
-  assert.match(cta, /data-location="hero"/);
-  assert.match(html, /Build my free HVAC preview/);
-  assert.match(html, /What&#x27;s your trade\?/);
-  for (const label of ["HVAC", "Electrical", "Plumbing", "Facilities", "Welding", "Construction"]) {
-    assert.match(html, new RegExp(`<button[^>]*aria-pressed="(true|false)"[^>]*>${label}</button>`), `${label} chip`);
-  }
-  assert.match(html, /<button[^>]*aria-pressed="true"[^>]*data-item="hvac"/);
-  assert.match(html, /\$0<\/b> to preview/);
-  assert.match(html, /\$9\.99<\/b> once to unlock/);
-  assert.match(html, /No credit card to start/);
-  assert.match(html, /Fictional example\. Your resume uses only the facts you enter\./);
 });
 
-test("a ?trade= landing server-renders that trade, so nothing swaps after hydration", async () => {
-  const html = await renderHome("/?trade=plumbing");
-  assert.match(html, /Build a <span[^>]*>plumber<\/span> resume that looks ready for the job\./);
-  assert.match(html.match(/<a\b[^>]*data-hero-cta[^>]*>/)?.[0] ?? "", /href="\/\?trade=plumbing#resume-start"/);
-  assert.match(html, /Build my free plumber preview/);
-  assert.match(html, /<button[^>]*aria-pressed="true"[^>]*data-item="plumbing"/);
-  assert.match(html, /data-example-trade="plumbing" data-active="true"/);
-
-  // A trade without a hero chip names that trade and keeps it in the CTA
-  // (Oct 21 audit): it no longer falls back to the HVAC headline and a bare #resume-start.
-  const other = await renderHome("/?trade=general-labor");
-  assert.doesNotMatch(other, /Build an <span[^>]*>HVAC tech<\/span> resume/);
-  assert.match(other, /Build a <span[^>]*>general labor<\/span> resume/);
-  assert.match(other.match(/<a\b[^>]*data-hero-cta[^>]*>/)?.[0] ?? "", /href="\/\?trade=general-labor#resume-start"/);
+test("older ?trade= links redirect to that trade's own page and keep campaign parameters", async () => {
+  const worker = await loadWorker();
+  const locationOf = async (path) => {
+    const response = await worker.fetch(
+      new Request(`https://tradehustl3.com${path}`, { headers: { accept: "text/html" } }),
+      { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+      { waitUntil() {}, passThroughOnException() {} },
+    );
+    assert.ok([302, 303, 307, 308].includes(response.status), `${path} status ${response.status}`);
+    const url = new URL(response.headers.get("location"), "https://tradehustl3.com");
+    return `${url.pathname}${url.search}`;
+  };
+  for (const [slug, page] of [
+    ["hvac", "hvac"],
+    ["electrical", "electrician"],
+    ["heavy-equipment", "heavy-equipment-operator"],
+    ["diesel-mechanic", "automotive-diesel-fleet-maintenance"],
+    ["automotive-diesel-fleet-maintenance", "automotive-diesel-fleet-maintenance"],
+  ]) assert.equal(await locationOf(`/?trade=${slug}`), `/resume-builder/${page}`);
+  assert.equal(
+    await locationOf("/?utm_source=facebook&trade=roofing&utm_campaign=dec"),
+    "/resume-builder/roofing-exterior-trades?utm_source=facebook&utm_campaign=dec",
+  );
+  // An unknown trade stays on the homepage.
+  await renderHome("/?trade=not-a-trade");
 });
 
-test("homepage header promotes the book preview while campaign navigation stays resume-first", async () => {
+test("homepage header promotes the book preview ", async () => {
   const header = between(await renderHome(), "<header", "</header>");
   assert.match(header, /aria-label="TRADE HUSTL3 home"/);
   assert.match(header, /optimized\/th3-logo-header\.webp/);
@@ -73,8 +67,6 @@ test("homepage header promotes the book preview while campaign navigation stays 
   assert.match(header, /href="\/resources"[^>]*>Resources</);
   assert.match(header, /href="#book-preview"[^>]*data-item="book_sample"[^>]*>Free book sample/);
 
-  const campaign = between(await renderHome("/?trade=hvac"), "<header", "</header>");
-  assert.match(campaign, /href="#resume-start"[^>]*>Build my free preview/);
 });
 
 test("the homepage leads with resume styles, tools and books while preserving the resource sections", async () => {
@@ -213,63 +205,6 @@ test("the hub drops the older folded sections and groups guides and signups unde
   for (const href of ["/start-here", "/educators", "/contact"]) assert.match(footer, new RegExp(`href="${href}"`));
 });
 
-test("campaign visits (?trade=) keep the resume-first layout without the hub sections", async () => {
-  const html = await renderHome("/?trade=plumbing");
-  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-  assert.match(html, /<h1 id="hero-title"/);
-  assert.doesNotMatch(html, /id="storefront-heading"|id="movement-title"/);
-  assert.doesNotMatch(html, /id="start-here"/);
-  assert.match(html, /id="resume-start"/);
-});
-
-test("on campaign visits the promise band, steps and jobsite truths follow the hero in order", async () => {
-  const html = await renderHome("/?trade=hvac");
-  const order = [
-    'id="top"',
-    "See it first",
-    "Built by a tradesman",
-    "Three steps. Preview before you pay.",
-    "Jobsite truths. If you know, you know.",
-    'aria-label="What the Resume Builder promises"',
-    'id="trade-guides"',
-    'id="resume-start"',
-  ].map((marker) => html.indexOf(marker));
-  order.forEach((index, i) => assert.ok(index > (order[i - 1] ?? -1), `section ${i} out of order`));
-  for (const step of ["Bring your experience", "Review the free preview", "Unlock for $9.99"]) assert.ok(html.includes(step), step);
-  assert.doesNotMatch(html, /Three steps\. One stronger resume\./, "the duplicate process section is gone");
-});
-
-const JOBSITE_TRUTHS = [
-  ["HVAC", "/optimized/hvac-manifold-worksite.webp", "Digital refrigerant manifold gauge with blue, yellow and red hoses connected to a rooftop unit on a commercial job site", "Fixed orifice? Charge by superheat. TXV? Charge by subcooling.", "Get that backwards and the gauges will lie to you all afternoon."],
-  ["Electrical", "/trade-landings/electrician-worksite.webp", "Open electrical panel with breakers and color-coded wiring, a multimeter and hand tools on a construction site", "The white wire is the grounded conductor. It is not the ground.", "Neutral and ground bond once, at the service. Bond them in a subpanel and you have built a problem."],
-  ["Plumbing", "/trade-landings/plumbing-worksite.webp", "Mechanical room with copper piping and water heaters, and a press tool, copper fittings, tubing cutter and pipe wrench on a workbench", "Small horizontal drains want a quarter inch of fall per foot.", "Too flat and it clogs. The first rule still applies: water runs downhill."],
-  ["Welding", "/trade-landings/welding-fabrication-worksite.webp", "Welding helmet, MIG gun and a welded steel plate on a fabrication shop table", "Once the can is open, 7018 lives in the rod oven.", "Low-hydrogen rods soak up moisture, and wet rods mean porosity and cracking."],
-  ["Facilities", "/trade-landings/facilities-maintenance-worksite.webp", "Air handling unit and circulation pumps in a building mechanical room, with a multimeter, drill and hand tools on a workbench", "One lock, one key, one person.", "If your lock is not on the hasp, you are not locked out. Verify zero energy before you touch it."],
-  ["Construction", "/trade-landings/construction-carpentry-worksite.webp", "Wood-framed house under construction with a circular saw, framing nailer, speed square and tape measure on a work table", "Crown up. Every joist, every time.", "Set the bow up and the load flattens it. Set it down and the floor sags for good."],
-];
-
-const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
-
-test("jobsite truths render six cards with the exact copy, photos and alt text on campaign visits", async () => {
-  const html = await renderHome("/?trade=hvac");
-  const section = between(html, 'aria-labelledby="jobsite-truths-title"', "</section>");
-  assert.match(section, /BUILT FOR PEOPLE WHO KNOW THE WORK/);
-  assert.match(section, /Jobsite truths\. If you know, you know\./);
-  const cards = section.split("<li").slice(1);
-  assert.equal(cards.length, 6, "six cards");
-  JOBSITE_TRUTHS.forEach(([trade, image, alt, fact, line], index) => {
-    const card = cards[index];
-    const img = card.match(/<img\b[^>]*>/)?.[0] ?? "";
-    assert.ok(img.includes(`alt="${escapeHtml(alt)}"`), `${trade} alt text`);
-    assert.ok(img.includes(image), `${trade} photo ${image}`);
-    assert.ok(card.includes(`>${trade}</p>`), `${trade} label`);
-    assert.ok(card.includes(`>${escapeHtml(fact)}</p>`), `${trade} fact`);
-    assert.ok(card.includes(`>${escapeHtml(line)}</p>`), `${trade} supporting line`);
-  });
-  assert.match(section, /You know the work\. Let&#x27;s put it on paper the right way\./);
-  assert.match(section, /<a[^>]*href="#resume-start"[^>]*data-location="jobsite_truths"[^>]*>Build my free preview<\/a>/);
-});
-
 test("with no approved reviews the reviews section is absent, not an empty box", async () => {
   const html = await renderHome();
   assert.doesNotMatch(html, /Reviews from verified buyers/);
@@ -310,17 +245,6 @@ test("homepage fonts are self-hosted, with no runtime Google Fonts request", asy
   assert.match(html, /_vinext_fonts\/barlow-condensed-/);
   assert.match(html, /_vinext_fonts\/barlow-/);
   assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
-});
-
-test("campaign visits for trades without a quick-pick card keep the resume-first layout and the trade", async () => {
-  for (const [slug, word] of [["commercial-driving-transportation", "commercial driver"], ["heavy-equipment-operator", "heavy equipment"], ["general-labor", "general labor"]]) {
-    const html = await renderHome(`/?trade=${slug}`);
-    assert.doesNotMatch(html, /id="storefront-heading"/, `${slug}: hub hidden on campaign visit`);
-    assert.match(html, new RegExp(`<h1 id="hero-title"[^>]*>Build a <span[^>]*>${word}</span> resume`), `${slug}: headline names the trade`);
-    const cta = html.match(/<a\b[^>]*data-hero-cta[^>]*>/)?.[0] ?? "";
-    assert.match(cta, /href="\/\?trade=[a-z0-9-]+#resume-start"/, `${slug}: CTA keeps the trade`);
-    assert.doesNotMatch(html, /<button[^>]*aria-pressed="true"[^>]*data-location="hero_trade_picker"/, `${slug}: no unrelated chip preselected`);
-  }
 });
 
 test("the book hero features both products, preview and format selection", async () => {

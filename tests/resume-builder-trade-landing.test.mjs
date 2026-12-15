@@ -180,6 +180,60 @@ const PAGES = [
       "Pallet jack &amp; hand truck",
     ],
   },
+  {
+    slug: "automotive-diesel-fleet-maintenance",
+    title: "Diesel Mechanic Resume Example & Builder | TRADE HUSTL3",
+    descPrefix: "Build a diesel mechanic, fleet, or automotive technician resume around your ASE areas",
+    breadcrumb: "Diesel & Automotive",
+    heroLocation: "automotive_diesel_hero",
+    analyticsItem: "resume_builder_automotive_diesel",
+    terms: ["DPF, DEF &amp; SCR aftertreatment diagnostics", "Air brake inspection &amp; adjustment", "Cummins INSITE", "EPA Section 609 for motor vehicle A/C", "ASE medium/heavy truck (T-series)", "DOT annual inspections"],
+  },
+  {
+    slug: "commercial-driving-transportation",
+    title: "CDL Truck Driver Resume Example & Builder | TRADE HUSTL3",
+    descPrefix: "Build a CDL truck, bus, or delivery driver resume",
+    breadcrumb: "Commercial Driving",
+    heroLocation: "commercial_driving_hero",
+    analyticsItem: "resume_builder_commercial_driving",
+    terms: ["Pre-trip &amp; post-trip inspections", "Hours-of-service &amp; ELD logs", "Wheelchair securement", "Passenger (P) and School Bus (S) endorsements", "Drop-and-hook"],
+  },
+  {
+    slug: "warehouse-logistics-material-handling",
+    title: "Warehouse & Forklift Resume Example & Builder | TRADE HUSTL3",
+    descPrefix: "Build a warehouse associate, forklift operator, or shipping and receiving resume",
+    breadcrumb: "Warehouse & Logistics",
+    heroLocation: "warehouse_hero",
+    analyticsItem: "resume_builder_warehouse_logistics",
+    terms: ["Reach truck", "RF or handheld scanner", "Cycle counting", "There is no government forklift license"],
+  },
+  {
+    slug: "industrial-warehouse-maintenance",
+    title: "Industrial Maintenance Technician Resume | TRADE HUSTL3",
+    descPrefix: "Build an industrial maintenance, millwright, or plant technician resume",
+    breadcrumb: "Industrial Maintenance",
+    heroLocation: "industrial_maintenance_hero",
+    analyticsItem: "resume_builder_industrial_maintenance",
+    terms: ["PLC input/output troubleshooting", "Shaft &amp; laser alignment", "NFPA 70E electrical safety training", "Conveyor tracking &amp; repair"],
+  },
+  {
+    slug: "landscaping-grounds-maintenance",
+    title: "Landscaping & Groundskeeper Resume Example | TRADE HUSTL3",
+    descPrefix: "Build a landscaper, groundskeeper, or irrigation technician resume",
+    breadcrumb: "Landscaping & Grounds",
+    heroLocation: "landscaping_hero",
+    analyticsItem: "resume_builder_landscaping",
+    terms: ["State pesticide applicator license", "Sprinkler head &amp; valve repair", "ISA Certified Arborist", "Snow plowing &amp; de-icing"],
+  },
+  {
+    slug: "roofing-exterior-trades",
+    title: "Roofer Resume Example & Builder | TRADE HUSTL3",
+    descPrefix: "Build a residential or commercial roofer resume",
+    breadcrumb: "Roofing & Exteriors",
+    heroLocation: "roofing_hero",
+    analyticsItem: "resume_builder_roofing",
+    terms: ["TPO &amp; PVC heat welding", "Modified bitumen", "Step, counter &amp; chimney flashing", "Seamless gutters &amp; downspouts"],
+  },
 ];
 
 for (const page of PAGES) {
@@ -252,12 +306,26 @@ for (const page of PAGES) {
 
   test(`${page.slug}: every CTA enters the existing intake with the trade preselected`, async () => {
     const html = await (await renderPath(path)).text();
-    const hrefs = html.match(new RegExp(`href="/\\?trade=${page.preselectSlug ?? page.slug}#resume-start"`, "g")) ?? [];
+    const hrefs = html.match(new RegExp(`href="/resume-builder/intake\\?trade=${page.preselectSlug ?? page.slug}"`, "g")) ?? [];
     assert.ok(hrefs.length >= 4, `${page.slug} expected >=4 preselect CTAs, found ${hrefs.length}`);
     assert.match(html, /data-analytics-event="cta_click"/);
     assert.ok(html.includes(`data-location="${page.heroLocation}"`), `${page.slug} hero CTA location`);
     assert.ok(html.includes(`data-item="${page.analyticsItem}"`), `${page.slug} CTA data-item`);
-    assert.match(html, /href="\/#trade-guides"/);
+    assert.equal((html.match(/id="resume-start"/g) ?? []).length, 1, `${page.slug} start card`);
+    assert.match(html, /href="\/resume-builder\/refund-policy"[^>]*>Refund policy</, `${page.slug} refund policy by the price`);
+  });
+
+  test(`${page.slug}: covers its own trade only`, async () => {
+    const html = await (await renderPath(path)).text();
+    for (const other of PAGES) {
+      if (other.slug === page.slug) continue;
+      assert.doesNotMatch(html, new RegExp(`href="/resume-builder/${other.slug}"`), `${page.slug} lists ${other.slug}`);
+      assert.doesNotMatch(html, new RegExp(`intake\\?trade=${other.preselectSlug ?? other.slug}"`), `${page.slug} starts ${other.slug}`);
+    }
+    // One plain link to the full list, for people on the wrong page.
+    assert.match(html, /href="\/resume-examples#career-catalog"[^>]*>All trades</);
+    // Unpaid previews lock most bullets, so the page must not promise the whole resume.
+    assert.doesNotMatch(html, /See the whole thing before you pay|Your full resume is built before you pay|You see the resume before checkout/);
   });
 
   test(`${page.slug}: appears in /sitemap.xml`, async () => {
@@ -269,9 +337,9 @@ for (const page of PAGES) {
 
 test("the homepage Find Your Lane cards carry the eight-trade discovery links", async () => {
   const html = await (await renderPath("/")).text();
-  assert.equal(PAGES.length, 8, "expected the full eight-page trade cluster");
-  for (const page of PAGES) {
-    assert.match(html, new RegExp(`href="/resume-builder/${page.slug}"`), `homepage missing link to ${page.slug}`);
+  assert.equal(PAGES.length, 14, "expected one page per trade family");
+  for (const slug of ["hvac", "facilities-maintenance", "electrician", "plumbing", "welding-fabrication", "construction-carpentry", "general-labor", "heavy-equipment-operator"]) {
+    assert.match(html, new RegExp(`href="/resume-builder/${slug}"`), `homepage missing link to ${slug}`);
   }
   for (const label of [
     "HVAC &amp; Refrigeration",
@@ -287,23 +355,27 @@ test("the homepage Find Your Lane cards carry the eight-trade discovery links", 
   }
 });
 
-test("each trade page cross-links to its seven sibling trade guides", async () => {
-  const html = await (await renderPath("/resume-builder/plumbing")).text();
-  assert.match(html, /building for a different trade\?/i);
-  for (const slug of [
-    "hvac",
-    "facilities-maintenance",
-    "electrician",
-    "welding-fabrication",
-    "construction-carpentry",
-    "general-labor",
-    "heavy-equipment-operator",
-  ]) {
-    assert.match(html, new RegExp(`href="/resume-builder/${slug}"`), `plumbing missing sibling link ${slug}`);
+test("the catalog links to all fourteen trade pages", async () => {
+  const html = await (await renderPath("/resume-examples")).text();
+  for (const page of PAGES) assert.ok(html.includes(`href="/resume-builder/${page.slug}"`), `catalog missing ${page.slug}`);
+});
+
+test("each jobsite truth and its photo appear on that trade's page and no other", async () => {
+  const truths = [
+    ["hvac", "/optimized/hvac-manifold-worksite.webp", "Fixed orifice? Charge by superheat. TXV? Charge by subcooling."],
+    ["electrician", "/trade-landings/electrician-worksite.webp", "The white wire is the grounded conductor. It is not the ground."],
+    ["plumbing", "/trade-landings/plumbing-worksite.webp", "Small horizontal drains want a quarter inch of fall per foot."],
+    ["welding-fabrication", "/trade-landings/welding-fabrication-worksite.webp", "Once the can is open, 7018 lives in the rod oven."],
+    ["facilities-maintenance", "/trade-landings/facilities-maintenance-worksite.webp", "One lock, one key, one person."],
+    ["construction-carpentry", "/trade-landings/construction-carpentry-worksite.webp", "Crown up. Every joist, every time."],
+  ];
+  for (const page of PAGES) {
+    const html = await (await renderPath(`/resume-builder/${page.slug}`)).text();
+    for (const [slug, image, fact] of truths) {
+      assert.equal(html.includes(`>${fact}</p>`), slug === page.slug, `${page.slug}: ${fact}`);
+      if (slug === page.slug) assert.ok(html.includes(image), `${page.slug} photo ${image}`);
+    }
   }
-  // never lists itself as a sibling
-  const guideBlock = html.slice(html.indexOf("Other trade Resume Builder guides"));
-  assert.doesNotMatch(guideBlock.slice(0, 600), /href="\/resume-builder\/plumbing"/);
 });
 
 test("regression: trade SEO pages keep the shared Resume Builder header", async () => {
@@ -334,7 +406,7 @@ test("facilities example is crawlable, clearly illustrative, and enters the corr
 
   const cta = html.match(/<a\b[^>]*data-location="facilities_hero_resume_example"[^>]*>/)?.[0];
   assert.ok(cta, "example has its own measurable CTA");
-  assert.match(cta, /href="\/\?trade=facilities-maintenance#resume-start"/);
+  assert.match(cta, /href="\/resume-builder\/intake\?trade=facilities-maintenance"/);
   assert.match(cta, /data-analytics-event="cta_click"/);
   assert.match(cta, /data-item="resume_builder_facilities_maintenance"/);
   assert.match(html, /href="\/resume-examples\/skilled-trades"/);
@@ -371,7 +443,7 @@ test("plumbing example preserves supervised scope, visible FAQ/schema agreement,
 
   const cta = html.match(/<a\b[^>]*data-location="plumbing_hero_resume_example"[^>]*>/)?.[0];
   assert.ok(cta, "example has its own measurable CTA");
-  assert.match(cta, /href="\/\?trade=plumbing#resume-start"/);
+  assert.match(cta, /href="\/resume-builder\/intake\?trade=plumbing"/);
   assert.match(cta, /data-item="resume_builder_plumbing"/);
   assert.match(html, /href="\/resume-examples\/skilled-trades"/);
   assert.match(html, /href="\/resume-examples"/);
@@ -393,7 +465,7 @@ test("plumbing apprentice bullet advice extends the existing guide without dupli
   assert.equal((html.match(/aria-label="Fill-in resume example"/g) ?? []).length, 1);
   assert.equal((html.match(/href="\/top-10-trades"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /href="\/#resume-start"/);
-  assert.match(html, /href="\/\?trade=plumbing#resume-start"/);
+  assert.match(html, /href="\/resume-builder\/intake\?trade=plumbing"/);
   // Corrections are described only as the Terms do; the retired A03 wording never reaches the page.
   assert.doesNotMatch(html, /corrections beyond the initial build/i);
 });

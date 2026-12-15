@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import {
   CANONICAL_TRADE_SLUG,
-  intakeEntryHref,
   intakeWizardHref,
   resolveTradeParam,
   slugForTradeTrack,
+  tradePageHref,
   tradeTrackFromSlug,
 } from "../app/resume-builder/trade-preselect";
 import { TRADE_TRACKS } from "../app/resume-builder/trade-content";
-import { TRADE_LANDING_PAGES } from "../app/resume-builder/trade-landing-content";
+import { JOBSITE_TRUTHS } from "../app/resume-builder/jobsite-truths";
+import { TRADE_LANDING_PAGES, tradeLandingPath } from "../app/resume-builder/trade-landing-content";
 
 test("resolveTradeParam accepts trade slugs from the landing pages", () => {
   assert.equal(resolveTradeParam("hvac"), "HVAC & Refrigeration");
@@ -44,12 +46,28 @@ test("every trade track has a canonical slug that round-trips", () => {
   }
 });
 
-test("intake hrefs carry the preselected trade slug", () => {
-  assert.equal(intakeEntryHref("HVAC & Refrigeration"), "/?trade=hvac#resume-start");
+test("trade pages and intake links keep the trade", () => {
   assert.equal(intakeWizardHref("HVAC & Refrigeration"), "/resume-builder/intake?trade=hvac");
-  assert.equal(intakeEntryHref("Electrical"), "/?trade=electrician#resume-start");
-  assert.equal(intakeEntryHref("Facilities Maintenance"), "/?trade=facilities-maintenance#resume-start");
-  assert.equal(intakeEntryHref("Commercial Driving & Transportation"), "/?trade=commercial-driving-transportation#resume-start");
+  assert.equal(tradePageHref("HVAC & Refrigeration"), "/resume-builder/hvac");
+  assert.equal(tradePageHref("Electrical"), "/resume-builder/electrician");
+  assert.equal(tradePageHref("Automotive, Diesel & Fleet Maintenance"), "/resume-builder/automotive-diesel-fleet-maintenance");
+  // The roadwork family keeps its existing page address.
+  assert.equal(tradePageHref("Roadwork, Paving, Concrete & Heavy Equipment"), "/resume-builder/heavy-equipment-operator");
+});
+
+test("every one of the 14 builder tracks has exactly one page of its own", () => {
+  assert.deepEqual(TRADE_LANDING_PAGES.map((page) => page.trade).sort(), [...TRADE_TRACKS].sort());
+  for (const page of TRADE_LANDING_PAGES) {
+    assert.equal(tradePageHref(page.trade), tradeLandingPath(page), page.trade);
+    assert.ok(existsSync(`app${tradeLandingPath(page)}/page.tsx`), `${page.slug} route`);
+  }
+});
+
+test("jobsite truths stay on the trade they belong to", () => {
+  assert.deepEqual(Object.keys(JOBSITE_TRUTHS).sort(), [
+    "Construction & Carpentry", "Electrical", "Facilities Maintenance", "HVAC & Refrigeration", "Plumbing", "Welding & Fabrication",
+  ]);
+  for (const truth of Object.values(JOBSITE_TRUTHS)) assert.ok(existsSync(`public${truth.image}`), truth.image);
 });
 
 test("every published trade landing page preselects a real, resolvable trade", () => {
@@ -63,10 +81,15 @@ test("every published trade landing page preselects a real, resolvable trade", (
     "construction-carpentry",
     "general-labor",
     "heavy-equipment-operator",
+    "automotive-diesel-fleet-maintenance",
+    "commercial-driving-transportation",
+    "warehouse-logistics-material-handling",
+    "industrial-warehouse-maintenance",
+    "landscaping-grounds-maintenance",
+    "roofing-exterior-trades",
   ]);
-  // Eight detailed SEO guides reuse fourteen existing guided builder tracks.
   // Heavy Equipment Operator has a focused SEO slug but shares the canonical roadwork intake track.
-  assert.equal(TRADE_LANDING_PAGES.length, 8);
+  assert.equal(TRADE_LANDING_PAGES.length, 14);
   assert.equal(TRADE_TRACKS.length, 14);
   assert.equal(new Set(slugs).size, slugs.length);
 
@@ -76,8 +99,8 @@ test("every published trade landing page preselects a real, resolvable trade", (
     assert.equal(resolveTradeParam(page.slug), page.trade, `${page.slug} does not resolve`);
     assert.equal(tradeTrackFromSlug(slugForTradeTrack(page.trade)), page.trade, `${page.slug} canonical track mismatch`);
     // The CTA must use the supported canonical trade slug (not an unsupported new track).
-    assert.equal(intakeEntryHref(page.trade), `/?trade=${slugForTradeTrack(page.trade)}#resume-start`);
-    assert.equal(resolveTradeParam(new URL(`https://x${intakeEntryHref(page.trade)}`).searchParams.get("trade")), page.trade);
+    assert.equal(intakeWizardHref(page.trade), `/resume-builder/intake?trade=${slugForTradeTrack(page.trade)}`);
+    assert.equal(resolveTradeParam(new URL(`https://x${intakeWizardHref(page.trade)}`).searchParams.get("trade")), page.trade);
     // metadata sanity
     assert.ok(page.seoTitle.includes("TRADE HUSTL3"), `${page.slug} title missing brand`);
     assert.ok(page.seoDescription.length > 60 && page.seoDescription.length <= 320, `${page.slug} description length`);

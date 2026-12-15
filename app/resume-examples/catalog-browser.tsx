@@ -2,28 +2,15 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { intakeEntryHref } from "../resume-builder/trade-preselect";
+import { intakeWizardHref } from "../resume-builder/trade-preselect";
 import { TRADE_CAREER_FAMILIES } from "./trade-career-catalog";
 import styles from "./resume-examples.module.css";
 
-type CatalogFilter = "all" | "detailed" | "builder";
-
-const FILTERS: { value: CatalogFilter; label: string }[] = [
-  { value: "all", label: "All career families" },
-  { value: "detailed", label: "Detailed guides" },
-  { value: "builder", label: "New builder tracks" },
-];
-
 export function CatalogBrowser() {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<CatalogFilter>("all");
 
   const normalizedQuery = query.trim().toLocaleLowerCase("en-US");
   const results = useMemo(() => TRADE_CAREER_FAMILIES.flatMap((family) => {
-    const isDetailed = Boolean(family.guideHref);
-    if (filter === "detailed" && !isDetailed) return [];
-    if (filter === "builder" && isDetailed) return [];
-
     if (!normalizedQuery) return [{ family, visibleRoles: family.roles }];
 
     const familyMatch = [family.name, family.description, family.resumeFocus]
@@ -34,7 +21,7 @@ export function CatalogBrowser() {
 
     if (!familyMatch && matchingRoles.length === 0) return [];
     return [{ family, visibleRoles: familyMatch ? family.roles : matchingRoles }];
-  }), [filter, normalizedQuery]);
+  }), [normalizedQuery]);
 
   const visibleRoleCount = results.reduce((total, result) => total + result.visibleRoles.length, 0);
 
@@ -46,9 +33,8 @@ export function CatalogBrowser() {
           <h2 id="catalog-title">Find your lane. Then build for that job.</h2>
         </div>
         <p>
-          Search a job title or browse by career family. Every family below is a live guided Resume Builder
-          track. Seven also have a full trade-specific guide; the next seven are now inside the builder and
-          will receive their own role pages piece by piece.
+          Search a job title or browse by career family. Every family has its own page, covering only that
+          trade, and a live guided Resume Builder track.
         </p>
       </div>
 
@@ -62,18 +48,6 @@ export function CatalogBrowser() {
             placeholder="Try school bus driver, roofer, or apartment maintenance"
           />
         </label>
-        <div className={styles.filterGroup} aria-label="Filter career families">
-          {FILTERS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={filter === item.value}
-              onClick={() => setFilter(item.value)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       <p className={styles.resultCount} aria-live="polite">
@@ -83,12 +57,12 @@ export function CatalogBrowser() {
       {results.length > 0 ? (
         <div className={styles.familyGrid}>
           {results.map(({ family, visibleRoles }, index) => {
-            const builderHref = intakeEntryHref(family.builderTrack);
+            const builderHref = intakeWizardHref(family.builderTrack);
             return (
               <article data-th3-card="" className={styles.familyCard} id={family.slug} key={family.slug}>
                 <div className={styles.familyTopline}>
                   <span>{String(index + 1).padStart(2, "0")}</span>
-                  <strong>{family.guideHref ? "DETAILED GUIDE + BUILDER" : "GUIDED BUILDER TRACK"}</strong>
+                  <strong>TRADE PAGE + BUILDER</strong>
                 </div>
                 <h3>{family.name}</h3>
                 <p>{family.description}</p>
@@ -122,18 +96,16 @@ export function CatalogBrowser() {
                   >
                     Start this resume <span aria-hidden="true">→</span>
                   </Link>
-                  {family.guideHref ? (
-                    <Link
-                      className={styles.guideLink}
-                      href={family.guideHref}
-                      data-analytics-event="select_content"
-                      data-location="resume_catalog_family"
-                      data-destination={family.guideHref}
-                      data-item={`${family.slug}_guide`}
-                    >
-                      Read detailed guide
-                    </Link>
-                  ) : null}
+                  <Link
+                    className={styles.guideLink}
+                    href={family.guideHref}
+                    data-analytics-event="select_content"
+                    data-location="resume_catalog_family"
+                    data-destination={family.guideHref}
+                    data-item={`${family.slug}_guide`}
+                  >
+                    Read detailed guide
+                  </Link>
                 </div>
               </article>
             );
@@ -143,7 +115,7 @@ export function CatalogBrowser() {
         <div className={styles.noResults}>
           <h3>No exact match yet.</h3>
           <p>Try a broader title, vehicle, system, or trade family. You can also start the guided builder and type your exact target job.</p>
-          <button type="button" onClick={() => { setQuery(""); setFilter("all"); }}>Clear search</button>
+          <button type="button" onClick={() => { setQuery(""); }}>Clear search</button>
         </div>
       )}
     </section>
