@@ -97,7 +97,7 @@ export default function ResumeExamplesCatalogPage() {
           <a href="#career-catalog">Browse careers</a>
           <Link href="/resume-examples/skilled-trades">Detailed examples</Link>
           <Link
-            className={styles.headerCta}
+            data-th3-action="" className={styles.headerCta}
             href={BUILDER_START_HREF}
             data-analytics-event="cta_click"
             data-location="resume_catalog_header"
@@ -112,7 +112,7 @@ export default function ResumeExamplesCatalogPage() {
       <section className={styles.hero} aria-labelledby="page-title">
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>THE SKILLED-TRADES RESUME CATALOG</p>
-          <h1 id="page-title">Built for the trades. Counted by what is actually here.</h1>
+          <h1 id="page-title">Find your trade. Build your resume.</h1>
           <p className={styles.heroLead}>
             TRADE <i className="brand-hustl3">HUSTL3</i> now covers commercial driving, warehouse and industrial maintenance, landscaping,
             roadwork and paving, roofing, automotive and diesel, plus the original HVAC, electrical,
@@ -120,7 +120,7 @@ export default function ResumeExamplesCatalogPage() {
           </p>
           <div className={styles.heroActions}>
             <Link
-              className={styles.primaryCta}
+              data-th3-action="" className={styles.primaryCta}
               href={BUILDER_START_HREF}
               data-analytics-event="cta_click"
               data-location="resume_catalog_hero"
@@ -138,7 +138,7 @@ export default function ResumeExamplesCatalogPage() {
               data-destination="/resume-examples/skilled-trades"
               data-item="skilled_trades_resume_examples"
             >
-              See 7 detailed examples
+              See detailed examples
             </Link>
           </div>
           <p className={styles.priceNote}>$0 to build and preview · $9.99 one-time to unlock · No subscription</p>
@@ -158,6 +158,8 @@ export default function ResumeExamplesCatalogPage() {
         </aside>
       </section>
 
+      <CatalogBrowser />
+
       <section className={styles.metricsSection} aria-labelledby="numbers-title">
         <div className={styles.metricsHeading}>
           <p className={styles.kicker}>COVERAGE YOU CAN VERIFY</p>
@@ -174,14 +176,12 @@ export default function ResumeExamplesCatalogPage() {
         </div>
       </section>
 
-      <CatalogBrowser />
-
       <section className={styles.closingCta} aria-labelledby="closing-title">
         <p className={styles.kicker}>YOUR EXPERIENCE IS THE SOURCE</p>
         <h2 id="closing-title">Choose the lane. Show the work. Preview before you pay.</h2>
         <p><i className="brand-hustl3">HUSTL3</i> BOT organizes the tools, systems, licenses, scope, and results you actually provide. It does not give you a borrowed story or made-up numbers.</p>
         <Link
-          className={styles.primaryCta}
+          data-th3-action="" className={styles.primaryCta}
           href={BUILDER_START_HREF}
           data-analytics-event="cta_click"
           data-location="resume_catalog_closing"

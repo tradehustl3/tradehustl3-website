@@ -87,7 +87,7 @@ export function CatalogBrowser() {
                 ) : null}
                 <div className={styles.familyActions}>
                   <Link
-                    className={styles.builderLink}
+                    data-th3-action="" className={styles.builderLink}
                     href={builderHref}
                     data-analytics-event="cta_click"
                     data-location="resume_catalog_family"
