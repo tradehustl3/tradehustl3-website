@@ -15,7 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s tools/ecgf -v
-      - if: github.event_name != 'pull_request'
+      - name: Audit public production pages without credentials
         run: |
           python3 tools/ecgf/audit.py > "$RUNNER_TEMP/report.json" || failed=1
           cat "$RUNNER_TEMP/report.json"

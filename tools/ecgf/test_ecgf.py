@@ -10,6 +10,8 @@ class Checks(unittest.TestCase):
         folder = ROOT / 'docs/compliance'
         rows = json.loads((folder / 'controls.json').read_text())['controls']
         self.assertEqual(len(rows), 10)
+        self.assertEqual({r["id"] for r in rows}, {f"ECGF-{group}-{n:03}" for group, count in [("SEO", 3), ("AEO", 5), ("DAT", 2)] for n in range(1, count+1)})
+        self.assertEqual({x for r in rows for x in r["legacy_ids"]}, {f"LOCAL-{i:02}" for i in range(1,11)})
         self.assertEqual(len({r['id'] for r in rows}), 10)
         for r in rows:
             for key in ('id', 'owner', 'verification', 'remediation', 'status'):
@@ -33,9 +35,9 @@ class Checks(unittest.TestCase):
             if path == '/robots.txt':
                 return 200, 'User-agent: *\nAllow: /\nSitemap: ' + SITE + '/sitemap.xml', ''
             if path == '/sitemap.xml':
-                return 200, '<urlset>' + ''.join('<url><loc>'+SITE+p+'</loc></url>' for p in
+                return 200, '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join('<url><loc>'+SITE+p+'</loc><lastmod>2026-01-01</lastmod></url>' for p in
                     ['/', '/resources', '/resources/certifications', '/tools', '/resume-examples']) + '</urlset>', ''
-            return 200, f'<link rel="canonical" href="{SITE}{path}">Page', ''
+            return 200, f'<link rel="canonical" href="{SITE}{path}">Page' + '<script type="application/ld+json">{"@type":"WebPage"}</script>', ''
         self.assertTrue(audit([], fetch)['ok'])
         self.assertFalse(audit(['/missing'], fetch)['ok'])
         self.assertFalse(audit([], lambda p: (301, '', ''))['ok'])

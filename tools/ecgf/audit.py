@@ -81,6 +81,8 @@ def inspect(path, html, header):
     body = normalize(' '.join(p.text))
     if not body:
         errors.append('empty')
+    if path == '/resources' and not p.ld:
+        errors.append('missing-jsonld')
     for raw in p.ld:
         try:
             doc = json.loads(raw)
@@ -88,6 +90,15 @@ def inspect(path, html, header):
                 raise ValueError()
             for item in nodes(doc):
                 kind = item.get('@type')
+                if kind in ('CollectionPage', 'WebPage') and item.get('url') and str(item['url']).rstrip('/') != (SITE + path).rstrip('/'):
+                    errors.append('schema-url')
+                if kind == 'BreadcrumbList':
+                    entries = item.get('itemListElement')
+                    if not isinstance(entries, list) or not entries or any(
+                        not isinstance(e, dict) or e.get('position') != i or not e.get('name')
+                        for i, e in enumerate(entries, 1)
+                    ):
+                        errors.append('breadcrumb')
                 if kind in ('Question', 'Answer', 'Article', 'EducationalOccupationalCredential'):
                     key = {'Answer': 'text', 'Article': 'headline'}.get(kind, 'name')
                     value = item.get(key)
@@ -124,6 +135,13 @@ def audit(paths, fetch=get):
                 root = ElementTree.fromstring(data)
                 urls = [n.text for n in root.findall('{*}url/{*}loc')]
                 wanted = {SITE + p for p in expected}
+                if root.tag != '{http://www.sitemaps.org/schemas/sitemap/0.9}urlset' or len(root.findall('{*}url')) != len(urls):
+                    result['issues'].append('sitemap-format')
+                for entry in root.findall('{*}url'):
+                    modified = entry.findtext('{*}lastmod')
+                    if not modified or datetime.fromisoformat(modified).date() > datetime.now(timezone.utc).date():
+                        result['issues'].append('sitemap-lastmod')
+                        break
                 if set(urls) - {SITE} - wanted or wanted - {SITE + '/'} - set(urls) or not {SITE, SITE+'/'} & set(urls) or len(urls) != len(set(urls)):
                     result['issues'].append('sitemap-inventory')
             else:

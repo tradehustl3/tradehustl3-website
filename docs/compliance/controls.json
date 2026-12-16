@@ -1,95 +1,152 @@
 {
-  "mapping": "provisional, assessment unavailable",
+  "version": "TH3-ECGF v1.0",
+  "owner_basis": "Role-based routing per bridge AGENT_ROLE_MAP.md, not formal appointments",
   "controls": [
     {
-      "id": "LOCAL-01",
-      "owner": "Web engineering",
-      "verification": "Compare robots groups and sitemap to public inventory",
-      "evidence": "AUDIT_EVIDENCE.md#http",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "id": "ECGF-SEO-001",
+      "name": "Public search discoverability",
+      "owner": "A02",
+      "verification": "Check public response codes, crawl access and Search Console visibility",
+      "remediation": "Restore reachable public links and request a fresh inspection.",
       "status": "partial",
-      "remediation": "Restore crawl access and regenerate sitemap from public routes."
-    },
-    {
-      "id": "LOCAL-02",
-      "owner": "Web engineering",
-      "verification": "Check direct 200, self canonical and indexing headers",
+      "executed_at": "2026-12-16T14:50:18.210497+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
-      "status": "blocked",
-      "remediation": "Correct route metadata or redirects and rerun the crawl."
+      "additional_evidence": [
+        "AUDIT_EVIDENCE.md#pages"
+      ],
+      "legacy_ids": [
+        "LOCAL-01",
+        "LOCAL-03"
+      ]
     },
     {
-      "id": "LOCAL-03",
-      "owner": "Editorial",
-      "verification": "Inspect resource, pathway, tools and resume templates",
+      "id": "ECGF-SEO-002",
+      "name": "Sitemap integrity",
+      "owner": "A02",
+      "verification": "Compare unique loc values with route inventory and modification dates",
+      "remediation": "Refresh the sitemap fingerprint inventory and retest XML.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210518+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-01"
+      ]
+    },
+    {
+      "id": "ECGF-SEO-003",
+      "name": "Indexing directive governance",
+      "owner": "A02",
+      "verification": "Check canonical, robots meta and HTTP directives",
+      "remediation": "Fix conflicting public directives and verify private exclusions.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210524+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-02"
+      ]
+    },
+    {
+      "id": "ECGF-AEO-001",
+      "name": "Answer-ready content",
+      "owner": "A03",
+      "verification": "Review visible answers and trade-specific guidance",
+      "remediation": "Add concise supported answers and relevant internal links.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:50:18.210528+00:00",
       "evidence": "AUDIT_EVIDENCE.md#pages",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-03"
+      ]
+    },
+    {
+      "id": "ECGF-AEO-002",
+      "name": "Source attribution",
+      "owner": "A03",
+      "verification": "Match credential claims to issuers, reviewers and check dates",
+      "remediation": "Reverify unresolved claims with the editorial reviewer.",
       "status": "partial",
-      "remediation": "Repair missing links and reconcile page lists against the catalog."
-    },
-    {
-      "id": "LOCAL-04",
-      "owner": "Web engineering",
-      "verification": "Parse JSON-LD and compare FAQ, headline and price to HTML",
-      "evidence": "AUDIT_EVIDENCE.md#http",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
-      "status": "blocked",
-      "remediation": "Render schema and text from the same fields and verify in browser."
-    },
-    {
-      "id": "LOCAL-05",
-      "owner": "Editorial",
-      "verification": "Reconcile record counts, sources, reviewer and date",
+      "executed_at": "2026-12-16T14:50:18.210532+00:00",
       "evidence": "AUDIT_EVIDENCE.md#pages",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
-      "status": "partial",
-      "remediation": "Recheck issuer requirements with reviewer before updating dates."
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-05"
+      ]
     },
     {
-      "id": "LOCAL-06",
-      "owner": "Analytics",
-      "verification": "Read GSC, GA4 and Cloudflare for matching dates",
-      "evidence": "AUDIT_EVIDENCE.md#reports",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "id": "ECGF-AEO-003",
+      "name": "Structured data validity",
+      "owner": "A02",
+      "verification": "Parse schema graphs and compare fields with rendered pages",
+      "remediation": "Derive JSON-LD from visible content and retest templates.",
       "status": "blocked",
-      "remediation": "Restore existing read scopes and rerun private collector."
+      "executed_at": "2026-12-16T14:50:18.210535+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-04"
+      ]
     },
     {
-      "id": "LOCAL-07",
-      "owner": "Operations",
-      "verification": "Match trusted edge client IP and user agent to dated ranges",
-      "evidence": "AUDIT_EVIDENCE.md#reports",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "id": "ECGF-AEO-004",
+      "name": "Verified AI crawler access",
+      "owner": "A07",
+      "verification": "Check trusted edge timestamps, paths, HTTP status and published IP ranges",
+      "remediation": "Investigate blocked genuine requests separately from simulations.",
       "status": "blocked",
-      "remediation": "Obtain edge logs and isolate synthetic requests."
-    },
-    {
-      "id": "LOCAL-08",
-      "owner": "Analytics",
-      "verification": "Segment Unassigned sessions and reconcile unique purchase events",
+      "executed_at": "2026-12-16T14:50:18.210538+00:00",
       "evidence": "AUDIT_EVIDENCE.md#reports",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
-      "status": "blocked",
-      "remediation": "Correct UTM mappings, isolate test hosts and deduplicate by transaction."
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-07"
+      ]
     },
     {
-      "id": "LOCAL-09",
-      "owner": "Search lead",
-      "verification": "Run both fixed query groups and score citations",
+      "id": "ECGF-AEO-005",
+      "name": "Cross-engine citation monitoring",
+      "owner": "A02",
+      "verification": "Run benchmark cohorts on multiple engines and compare citations",
+      "remediation": "Review unsupported claims and repeat identical prompts.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210543+00:00",
       "evidence": "AUDIT_EVIDENCE.md#benchmark",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
-      "status": "blocked",
-      "remediation": "Review incorrect claims against sources and repeat with same settings."
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-09"
+      ]
     },
     {
-      "id": "LOCAL-10",
-      "owner": "Automation engineering",
-      "verification": "Validate A02 input and A08 fragment with native validators",
-      "evidence": "AUDIT_EVIDENCE.md#bridge",
-      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "id": "ECGF-DAT-001",
+      "name": "Acquisition attribution integrity",
+      "owner": "A08",
+      "verification": "Reconcile channel groups, hosts, test windows and event identifiers",
+      "remediation": "Correct tagging and deduplicate confirmed repeat events.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210546+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "additional_evidence": [],
+      "legacy_ids": [
+        "LOCAL-08"
+      ]
+    },
+    {
+      "id": "ECGF-DAT-002",
+      "name": "Reporting evidence availability",
+      "owner": "A08",
+      "verification": "Validate reporting reads and A02 and A08 contract handoffs",
+      "remediation": "Restore existing read access and replay in staging.",
       "status": "partial",
-      "remediation": "Verify live versions and attach evidence in staging before activation."
+      "executed_at": "2026-12-16T14:50:18.210549+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "additional_evidence": [
+        "AUDIT_EVIDENCE.md#bridge"
+      ],
+      "legacy_ids": [
+        "LOCAL-06",
+        "LOCAL-10"
+      ]
     }
   ]
 }
