@@ -161,13 +161,33 @@ def compare(path, production, candidate, before_html, after_html, baseline):
             text = re.sub(r"<!--.*?-->", "", html, flags=re.S)
             if not re.search(r'<span>\s*DIRECT eBOOK\s*</span>\s*<strong>\s*\$9\.99\s*</strong>', text, re.I):
                 failures.append(name + ":direct-ebook-visible-price")
-        if path == "/" and not re.search(r'\bid=["\x27]resume-start["\x27]', html):
-            failures.append(name + ":resume-anchor")
+        if path == "/":
+            if not re.search(r'\bid=["\x27]resume-start["\x27]', html):
+                failures.append(name + ":resume-anchor")
+            visible = Page()
+            visible.feed(html)
+            text = normalize(" ".join(visible.text))
+            if "see your preview before you pay · $9.99 one-time to unlock" not in text:
+                failures.append(name + ":resume-unlock-visible-price")
+    if path == "/":
+        app = identified(c, HOME_APP)
+        if len(app) != 1 or app[0].get("url") != SITE + "/#resume-start":
+            failures.append("candidate-resume-app-url")
+        if len(app) != 1 or app[0].get("offers", {}).get("price") != "9.99" or app[0].get("offers", {}).get("priceCurrency") != "USD":
+            failures.append("candidate-resume-app-price")
     if path == "/book":
         book = identified(c, SITE + "/book#book")
         editions = identified(list(nodes(book)), SITE + "/book#direct-ebook")
-        if len(editions) != 1 or editions[0].get("offers", {}).get("price") != "9.99":
-            failures.append("candidate-direct-ebook-schema-price")
+        if len(editions) != 1:
+            failures.append("candidate-direct-ebook-schema-missing")
+        else:
+            offer = editions[0].get("offers", {})
+            if offer.get("price") != "9.99" or offer.get("priceCurrency") != "USD":
+                failures.append("candidate-direct-ebook-schema-price")
+            if offer.get("url") != SITE + "/book#availability" or offer.get("seller") != {"@id": ORG}:
+                failures.append("candidate-direct-ebook-schema-relationship")
+            if not re.search(r'\bid=["\x27]availability["\x27]', after_html):
+                failures.append("candidate-book-availability-anchor")
     return {"failures": sorted(set(failures)), "price_flag_details": price_flags}
 
 
@@ -184,6 +204,16 @@ def main():
             report["routes"][path] = {"production": p, "candidate": c, **result}
         except (OSError, ValueError, TypeError) as exc:
             report["routes"][path] = {"failures": [type(exc).__name__ + ": " + str(exc)]}
+    # Resolve pure local @id references across the entire candidate inventory.
+    all_nodes = [node for row in report["routes"].values()
+                 for node in nodes(row.get("candidate", {}).get("entities", []))]
+    defined = {n["@id"] for n in all_nodes if "@id" in n and "@type" in n}
+    for row in report["routes"].values():
+        for node in nodes(row.get("candidate", {}).get("entities", [])):
+            ref = node.get("@id")
+            if (isinstance(ref, str) and ref.startswith(SITE + "/")
+                    and set(node) == {"@id"} and ref not in defined):
+                row["failures"].append("unresolved-local-id:" + ref)
     report["ok"] = bool(report["routes"]) and not any(
         row["failures"] for row in report["routes"].values()
     )
