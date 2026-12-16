@@ -53,3 +53,12 @@ class Checks(unittest.TestCase):
         self.assertFalse(a08([{'metricValues':[{'value':'0'}]}], {})['ga4']['complete'])
         with self.assertRaises(ValueError):
             a02([], {}, 'test')
+
+    def test_graph_scope(self):
+        html = '<script type="application/ld+json">{"@type":"WebPage","url":"https://tradehustl3.com"}</script>'
+        self.assertIn('schema-url', inspect('/tools', html, '')['issues'])
+        self.assertIn('missing-jsonld', inspect('/resources', 'Heading', '')['issues'])
+
+    def test_inline_brand(self):
+        html = '<script type="application/ld+json">{"@type":"Question","name":"What is TRADE HUSTL3?"}</script>What is TRADE <i>HUSTL3</i>?'
+        self.assertNotIn('schema-Question', inspect('/help', html, '')['issues'])

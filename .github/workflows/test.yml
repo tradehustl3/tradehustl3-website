@@ -23,6 +23,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Check rendered candidate against public inventory
+        run: |
+          node --import tsx tools/visual/serve-review.mjs 5173 > "$RUNNER_TEMP/ecgf-server.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/robots.txt >/dev/null
+          python3 tools/ecgf/audit.py --candidate
       - run: node tools/pr186/check-worker-size.mjs
 
   # Same pipeline, same commit: after tests pass on a push to main, wait for

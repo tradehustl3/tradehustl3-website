@@ -92,8 +92,11 @@ test("public brand identity and checkout reassurance stay consistent", () => {
   assert.match(layout, /creator: "Zachary Ellis"/);
   assert.match(layout, /name: "Zachary Ellis"/);
   assert.match(layout, /alternateName: \["Mr\. HUSTL3", "Da Maintenance Mane"\]/);
-  assert.match(layout, /"@type": "WebApplication"/);
-  assert.match(layout, /price: "9\.99"/);
+  const homeSchemaPage = read("app/page.tsx");
+  assert.doesNotMatch(layout, /"@type": "(WebApplication|WebPage)"/);
+  assert.match(homeSchemaPage, /"@type": "WebApplication"/);
+  assert.match(homeSchemaPage, /"@type": "WebPage"/);
+  assert.match(homeSchemaPage, /price: "9\.99"/);
 
   assert.match(book, /BUILT BY <i class(?:Name)?="brand-hustl3">HUSTL3<\/i>\. BACKED BY TRADES\./);
   const storefront = read("app/home-storefront.tsx");
@@ -116,7 +119,7 @@ test("brand links point LinkedIn at the TRADE HUSTL3 company page", async () => 
   assert.ok(social.includes(company) && !social.includes(personal));
   assert.ok(footer.includes(company) && !footer.includes(personal));
   const org = layout.slice(layout.indexOf('"@type": "Organization"'), layout.indexOf('"@type": "Person"'));
-  const person = layout.slice(layout.indexOf('"@type": "Person"'), layout.indexOf('"@type": "WebApplication"'));
+  const person = layout.slice(layout.indexOf('"@type": "Person"'), layout.indexOf('"@type": "WebSite"'));
   assert.ok(org.includes(company) && !org.includes(personal), "Organization sameAs uses the company page");
   assert.ok(person.includes(personal), "Person keeps the founder's personal profile");
 });

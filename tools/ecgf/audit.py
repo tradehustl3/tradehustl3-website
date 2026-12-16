@@ -20,8 +20,9 @@ class Direct(HTTPRedirectHandler):
 
 
 def get(path):
+    origin = "http://127.0.0.1:5173" if "--candidate" in sys.argv else SITE
     try:
-        with build_opener(Direct).open(Request(SITE + path, headers={'User-Agent': 'TH3-ECGF/1.0'}), timeout=12) as r:
+        with build_opener(Direct).open(Request(origin + path, headers={'User-Agent': 'TH3-ECGF/1.0'}), timeout=12) as r:
             return r.status, r.read().decode(), ','.join(r.headers.get_all('X-Robots-Tag', []))
     except HTTPError as e:
         return e.code, '', ''
@@ -79,6 +80,7 @@ def inspect(path, html, header):
     if re.search(r'\b(noindex|none)\b', ' '.join([header] + p.directives), re.I):
         errors.append('indexing')
     body = normalize(' '.join(p.text))
+    inline = normalize(''.join(p.text))
     if not body:
         errors.append('empty')
     if path == '/resources' and not p.ld:
@@ -102,7 +104,7 @@ def inspect(path, html, header):
                 if kind in ('Question', 'Answer', 'Article', 'EducationalOccupationalCredential'):
                     key = {'Answer': 'text', 'Article': 'headline'}.get(kind, 'name')
                     value = item.get(key)
-                    if not isinstance(value, str) or not normalize(value) or normalize(value) not in body:
+                    if not isinstance(value, str) or not normalize(value) or (normalize(value) not in body and normalize(value) not in inline):
                         errors.append('schema-' + kind)
                 if kind == 'Offer' and str(item.get('price')) not in body:
                     errors.append('price')
