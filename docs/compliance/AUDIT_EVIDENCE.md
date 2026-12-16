@@ -18,7 +18,8 @@ A control with no evidence is a claim, not a control.
 | Payments and refunds | `tests/ebook-stripe-webhook.test.ts`, `tests/resume-refund-ledger.test.ts`, `tests/resume-builder-backend.test.ts` |
 | Resume accuracy | `tests/resume-experience-claims.test.ts`, `tests/resume-quality-hard-gate.test.ts`, `tests/resume-upload-source-preservation.test.ts` |
 | Unpaid content protection | `tests/resume-preview-lock.test.ts` |
-| Tracking choices | `tests/homepage-resource-consent.test.mjs`, `tests/ga4-measurement-protocol.test.ts` |
+| Tracking choices | `tests/ga4-measurement-protocol.test.ts` |
+| Resource requests without marketing consent | `tests/homepage-resource-consent.test.mjs` |
 | Review integrity | `tests/verified-customer-reviews-flow.test.ts` |
 | Affiliate rules | `tests/tool-store-catalog.test.ts`, `docs/tools-product-review.md` |
 | Search and AI answers | `tests/search-discovery-rendered.test.mjs`, `tests/help-knowledge-base.test.ts` |

@@ -82,4 +82,4 @@ Use a clean browser profile. Save the results as evidence EV-19.
 | Opt back in | Tags load again |
 | Compare cookies found with this page and the Privacy Policy | All three match |
 
-Automated coverage: `tests/homepage-resource-consent.test.mjs`, `tests/ga4-measurement-protocol.test.ts`, `tests/content-security-policy.test.ts`.
+Automated coverage: `tests/ga4-measurement-protocol.test.ts`, `tests/content-security-policy.test.ts`.
