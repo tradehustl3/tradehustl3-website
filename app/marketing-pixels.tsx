@@ -3,9 +3,15 @@
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { optionalTrackingAllowed, subscribeToTrackingPreference } from "./tracking-preference";
 
-export const TRACKING_PREFERENCE_KEY = "tradehustl3_optional_tracking";
-export const TRACKING_PREFERENCE_EVENT = "tradehustl3-tracking-preference-change";
+export {
+  TRACKING_PREFERENCE_EVENT,
+  TRACKING_PREFERENCE_KEY,
+  globalPrivacyControlOn,
+  optionalTrackingAllowed,
+  subscribeToTrackingPreference,
+} from "./tracking-preference";
 
 const MARKETING_PATHS = new Set([
   "/",
@@ -23,25 +29,6 @@ const MARKETING_PATHS = new Set([
   "/resume-builder/welding-fabrication",
   "/resume-builder/general-labor",
 ]);
-
-export function optionalTrackingAllowed(): boolean {
-  try {
-    const navigatorWithGpc = navigator as Navigator & { globalPrivacyControl?: boolean };
-    if (navigatorWithGpc.globalPrivacyControl === true) return false;
-    return window.localStorage.getItem(TRACKING_PREFERENCE_KEY) !== "disabled";
-  } catch {
-    return false;
-  }
-}
-
-export function subscribeToTrackingPreference(onChange: () => void): () => void {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(TRACKING_PREFERENCE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(TRACKING_PREFERENCE_EVENT, onChange);
-  };
-}
 
 export function MarketingPixels() {
   const pathname = usePathname();

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PrivacyChoicesBar } from "./privacy-choices";
 import { Anton, Space_Grotesk } from "next/font/google";
 import { homeDisplayFont, manrope } from "./home-fonts";
 import "./globals.css";
@@ -214,6 +215,7 @@ export default function RootLayout({
 
         {children}
         <FooterEnhancements />
+        <PrivacyChoicesBar />
         <HelpBot />
 
         {/* Google Analytics */}

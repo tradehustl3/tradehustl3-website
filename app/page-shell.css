@@ -420,6 +420,8 @@
 .policy-content > section { padding: 34px 0; border-bottom: 1px solid #d6a52a3b; }
 .policy-content h2 { margin: 0 0 18px; color: var(--cream); font-family: var(--font-display), Impact, sans-serif; font-size: clamp(30px, 4vw, 46px); line-height: 1; text-transform: uppercase; }
 .policy-content p, .policy-content li { color: #c4cdd3; font-size: 16px; line-height: 1.75; }
+.policy-content h3 { margin: 28px 0 10px; color: var(--cream); font-size: 18px; }
+.policy-content .button { margin-top: 12px; }
 .policy-content a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
 .policy-content ul { padding-left: 23px; }
 .policy-contact-card { margin-bottom: 36px; padding: clamp(25px, 5vw, 48px); border: 1px solid #d6a52a77; border-left: 6px solid var(--red); background: #0a2134; }

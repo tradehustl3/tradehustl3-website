@@ -480,7 +480,7 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     topic: "support",
     question: "Do you sell my information?",
     answer:
-      "No. TRADE HUSTL3 doesn't sell personal information for money. You can turn off optional tracking on the privacy page.",
+      "No. TRADE HUSTL3 doesn't sell personal information for money. You can turn off optional tracking with the Your Privacy Choices link at the bottom of every page.",
     keywords: ["sell", "information", "privacy", "tracking", "cookies", "personal info"],
     links: [LINK.privacy],
     source: "/privacy",

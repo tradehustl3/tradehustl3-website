@@ -5,21 +5,16 @@ import {
   TRACKING_PREFERENCE_EVENT,
   TRACKING_PREFERENCE_KEY,
   subscribeToTrackingPreference,
-} from "./marketing-pixels";
-
-function trackingDisabled(): boolean {
-  try {
-    return window.localStorage.getItem(TRACKING_PREFERENCE_KEY) === "disabled";
-  } catch {
-    return true;
-  }
-}
+  trackingStatus,
+  type TrackingStatus,
+} from "./tracking-preference";
+import { clearOptionalCookies } from "./tracking-cookies";
 
 export function TrackingPreferenceControls() {
-  const disabled = useSyncExternalStore(
+  const status = useSyncExternalStore<TrackingStatus>(
     subscribeToTrackingPreference,
-    trackingDisabled,
-    () => false,
+    trackingStatus,
+    () => "on",
   );
 
   function update(nextDisabled: boolean) {
@@ -28,16 +23,27 @@ export function TrackingPreferenceControls() {
       window.dispatchEvent(new Event(TRACKING_PREFERENCE_EVENT));
     } catch {
       // If storage is unavailable, optional trackers remain blocked by their own safety check.
+      return;
+    }
+    if (nextDisabled) {
+      clearOptionalCookies();
+      // Tags already running on this page can only be stopped by leaving it.
+      window.location.reload();
     }
   }
 
   return (
     <div>
-      <p><strong>Optional analytics and advertising tracking is {disabled ? "off" : "on"} for this browser.</strong></p>
-      <p>This control applies to Google Analytics, Meta, and Pinterest. Essential security, account, payment, and document-delivery functions remain active.</p>
-      <button className="button" type="button" onClick={() => update(!disabled)}>
-        {disabled ? "Allow optional tracking" : "Turn off optional tracking"}
-      </button>
+      <p role="status"><strong>Optional analytics and advertising tracking is {status === "on" ? "on" : "off"} for this browser.</strong></p>
+      {status === "gpc" ? (
+        <p>Your browser is sending a Global Privacy Control signal, and we are honoring it. To change this, use your browser or extension settings.</p>
+      ) : null}
+      <p>This control applies to Google Analytics, Meta, and Pinterest. Turning it off also removes the cookies they set on this site. Essential security, account, payment, and document-delivery functions remain active.</p>
+      {status === "gpc" ? null : (
+        <button className="button" type="button" onClick={() => update(status === "on")}>
+          {status === "on" ? "Turn off optional tracking" : "Allow optional tracking"}
+        </button>
+      )}
     </div>
   );
 }
