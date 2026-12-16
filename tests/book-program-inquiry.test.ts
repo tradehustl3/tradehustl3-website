@@ -105,7 +105,7 @@ test("escapes every submitted value in the partners notification", () => {
 
 type Call = { sql: string; values: unknown[] };
 
-function harness(overrides: Partial<ProgramInquiryDependencies> = {}, options: { brevoStatus?: number } = {}) {
+function harness(overrides: Partial<ProgramInquiryDependencies> = {}, options: { emailStatus?: number } = {}) {
   const dbCalls: Call[] = [];
   const DB = {
     prepare(sql: string) {
@@ -138,7 +138,7 @@ function harness(overrides: Partial<ProgramInquiryDependencies> = {}, options: {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
     emails.push(JSON.parse(String(init?.body)));
-    return new Response(null, { status: options.brevoStatus ?? 201 });
+    return new Response(null, { status: options.emailStatus ?? 201 });
   }) as typeof fetch;
   const restore = () => { globalThis.fetch = originalFetch; };
   return { DB, deps, dbCalls, synced, queued, events, emails, restore };
@@ -152,10 +152,10 @@ function post(body: unknown, headers: Record<string, string> = {}) {
   });
 }
 
-test("stores the inquiry, notifies the partners inbox, and tags the Brevo contact when updates are ticked", async () => {
+test("stores the inquiry, notifies the partners inbox, and adds the requester to the mailing list when updates are ticked", async () => {
   const h = harness();
   try {
-    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.equal((await response.json() as { ok: boolean }).ok, true);
 
@@ -169,9 +169,9 @@ test("stores the inquiry, notifies the partners inbox, and tags the Brevo contac
     assert.ok(h.dbCalls.some((call) => /SET notified_at = CURRENT_TIMESTAMP/.test(call.sql)), "marked as notified");
 
     assert.equal(h.emails.length, 1);
-    const email = h.emails[0] as { to: Array<{ email: string }>; replyTo: { email: string } };
-    assert.deepEqual(email.to, [{ email: "partners@tradehustl3.com" }]);
-    assert.equal(email.replyTo.email, "dana.price@example.edu");
+    const email = h.emails[0] as { to: Array<{ email_address: { address: string } }>; reply_to: Array<{ address: string }> };
+    assert.deepEqual(email.to.map((recipient) => recipient.email_address.address), ["partners@tradehustl3.com"]);
+    assert.equal(email.reply_to[0].address, "dana.price@example.edu");
 
     assert.deepEqual(h.synced, [{ email: "dana.price@example.edu", interest: PROGRAM_INQUIRY_INTEREST, source: PROGRAM_INQUIRY_SOURCE }]);
     assert.equal(h.queued.length, 0);
@@ -181,9 +181,9 @@ test("stores the inquiry, notifies the partners inbox, and tags the Brevo contac
 });
 
 test("keeps the inquiry when the notification fails, without logging personal data", async () => {
-  const h = harness({}, { brevoStatus: 500 });
+  const h = harness({}, { emailStatus: 500 });
   try {
-    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.ok(h.dbCalls.some((call) => /INSERT INTO book_program_inquiries/.test(call.sql)));
     assert.equal(h.dbCalls.some((call) => /SET notified_at/.test(call.sql)), false);
@@ -198,7 +198,7 @@ test("keeps the inquiry when the notification fails, without logging personal da
 test("sends a request without adding the sender to the marketing list when updates are not ticked", async () => {
   const h = harness();
   try {
-    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post(VALID), { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.ok(h.dbCalls.some((call) => /INSERT INTO book_program_inquiries/.test(call.sql)), "request still stored");
     assert.equal(h.emails.length, 1, "partners inbox still notified");
@@ -209,10 +209,10 @@ test("sends a request without adding the sender to the marketing list when updat
   }
 });
 
-test("queues the Brevo contact sync when it fails", async () => {
-  const h = harness({ syncContact: async () => { throw new Error("Brevo down"); } });
+test("queues the mailing-list sign-up when it fails", async () => {
+  const h = harness({ syncContact: async () => { throw new Error("mailing list down"); } });
   try {
-    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, BREVO_API_KEY: "test-key" }, h.deps);
+    const response = await handleProgramInquiry(post({ ...VALID, updatesOptIn: true }), { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "test-key" }, h.deps);
     assert.equal(response.status, 200);
     assert.deepEqual(h.queued, [{ email: "dana.price@example.edu", payload: { interest: PROGRAM_INQUIRY_INTEREST, source: PROGRAM_INQUIRY_SOURCE } }]);
   } finally {
@@ -223,7 +223,7 @@ test("queues the Brevo contact sync when it fails", async () => {
 test("answers bots like people but stores and sends nothing", async () => {
   const h = harness();
   try {
-    const response = await handleProgramInquiry(post({ ...VALID, [PROGRAM_INQUIRY_HONEYPOT]: "x" }), { DB: h.DB, BREVO_API_KEY: "k" }, h.deps);
+    const response = await handleProgramInquiry(post({ ...VALID, [PROGRAM_INQUIRY_HONEYPOT]: "x" }), { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "k" }, h.deps);
     assert.equal(response.status, 200);
     assert.equal(h.dbCalls.length, 0);
     assert.equal(h.emails.length, 0);
@@ -236,7 +236,7 @@ test("answers bots like people but stores and sends nothing", async () => {
 test("rejects wrong methods, foreign origins, bad input, rate-limited senders, and a missing database", async () => {
   const h = harness();
   try {
-    const env = { DB: h.DB, BREVO_API_KEY: "k" };
+    const env = { DB: h.DB, ZOHO_SEND_MAIL_TOKEN: "k" };
     const get = await handleProgramInquiry(new Request("https://tradehustl3.com/api/book/program-inquiry"), env, h.deps);
     assert.equal(get.status, 405);
     assert.equal((await handleProgramInquiry(post(VALID, { Origin: "https://evil.example" }), env, h.deps)).status, 403);

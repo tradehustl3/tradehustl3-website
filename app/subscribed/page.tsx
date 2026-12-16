@@ -5,9 +5,10 @@ import { PolicyPage, PolicySection, SUPPORT_EMAIL } from "../policy-page";
 
 const PAGE_DESCRIPTION = "Your email is confirmed. You're on the TRADE HUSTL3 list for skilled-trades career updates.";
 
-/** Landing page for Brevo's double opt-in redirect (see DOUBLE_OPT_IN_REDIRECT_URL
- * in worker/index.ts). Reached only from the confirmation email, so it is kept
- * out of search results and the sitemap. */
+/** Thank-you page people land on after confirming their mailing-list sign-up
+ * (set as the confirmation landing page of the Zoho Campaigns list; see
+ * worker/zoho-campaigns.ts). Reached only from the confirmation email, so it is
+ * kept out of search results and the sitemap. */
 export const metadata: Metadata = {
   title: { absolute: "You're Confirmed | TRADE HUSTL3" },
   description: PAGE_DESCRIPTION,

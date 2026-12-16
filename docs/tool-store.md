@@ -34,7 +34,7 @@ Nothing is public until it is ready:
 - Links use `rel="sponsored nofollow noopener noreferrer"`.
 - The disclosure is shown on every page that carries links.
 - No prices and no copied Amazon product images (cards use the original TRADE HUSTL3 tool silhouettes).
-- Not enforced by code: never put Amazon links in emails (Brevo) or printed material. Link to `/tools` instead.
+- Not enforced by code: never put Amazon links in emails (Zoho Campaigns or website email) or printed material. Link to `/tools` instead.
 
 ## Per-placement tracking IDs
 

@@ -82,7 +82,8 @@ test("existing integrations and baseline protections are unchanged", () => {
   assert.deepEqual(map.get("script-src-attr"), ["'none'"]);
   assert.deepEqual(map.get("form-action"), ["'self'", "https://checkout.stripe.com"]);
   assert.ok(map.has("upgrade-insecure-requests"));
-  assert.equal(allows(CONTENT_SECURITY_POLICY, "connect-src", "https://api.brevo.com/v3/contacts"), true);
+  // The browser never calls an email vendor directly.
+  assert.equal(allows(CONTENT_SECURITY_POLICY, "connect-src", "https://api.brevo.com/v3/contacts"), false);
   assert.equal(allows(CONTENT_SECURITY_POLICY, "script-src", "https://connect.facebook.net/en_US/fbevents.js"), true);
   assert.equal(allows(CONTENT_SECURITY_POLICY, "connect-src", "https://www.facebook.com/tr/"), true);
   assert.equal(allows(CONTENT_SECURITY_POLICY, "frame-src", "https://checkout.stripe.com/c/pay"), true);

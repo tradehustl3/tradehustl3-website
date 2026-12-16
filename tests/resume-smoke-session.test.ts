@@ -209,7 +209,7 @@ test("the reserved address cannot request a magic link or reach the email provid
   let emailed = false;
   globalThis.fetch = (async () => { emailed = true; return new Response("{}"); }) as typeof fetch;
   try {
-    const env = { ...s.env, BREVO_API_KEY: "brevo-test" };
+    const env = { ...s.env, ZOHO_SEND_MAIL_TOKEN: "zoho-test" };
     for (const email of [SMOKE_TEST_EMAIL, " Smoke-Test@TradeHustl3.invalid "]) {
       const response = await handleResumeBuilderRoute(new Request(`${ORIGIN}/api/resume-builder/auth/request`, {
         method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ email }),
