@@ -11,7 +11,8 @@ import {
   GOOGLE_PLAY_TEACHERS_EDITION,
   TEACHERS_GUIDE,
 } from "../app/book/editions";
-import { HELP_ENTRIES, HELP_FALLBACK, HELP_QUICK_PICKS, HELP_SUPPORT_EMAIL, HELP_TOPICS, helpEntry } from "../app/help/knowledge-base";
+import { HELP_CHIP_SET_VERSION, HELP_ENTRIES, HELP_FALLBACK, HELP_QUICK_PICKS, HELP_SUPPORT_EMAIL, HELP_TOPICS, helpEntry } from "../app/help/knowledge-base";
+import { helpLinkDestination } from "../app/help/help-analytics";
 import { HELP_MATCH_THRESHOLD, HELP_QUERY_MAX_LENGTH, normalizeHelpText, searchHelp } from "../app/help/help-search";
 import { buildLlmsTxt } from "../app/help/llms-text";
 import { helpFaqStructuredData, jsonForScript } from "../app/help/structured-data";
@@ -78,6 +79,48 @@ test("quick picks all open a real answer", () => {
   for (const pick of HELP_QUICK_PICKS) assert.ok(helpEntry(pick.entryId), `quick pick ${pick.entryId} has no entry`);
 });
 
+test("chip set v1 is the locked six, in order, with stable analytics ids", () => {
+  assert.equal(HELP_CHIP_SET_VERSION, "v1");
+  assert.deepEqual(
+    HELP_QUICK_PICKS.map((chip) => [chip.id, chip.entryId]),
+    [
+      ["build_resume", "what-is-resume-builder"],
+      ["price", "resume-what-you-get"],
+      ["trust", "resume-no-made-up-facts"],
+      ["book_vs_builder", "book-or-builder"],
+      ["new_start", "new-to-the-trades"],
+      ["order_help", "contact-support"],
+    ],
+    "changing the chip set means a new HELP_CHIP_SET_VERSION and an entry in docs/help-bot-chips.md",
+  );
+  const ids = HELP_QUICK_PICKS.map((chip) => chip.id);
+  assert.equal(new Set(ids).size, ids.length, "duplicate chip id");
+  for (const chip of HELP_QUICK_PICKS) {
+    assert.match(chip.id, /^[a-z][a-z0-9_]*$/, `chip id ${chip.id} must be snake_case`);
+    assert.ok(chip.label.length <= 34, `chip label "${chip.label}" is too long for a phone chip`);
+  }
+  assert.equal(HELP_QUICK_PICKS[1].label, `What does $${RESUME_BUILDER_PRICE} get me?`);
+});
+
+test("book-or-builder answer compares both, with every price from its source file", () => {
+  const answer = helpEntry("book-or-builder")!.answer;
+  for (const edition of [AMAZON_PAPERBACK, AMAZON_HARDCOVER, AMAZON_KINDLE, GOOGLE_PLAY_EBOOK, DIRECT_EBOOK]) {
+    assert.ok(answer.includes(`$${edition.price}`), `book-or-builder is missing $${edition.price}`);
+  }
+  assert.equal(AMAZON_KINDLE.price, DIRECT_EBOOK.price, "answer says the three eBooks cost the same");
+  assert.equal(GOOGLE_PLAY_EBOOK.price, DIRECT_EBOOK.price, "answer says the three eBooks cost the same");
+  assert.ok(answer.includes(`$${RESUME_BUILDER_PRICE} one time`));
+  assert.match(answer, /free sample/);
+  assert.match(answer, /preview is free/);
+});
+
+test("help link destinations never carry query strings, anchors or addresses", () => {
+  assert.equal(helpLinkDestination("/resume-builder/start?utm=x#top"), "/resume-builder/start");
+  assert.equal(helpLinkDestination(`mailto:${HELP_SUPPORT_EMAIL}`), "mailto");
+  assert.equal(helpLinkDestination("https://www.amazon.com/dp/123"), "external");
+  assert.equal(helpLinkDestination("#faq"), "/");
+});
+
 test("the Resume Builder price shown to visitors matches what Stripe checkout charges", () => {
   const worker = readFileSync(new URL("../worker/resume-builder-base.ts", import.meta.url), "utf8");
   const cents = Number(worker.match(/const RESUME_PRICE_CENTS = (\d+);/)?.[1]);
@@ -121,6 +164,14 @@ test("typed questions reach the expected answer", () => {
     ["will this get me a job", "resume-no-guarantee"],
     ["what's free", "whats-free"],
     ["How old do I have to be?", "age"],
+    // Typed versions of the v1 chips.
+    ["Build my resume", "what-is-resume-builder"],
+    ["will it invent experience", "resume-no-made-up-facts"],
+    ["will it make things up on my resume", "resume-no-made-up-facts"],
+    ["book or builder", "book-or-builder"],
+    ["which do I need, the book or the resume", "book-or-builder"],
+    ["I'm new, where do I start", "new-to-the-trades"],
+    ["help with an order", "contact-support"],
   ];
   for (const [query, expected] of cases) {
     assert.equal(searchHelp(query)[0]?.entry.id, expected, `"${query}" should open ${expected}`);
