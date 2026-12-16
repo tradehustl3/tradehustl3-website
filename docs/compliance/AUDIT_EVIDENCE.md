@@ -31,3 +31,6 @@ Local native tests passed for 11 A02 and 33 A08 contract cases plus both n8n/w04
 
 ## Reports follow-up
 Both Dec 6–12 Windsor reads remained paused on retry. No trusted Cloudflare request logs were available. A TH3-ECGF/1.0 request is a synthetic probe. A successful fetch cannot be counted as OAI-SearchBot evidence. No production rate or reconciliation conclusion is supported.
+
+## Candidate regression
+The first schema-scoped website run passed 1,208 of 1,209 tests. The book price assertion had relied on an unrelated global dollar amount. The replacement checks the direct eBook offer's span and strong elements after removing React text separators. No product price changed.

@@ -1035,8 +1035,9 @@ test("a Top 10 credential cannot unlock the book sample, and vice versa", async 
 
 test("keeps the direct eBook available after launch", async () => {
   const html = await (await renderPath("/book")).text();
-  assert.match(html, /DIRECT eBOOK/i);
-  assert.match(html, /\$9\.99/i);
+  // Match the actual offer even when React separates adjacent text nodes.
+  const rendered = html.replaceAll("<!-- -->", "");
+  assert.match(rendered, /<span>DIRECT eBOOK<\/span>\s*<strong>\$9\.99<\/strong>/i);
   assert.doesNotMatch(html, /\$9\.00/i);
   assert.match(html, /Available now/i);
   assert.match(html, /secure PDF delivered by email after payment/i);
