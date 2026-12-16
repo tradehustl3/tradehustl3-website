@@ -34,3 +34,6 @@ Both Dec 6–12 Windsor reads remained paused on retry. No trusted Cloudflare re
 
 ## Candidate regression
 The first schema-scoped website run passed 1,208 of 1,209 tests. The book price assertion had relied on an unrelated global dollar amount. The replacement checks the direct eBook offer's span and strong elements after removing React text separators. No product price changed.
+
+## Release readiness
+[December 16 review](READINESS-2026-12-16.md) supersedes the earlier missing-library limitation. Registry reviewed_at records this reassessment separately from the underlying observation timestamp. The prior [registry](archive/controls-9505258.json) remains archived.

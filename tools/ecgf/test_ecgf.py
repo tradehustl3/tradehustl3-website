@@ -77,3 +77,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(result['observations']['unassigned_missing_source_weighted'], 3)
         with self.assertRaises(ValueError):
             summarize(dict(report, rowCount=2), [])
+
+    def test_benchmark(self):
+        from benchmark import PROMPTS, score
+        row = dict(engine='one', version='fixture', group='branded', repeat=1,
+                   prompt=PROMPTS['branded'][0], utc='2026-12-16T10:00:00Z', reference='fixture',
+                   answer='TRADE HUSTL3', citations=['https://tradehustl3.com.example.org/'])
+        result = score([row], '2026-12', ['one', 'two'])['scores']
+        self.assertEqual(result['one']['branded']['citations_rate'], 0)
+        self.assertEqual(result['one']['branded']['missing'], 5)
+        self.assertIsNone(result['two']['nonbranded']['mentions_rate'])
+        with self.assertRaises(ValueError):
+            score([row, row], '2026-12', ['one', 'two'])

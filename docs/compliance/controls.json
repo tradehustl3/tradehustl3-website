@@ -12,12 +12,14 @@
       "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
       "additional_evidence": [
-        "production-2026-12-16.json"
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-01",
         "LOCAL-03"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841367+00:00"
     },
     {
       "id": "ECGF-SEO-002",
@@ -29,11 +31,13 @@
       "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
       "additional_evidence": [
-        "production-2026-12-16.json"
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-01"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841384+00:00"
     },
     {
       "id": "ECGF-SEO-003",
@@ -45,11 +49,13 @@
       "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
       "additional_evidence": [
-        "production-2026-12-16.json"
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-02"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841387+00:00"
     },
     {
       "id": "ECGF-AEO-001",
@@ -60,10 +66,13 @@
       "status": "partial",
       "executed_at": "2026-12-16T14:50:18.210528+00:00",
       "evidence": "AUDIT_EVIDENCE.md#pages",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
       "legacy_ids": [
         "LOCAL-03"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841391+00:00"
     },
     {
       "id": "ECGF-AEO-002",
@@ -74,10 +83,13 @@
       "status": "partial",
       "executed_at": "2026-12-16T14:50:18.210532+00:00",
       "evidence": "AUDIT_EVIDENCE.md#pages",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
       "legacy_ids": [
         "LOCAL-05"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841393+00:00"
     },
     {
       "id": "ECGF-AEO-003",
@@ -89,11 +101,13 @@
       "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
       "additional_evidence": [
-        "production-2026-12-16.json"
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-04"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841395+00:00"
     },
     {
       "id": "ECGF-AEO-004",
@@ -104,10 +118,13 @@
       "status": "blocked",
       "executed_at": "2026-12-16T14:50:18.210538+00:00",
       "evidence": "AUDIT_EVIDENCE.md#reports",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
       "legacy_ids": [
         "LOCAL-07"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841396+00:00"
     },
     {
       "id": "ECGF-AEO-005",
@@ -118,10 +135,13 @@
       "status": "blocked",
       "executed_at": "2026-12-16T14:50:18.210543+00:00",
       "evidence": "AUDIT_EVIDENCE.md#benchmark",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
       "legacy_ids": [
         "LOCAL-09"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841398+00:00"
     },
     {
       "id": "ECGF-DAT-001",
@@ -132,10 +152,13 @@
       "status": "blocked",
       "executed_at": "2026-12-16T14:50:18.210546+00:00",
       "evidence": "AUDIT_EVIDENCE.md#reports",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
       "legacy_ids": [
         "LOCAL-08"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841399+00:00"
     },
     {
       "id": "ECGF-DAT-002",
@@ -147,12 +170,14 @@
       "executed_at": "2026-12-16T14:50:18.210549+00:00",
       "evidence": "AUDIT_EVIDENCE.md#reports",
       "additional_evidence": [
-        "AUDIT_EVIDENCE.md#bridge"
+        "AUDIT_EVIDENCE.md#bridge",
+        "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-06",
         "LOCAL-10"
-      ]
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841401+00:00"
     }
   ]
 }
