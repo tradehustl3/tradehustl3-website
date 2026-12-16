@@ -44,7 +44,11 @@ test('free customization refreshes the complete package without AI, factual edit
   assert.equal(after.template_version, 2); assert.equal(after.font, 'Traditional'); assert.equal(after.theme, 'navy'); assert.equal(after.status, 'ready');
   for (const style of s.renderStyles) assert.deepEqual(style, { font: 'Traditional', textSize: 'Large', spacing: 'Spacious', accent: 'Forest Green', templateVersion: 2, theme: 'navy' });
   for (const row of s.pointers()) assert.ok(row.format === 'cover_json' || !String(row.object_key).startsWith('old/'));
-  assert.ok(s.objects.has('old/pdf'), 'old immutable outputs retained for rollback');
+  // Only the files the package now points to remain; cover_json was not rewritten.
+  assert.deepEqual([...s.objects.keys()].sort(), s.pointers().map(row => String(row.object_key)).sort());
+  assert.ok(s.objects.has('old/cover_json'));
+  for (let i = 0; i < 3; i++) assert.equal((await s.call({ spacing: i % 2 ? 'Compact' : 'Standard' }))!.status, 200);
+  assert.equal(s.objects.size, 6, 'repeated design changes never accumulate files');
 });
 
 for (const [name, failPut, failRender] of [['storage', true, false], ['renderer', false, true]] as const) test(`${name} failure preserves settings and every old file pointer`, async () => {
@@ -94,4 +98,15 @@ test('D1 commit failure rolls back all file pointers and settings as one transac
   }) as D1Database['batch'];
   assert.equal((await s.call({ accent: 'Forest Green' }))!.status, 500);
   assert.deepEqual(s.row(), before); assert.deepEqual(s.pointers(), pointers); assert.equal(s.objects.size, 6);
+});
+
+test('a failed delete of a superseded file does not undo a committed design change', async () => {
+  const s = setup(), errors: unknown[] = [], original = console.error;
+  s.env.BOOKS.delete = (async () => { throw new Error('storage failure'); }) as R2Bucket['delete'];
+  console.error = (...args: unknown[]) => { errors.push(args[0]); };
+  try { assert.equal((await s.call({ accent: 'Burgundy' }))!.status, 200); } finally { console.error = original; }
+  assert.equal(s.row().accent, 'Burgundy');
+  for (const row of s.pointers()) assert.ok(s.objects.has(String(row.object_key)), 'every recorded file exists');
+  assert.match(JSON.stringify(errors), /resume_superseded_file_delete_failed/);
+  assert.doesNotMatch(JSON.stringify(errors), /old\/|user-1/, 'no keys or IDs are logged');
 });

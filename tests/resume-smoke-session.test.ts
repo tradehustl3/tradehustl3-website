@@ -21,7 +21,7 @@ function memoryR2() {
       return bytes ? { body: bytes, text: async () => new TextDecoder().decode(bytes) } : null;
     },
     async put(key: string, bytes: Uint8Array) { objects.set(key, bytes); },
-    async delete(key: string) { objects.delete(key); },
+    async delete(keys: string | string[]) { for (const key of [keys].flat()) objects.delete(key); },
     async list({ prefix = "" }: { prefix?: string } = {}) {
       return { objects: [...objects.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })) };
     },
@@ -146,7 +146,9 @@ test("a free template switch works for the smoke session and the next login rest
   assert.equal(s.resume(SMOKE_CURRENT_RESUME_ID)!.theme, "navy");
   const prefix = `resume-builder/`;
   const objectsAfterSwitch = [...s.r2.objects.keys()].filter((key) => key.includes(SMOKE_CURRENT_RESUME_ID));
-  assert.ok(objectsAfterSwitch.length >= 6, "customization keeps superseded objects");
+  assert.equal(objectsAfterSwitch.length, 3, "customization removes superseded objects");
+  // An interrupted earlier run can still leave an object behind for the next login to clear.
+  s.r2.objects.set(`resume-builder/${s.resume(SMOKE_CURRENT_RESUME_ID)!.user_id}/${SMOKE_CURRENT_RESUME_ID}/generations/interrupted/pdf.pdf`, new Uint8Array([1]));
 
   const second = await s.login();
   assert.equal(second!.status, 200);

@@ -165,6 +165,22 @@ Every Resume Builder refund is recorded, partial and full, so the order source c
 - The funnel snapshot adds `orderLedger` (orders paid in the window including later refunds, refunded orders and cents, payment intent IDs and refunded charge IDs). `complete` is true only when every identifier is present. Existing `counts` and `revenue` fields are unchanged.
 - The snapshot also accepts `window=month` with explicit `start`/`end` covering exactly one completed calendar month in America/New_York (midnight on the 1st to midnight on the next 1st, up to about 13 months back). Agent A08's monthly cost report uses it; `24h` and `7d` behave as before.
 
+## Resume file cleanup
+
+- A design change deletes the files it replaces once the new package is saved, as the other resume updates do.
+- Expired unpaid drafts (37 idle days) are removed files first: the draft is hidden, everything under `resume-builder/{userId}/{resumeId}/` is deleted, and the rows go only after that folder lists empty. A storage failure leaves the hidden row, logs `resume_retention_delete_failed`, and is retried on the next run. A draft with a checkout opened in the last 25 hours is kept.
+
+### One-time audit of unreferenced files
+
+Design changes made before this fix left old files that no `resume_files` row points to. `worker/resume-file-audit.ts` counts them, and removes them only after approval. It has no HTTP route. Set the Cloudflare variable `RESUME_FILE_AUDIT`; the five-minute cron runs each value once and logs totals only (event `resume_file_audit`).
+
+1. Count, read-only: `count-dec-2026`. Read `unreferenced`, `unreferencedBytes` and `complete` in the Worker log.
+2. The owner approves that number.
+3. Delete: `delete-dec-2026-max-<approved number>`. It recounts first and refuses if it finds more than that. **Deletion is permanent.**
+4. Count again with a new value (`count-dec-2026-after`), then remove the variable.
+
+Files under 24 hours old are never counted as unreferenced or deleted. The eBook and other objects outside `resume-builder/` are never listed.
+
 ## Resume generation with Gemini
 
 The Resume Builder uses Gemini through Google Cloud's Agent Platform API. Because production runs on Cloudflare and the Google Cloud organization disables long-lived Google API and service-account keys, the Worker calls the authenticated Cloud Run bridge in `services/resume-ai-bridge`. Cloud Run uses its attached service account through Application Default Credentials; no Google private key is stored in Cloudflare.

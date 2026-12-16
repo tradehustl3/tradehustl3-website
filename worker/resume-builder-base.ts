@@ -4,6 +4,7 @@ import { agentReportWindow } from './agent-report-window';
 import { reportingExclusions } from './funnel-reporting-exclusions';
 import { storedStyle, defaultStyle, firstBuildTrack, isCareerTrack, isTemplateKey, normalizeTemplate, normalizeTrack, trackForTemplate, type TemplateKey } from './resume-templates';
 import { errorKind } from "./resume-safe-log";
+import { deleteResumeObjects } from "./resume-file-storage";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
 import { enqueueDeliveryJob } from "./delivery-queue";
@@ -4022,51 +4023,75 @@ async function generateResume(
   }
 }
 
-export async function runResumeBuilderRetention(env: ResumeBuilderEnv): Promise<void> {
-  const stale = await env.DB.prepare(
-    `SELECT r.resume_id, rf.object_key
-     FROM resumes r
-     LEFT JOIN resume_files rf ON rf.resume_id = r.resume_id
-     WHERE r.updated_at < datetime('now', '-' || ? || ' days')
+/** Drafts finished per sweep. The job runs every five minutes, so a backlog drains without exceeding Worker limits. */
+const RETENTION_DRAFTS_PER_RUN = 50;
+
+/**
+ * True while a resume (aliased `r`) may be removed: idle past the window, never
+ * paid, and no checkout in progress. Opening checkout does not bump updated_at and
+ * Stripe sessions stay payable for 24 hours, so a recent pending order counts.
+ * Binds one value: the retention window in days.
+ */
+const EXPIRED_UNPAID_DRAFT_SQL = `r.updated_at < datetime('now', '-' || ? || ' days')
        AND NOT EXISTS (
          SELECT 1 FROM entitlements e
          WHERE e.resume_id = r.resume_id AND e.status = 'active'
        )
        AND NOT EXISTS (
          SELECT 1 FROM resume_orders ro
-         WHERE ro.resume_id = r.resume_id AND ro.status = 'paid'
-       )
-     LIMIT 1500`,
-  ).bind(RESUME_RETENTION_DAYS).all<{ resume_id: string; object_key: string | null }>();
+         WHERE ro.resume_id = r.resume_id
+           AND (ro.status = 'paid' OR (ro.status = 'pending' AND ro.created_at > datetime('now', '-25 hours')))
+       )`;
 
-  const objectKeys = new Map<string, string[]>();
-  for (const row of stale.results ?? []) {
-    const keys = objectKeys.get(row.resume_id) ?? [];
-    if (row.object_key) keys.push(row.object_key);
-    objectKeys.set(row.resume_id, keys);
-  }
+/**
+ * Removes expired unpaid drafts, files first. Each draft is hidden with
+ * deleted_at (every customer query excludes it), then everything under its storage
+ * prefix is removed, then its rows. If storage fails, the hidden row stays and the
+ * next sweep retries, so a file can never outlive the last record of it.
+ */
+async function purgeExpiredDrafts(env: ResumeBuilderEnv): Promise<void> {
+  const stale = await env.DB.prepare(
+    `SELECT r.resume_id, r.user_id
+     FROM resumes r
+     WHERE ${EXPIRED_UNPAID_DRAFT_SQL}
+     ORDER BY (r.deleted_at IS NOT NULL), r.updated_at
+     LIMIT ${RETENTION_DRAFTS_PER_RUN}`,
+  ).bind(RESUME_RETENTION_DAYS).all<{ resume_id: string; user_id: string }>();
 
-  for (const [resumeId, keys] of objectKeys) {
-    const deleted = await env.DB.prepare(
-      `DELETE FROM resumes
-       WHERE resume_id = ?
-         AND updated_at < datetime('now', '-' || ? || ' days')
-         AND NOT EXISTS (
-           SELECT 1 FROM entitlements e
-           WHERE e.resume_id = resumes.resume_id AND e.status = 'active'
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM resume_orders ro
-           WHERE ro.resume_id = resumes.resume_id AND ro.status = 'paid'
-         )`,
-    ).bind(resumeId, RESUME_RETENTION_DAYS).run() as D1MutationResult;
-    if ((deleted.meta?.changes ?? 0) !== 1) continue;
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM resume_files WHERE resume_id = ?").bind(resumeId),
-      env.DB.prepare("DELETE FROM resume_generations WHERE resume_id = ?").bind(resumeId),
-    ]);
-    if (env.BOOKS) await Promise.allSettled(keys.map((key) => env.BOOKS!.delete(key)));
+  let failed = 0;
+  for (const { resume_id: resumeId, user_id: userId } of stale.results ?? []) {
+    try {
+      // Claim it: a draft edited or paid for since the select is left alone.
+      const claimed = await env.DB.prepare(
+        `UPDATE resumes AS r SET deleted_at = COALESCE(r.deleted_at, CURRENT_TIMESTAMP)
+         WHERE r.resume_id = ? AND ${EXPIRED_UNPAID_DRAFT_SQL}`,
+      ).bind(resumeId, RESUME_RETENTION_DAYS).run() as D1MutationResult;
+      if ((claimed.meta?.changes ?? 0) !== 1) continue;
+
+      const recorded = await env.DB.prepare("SELECT object_key FROM resume_files WHERE resume_id = ?")
+        .bind(resumeId).all<{ object_key: string }>();
+      const keys = (recorded.results ?? []).map((row) => row.object_key);
+      if (env.BOOKS) await deleteResumeObjects(env.BOOKS, userId, resumeId, keys);
+      else if (keys.length) throw new Error("Resume file storage is unavailable.");
+
+      // The child rows go only if the resume row did.
+      await env.DB.batch([
+        env.DB.prepare(`DELETE FROM resumes AS r WHERE r.resume_id = ? AND r.deleted_at IS NOT NULL AND ${EXPIRED_UNPAID_DRAFT_SQL}`)
+          .bind(resumeId, RESUME_RETENTION_DAYS),
+        env.DB.prepare("DELETE FROM resume_files WHERE resume_id = ? AND NOT EXISTS (SELECT 1 FROM resumes WHERE resume_id = ?)")
+          .bind(resumeId, resumeId),
+        env.DB.prepare("DELETE FROM resume_generations WHERE resume_id = ? AND NOT EXISTS (SELECT 1 FROM resumes WHERE resume_id = ?)")
+          .bind(resumeId, resumeId),
+      ]);
+    } catch {
+      failed += 1;
+    }
   }
+  if (failed) console.error(operationalEvent("document_storage", "resume_retention_delete_failed", "error", { failed }));
+}
+
+export async function runResumeBuilderRetention(env: ResumeBuilderEnv): Promise<void> {
+  await purgeExpiredDrafts(env);
 
   // Paid resumes: drop only the raw uploaded text once the resume has had no
   // generation or edit (both bump updated_at) for the retention window. The
