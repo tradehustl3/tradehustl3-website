@@ -17,28 +17,20 @@ import { withPublicAssetCache } from "./public-asset-cache";
 import { handleProgramInquiry } from "./book-program-inquiry";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
-import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
-import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
+import { bookSenderEmail, resumeSenderEmail, updatesSenderEmail, type SenderEnv } from "./sender-addresses";
+import { DeliveryHeldError, deliveryError, enqueueDeliveryJob, releaseHeldDeliveryJobs, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
+import { campaignsConfigured, campaignsMode, campaignsRoutes, subscribeToCampaigns, type CampaignsResult, type ZohoCampaignsEnv } from "./zoho-campaigns";
 import { deliverResumeRecovery } from "./resume-recovery";
 import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, ZohoCampaignsEnv, SenderEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
-  BREVO_LIST_ID?: string;
-  BREVO_SAMPLE_SENDER_EMAIL?: string;
-  /** Overrides book@tradehustl3.com for book emails (sample, eBook, program inquiries). */
-  BREVO_BOOK_SENDER_EMAIL?: string;
-  /** Brevo double opt-in template ID (template tagged `optin`, containing
-   * `{{ doubleoptin }}`). When set, website signups join the subscriber list
-   * only after the person confirms by email. Unset keeps direct list adds. */
-  BREVO_DOI_TEMPLATE_ID?: string;
   /** Dedicated HMAC secret for guide sample links. */
   SAMPLE_TOKEN_SECRET?: string;
   /** Verifies previously issued book-sample PDF links. */
@@ -70,8 +62,8 @@ const allowedInterests = new Set([
   "General TRADE HUSTL3 Updates",
 ]);
 
-/** Per-funnel value persisted to D1 `subscribers.source` and sent to Brevo as
- * SIGNUP_SOURCE. Only the two dedicated free-resource funnels get a specific
+/** Per-funnel value persisted to D1 `subscribers.source` and sent to Zoho
+ * Campaigns as the sign-up source. Only the two dedicated free-resource funnels get a specific
  * source; everything else keeps the historical "website". */
 function signupSourceForInterest(interest: string): string {
   if (interest === "Book 7-Page Sample") return "book_sample";
@@ -232,7 +224,7 @@ async function verifiedByAnySecret(
 }
 
 /** Secrets accepted when verifying sample links. Only dedicated signing
- * secrets belong here: a vendor API key (BREVO_API_KEY was accepted for links
+ * secrets belong here: a vendor API key (the old email vendor's key was accepted for links
  * issued before the dedicated secrets existed, all of which expired after
  * seven days) must never double as a signing key, because a leak of either
  * would then expose both. */
@@ -267,105 +259,52 @@ async function isValidBookSampleToken(token: string, secret: string): Promise<bo
   }
 }
 
-/** Where Brevo sends people after they tap Confirm in the double opt-in email. */
-const DOUBLE_OPT_IN_REDIRECT_URL = `${SITE_URL}/subscribed`;
+/**
+ * Adds an opted-in address to the Zoho Campaigns mailing list. Returns "held"
+ * when Campaigns is not switched on for this address yet (the caller parks the
+ * sign-up in the delivery queue; it is sent once ZOHO_CAMPAIGNS_MODE is
+ * "live"). Throws when Campaigns is on but the call fails, so the caller can
+ * queue a retry.
+ */
+async function addToMailingList(env: Env, contact: { email: string; source: string }): Promise<CampaignsResult | "held"> {
+  if (!campaignsRoutes(env, contact.email)) return "held";
+  return subscribeToCampaigns(env, contact);
+}
 
-/** Returns the configured double opt-in template ID, or null when website
- * signups should keep the direct list add (the pre-DOI behavior). */
-function doubleOptInTemplateId(env: Env): number | null {
-  const templateId = Number.parseInt(env.BREVO_DOI_TEMPLATE_ID ?? "", 10);
-  return Number.isSafeInteger(templateId) && templateId > 0 ? templateId : null;
+const MAILING_LIST_HELD = "Zoho Campaigns sign-ups are switched off.";
+
+/** Parks an opted-in sign-up until Campaigns is live. Returns false when the queue is unavailable. */
+async function parkMailingListSignup(env: Env, email: string, payload: Record<string, unknown>): Promise<boolean> {
+  const parked = await enqueueDeliveryJob(env.DB, {
+    jobId: `campaigns_contact:${await sha256Hex(email)}`,
+    email,
+    kind: "campaigns_contact",
+    payload,
+    error: MAILING_LIST_HELD,
+    delaySeconds: 0,
+    held: true,
+  });
+  if (!parked) console.error(operationalEvent("delivery_queue", "lead_delivery_queue_failed", "error", { kind: "campaigns_contact" }));
+  return parked;
 }
 
 /**
- * Vendor replies can echo the submitted email address, so only the vendor's
- * short machine-readable error code is logged, never the reply text
- * (API design standard 9).
+ * Sends one opted-in sign-up to the mailing list, or parks or queues it.
+ * Never throws: a failure is logged without personal data and queued.
  */
-async function vendorErrorCode(response: Response): Promise<string | null> {
-  try {
-    const body = await response.json() as { code?: unknown };
-    return typeof body.code === "string" && /^[a-z][a-z0-9_]{0,63}$/i.test(body.code) ? body.code : null;
-  } catch {
-    return null;
-  }
-}
-
-async function syncBrevoContact(
+async function signUpForMailingList(
   env: Env,
-  contact: {
-    email: string;
-    interest: string;
-    source: string;
-    utmSource: string;
-    utmMedium: string;
-    utmCampaign: string;
-    /** Website signups set this; program inquiries do not. It only takes
-     * effect when BREVO_DOI_TEMPLATE_ID is configured. */
-    doubleOptIn?: boolean;
-  },
-): Promise<void> {
-  const apiKey = env.BREVO_API_KEY?.trim();
-  const listId = Number.parseInt(env.BREVO_LIST_ID ?? "", 10);
-
-  if (!apiKey || !Number.isSafeInteger(listId) || listId <= 0) {
-    throw new Error("Brevo signup integration is not configured.");
-  }
-
-  const attributes: Record<string, string> = {
-    INTEREST: contact.interest,
-    SIGNUP_SOURCE: contact.source,
-  };
-  if (contact.utmSource) attributes.UTM_SOURCE = contact.utmSource;
-  if (contact.utmMedium) attributes.UTM_MEDIUM = contact.utmMedium;
-  if (contact.utmCampaign) attributes.UTM_CAMPAIGN = contact.utmCampaign;
-
-  const templateId = contact.doubleOptIn ? doubleOptInTemplateId(env) : null;
-  if (templateId) {
-    // Brevo emails the confirmation and adds the contact to the list (which
-    // starts the nurture automations) only after the link is clicked, so
-    // mistyped or fake addresses never reach the marketing list.
-    const response = await fetch("https://api.brevo.com/v3/contacts/doubleOptinConfirmation", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        "api-key": apiKey,
-      },
-      body: JSON.stringify({
-        email: contact.email,
-        attributes,
-        includeListIds: [listId],
-        templateId,
-        redirectionUrl: DOUBLE_OPT_IN_REDIRECT_URL,
-      }),
-    });
-
-    if (!response.ok) {
-      console.error(operationalEvent("auth_email", "brevo_double_opt_in_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
-      throw new Error("Brevo double opt-in request failed.");
-    }
-    return;
-  }
-
-  const response = await fetch("https://api.brevo.com/v3/contacts", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      "api-key": apiKey,
-    },
-    body: JSON.stringify({
-      email: contact.email,
-      attributes,
-      listIds: [listId],
-      updateEnabled: true,
-    }),
-  });
-
-  if (!response.ok) {
-    console.error(operationalEvent("auth_email", "brevo_contact_sync_failed", "error", { status: response.status, code: await vendorErrorCode(response) }));
-    throw new Error("Brevo contact sync failed.");
+  email: string,
+  payload: { interest: string; source: string; utmSource?: string; utmMedium?: string; utmCampaign?: string },
+  deferredEvent: string,
+): Promise<CampaignsResult | "held" | "queued" | "lost"> {
+  try {
+    const outcome = await addToMailingList(env, { email, source: payload.source });
+    if (outcome !== "held") return outcome;
+    return (await parkMailingListSignup(env, email, payload)) ? "held" : "lost";
+  } catch (error) {
+    console.error(operationalEvent("auth_email", deferredEvent, "warning", { error: deliveryError(error) }));
+    return (await queueLeadDelivery(env, email, "campaigns_contact", payload, error)) ? "queued" : "lost";
   }
 }
 
@@ -373,7 +312,7 @@ async function sendTopTradesDeliveryEmail(env: Env, email: string, sampleUrl: st
   const response = await sendTransactional(env, {
     sender: {
       name: "TRADE HUSTL3",
-      email: env.BREVO_SAMPLE_SENDER_EMAIL?.trim() || "updates@tradehustl3.com",
+      email: updatesSenderEmail(env),
     },
     to: [{ email }],
     subject: "Your TRADE HUSTL3 Top 10 Trades guide is ready",
@@ -449,16 +388,11 @@ async function queueLeadDelivery(
 
 async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
   const payload = JSON.parse(job.payload_json || "{}") as Record<string, unknown>;
-  if (job.kind === "brevo_contact") {
-    await syncBrevoContact(env, {
-      email: job.email,
-      interest: trackingValue(payload.interest),
-      source: trackingValue(payload.source) || "website",
-      utmSource: trackingValue(payload.utmSource),
-      utmMedium: trackingValue(payload.utmMedium),
-      utmCampaign: trackingValue(payload.utmCampaign),
-      doubleOptIn: payload.doubleOptIn === true,
-    });
+  // "brevo_contact" rows were queued before the move to Zoho Campaigns; they
+  // are opted-in sign-ups too, so they go to the same list.
+  if (job.kind === "campaigns_contact" || job.kind === "brevo_contact") {
+    if (!campaignsRoutes(env, job.email)) throw new DeliveryHeldError(MAILING_LIST_HELD);
+    await subscribeToCampaigns(env, { email: job.email, source: trackingValue(payload.source) || "website" });
     return;
   }
   if (job.kind === "top_trades_email") {
@@ -486,6 +420,11 @@ async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
 }
 
 export async function runLeadDeliveryRetries(env: Env): Promise<void> {
+  // Once Campaigns is live and configured, sign-ups parked while it was off
+  // go out in this sweep.
+  if (campaignsMode(env) === "live" && campaignsConfigured(env)) {
+    await releaseHeldDeliveryJobs(env.DB, ["campaigns_contact", "brevo_contact"]);
+  }
   await runDeliveryRetries(env.DB, {
     perform: (job) => performLeadDelivery(env, job),
     onDeadLetter: (job, attempts) => alertExhaustedJob(env, job.kind, attempts),
@@ -545,10 +484,7 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
     ).bind(email, interest, source).run();
 
     const marketingRequested = body.marketingConsent !== false;
-    const confirmationRequired = marketingRequested && doubleOptInTemplateId(env) !== null;
-    const confirmNote = confirmationRequired
-      ? " To join TRADE HUSTL3 updates, use the separate confirmation email."
-      : "";
+    let confirmationRequired = false;
 
     if (marketingRequested) {
       // Opted-in sign-ups become Zoho CRM Leads (no-op unless the sync is on).
@@ -558,30 +494,19 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
         email,
         description: `TRADE HUSTL3 website sign-up. Interest: ${interest}. Source: ${source}.`,
       });
-      try {
-        await syncBrevoContact(env, {
-          email,
-          interest,
-          source,
-          utmSource: trackingValue(body.utm_source),
-          utmMedium: trackingValue(body.utm_medium),
-          utmCampaign: trackingValue(body.utm_campaign),
-          doubleOptIn: true,
-        });
-      } catch (error) {
-        console.error(operationalEvent("auth_email", "subscriber_brevo_sync_deferred", "warning", {
-          error: deliveryError(error),
-        }));
-        await queueLeadDelivery(env, email, "brevo_contact", {
-          interest,
-          source,
-          utmSource: trackingValue(body.utm_source),
-          utmMedium: trackingValue(body.utm_medium),
-          utmCampaign: trackingValue(body.utm_campaign),
-          doubleOptIn: true,
-        }, error);
-      }
+      const listOutcome = await signUpForMailingList(env, email, {
+        interest,
+        source,
+        utmSource: trackingValue(body.utm_source),
+        utmMedium: trackingValue(body.utm_medium),
+        utmCampaign: trackingValue(body.utm_campaign),
+      }, "subscriber_list_signup_deferred");
+      // Only promise a confirmation email when Zoho said it sent one.
+      confirmationRequired = listOutcome === "confirmation_sent";
     }
+    const confirmNote = confirmationRequired
+      ? " To join TRADE HUSTL3 updates, use the separate confirmation email."
+      : "";
 
     if (interest === "Top 10 Trades" || interest === "The TRADE HUSTL3 Book") {
       const secret = env.SAMPLE_TOKEN_SECRET?.trim() || "";
@@ -835,8 +760,11 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       sha256Hex,
       requestIp,
       readJsonBody,
-      syncContact: (contact) => syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
-      queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
+      syncContact: async (contact) => {
+        if (await addToMailingList(env, contact) !== "held") return;
+        await parkMailingListSignup(env, contact.email, { interest: contact.interest, source: contact.source });
+      },
+      queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "campaigns_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
       queueCrmLead: (inquiry) => {
         const { firstName, lastName } = splitName(inquiry.contactName);

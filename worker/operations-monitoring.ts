@@ -1,4 +1,5 @@
 import { mailConfigured } from "./transactional-email";
+import { campaignsConfigured, campaignsMode, type ZohoCampaignsEnv } from "./zoho-campaigns";
 import { analyticsDeliveryHealth, type AnalyticsDeliveryHealth } from "./analytics-health";
 
 export type OperationsComponentStatus = "ok" | "degraded" | "unavailable";
@@ -22,19 +23,25 @@ export type OperationsHealth = {
      * Reports observed delivery health; never the secret value.
      */
     analytics: "ok" | "degraded";
+    /**
+     * Zoho Campaigns mailing-list sign-ups. Never critical: when it is off,
+     * opted-in sign-ups are held in the delivery queue, not lost.
+     */
+    mailingList: "ok" | "degraded";
   };
   analytics: AnalyticsDeliveryHealth;
   queue?: {
     pending: number;
     deadLetter: number;
+    /** Jobs parked until their destination is switched on (Zoho Campaigns sign-ups). */
+    held: number;
   };
 };
 
-type HealthEnv = {
+type HealthEnv = ZohoCampaignsEnv & {
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
   RESUME_AI_BRIDGE_URL?: string;
   RESUME_AI_BRIDGE_SECRET?: string;
   ANTHROPIC_API_KEY?: string;
@@ -58,10 +65,12 @@ export async function getOperationsHealth(env: HealthEnv): Promise<OperationsHea
     stripe: configured(env.STRIPE_SECRET_KEY, env.STRIPE_RESUME_WEBHOOK_SECRET) ? "ok" : "unavailable",
     deliveryQueue: "unavailable",
     analytics: analytics.status,
+    mailingList: campaignsMode(env) === "live" && campaignsConfigured(env) ? "ok" : "degraded",
   };
 
   let pending = 0;
   let deadLetter = 0;
+  let held = 0;
 
   try {
     await env.DB.prepare("SELECT 1 AS healthy").first();
@@ -71,11 +80,13 @@ export async function getOperationsHealth(env: HealthEnv): Promise<OperationsHea
       const queue = await env.DB.prepare(
         `SELECT
            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
-           SUM(CASE WHEN status = 'dead_letter' THEN 1 ELSE 0 END) AS dead_letter
+           SUM(CASE WHEN status = 'dead_letter' THEN 1 ELSE 0 END) AS dead_letter,
+           SUM(CASE WHEN status = 'held' THEN 1 ELSE 0 END) AS held
          FROM lead_delivery_jobs`,
-      ).first<{ pending: number | null; dead_letter: number | null }>();
+      ).first<{ pending: number | null; dead_letter: number | null; held?: number | null }>();
       pending = Number(queue?.pending) || 0;
       deadLetter = Number(queue?.dead_letter) || 0;
+      held = Number(queue?.held) || 0;
       components.deliveryQueue = deadLetter > 0 ? "degraded" : "ok";
     } catch {
       components.deliveryQueue = "degraded";
@@ -99,7 +110,7 @@ export async function getOperationsHealth(env: HealthEnv): Promise<OperationsHea
     timestamp: new Date().toISOString(),
     components,
     analytics,
-    queue: { pending, deadLetter },
+    queue: { pending, deadLetter, held },
   };
 }
 

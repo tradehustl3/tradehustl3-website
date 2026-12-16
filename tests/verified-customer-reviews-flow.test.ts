@@ -24,7 +24,7 @@ function setup(): Db & { env: Record<string, unknown> } {
     .run(createHash("sha256").update(ADMIN_SESSION).digest("hex"), now() + 3600);
   db.sqlite.prepare("INSERT INTO resumes (resume_id, user_id, trade, title, intake_json, status) VALUES ('resume-1', 'user-1', 'HVAC & Refrigeration', 'HVAC Technician', '{}', 'ready')").run();
   db.sqlite.prepare("INSERT INTO resume_orders (order_id, user_id, resume_id, email, plan, amount_total, currency, status) VALUES ('order-1', 'user-1', 'resume-1', 'account@example.com', 'resume_mvp_999', 999, 'usd', 'pending')").run();
-  return { ...db, env: { DB: db.DB, STRIPE_RESUME_WEBHOOK_SECRET: WEBHOOK_SECRET, BREVO_API_KEY: "brevo-test" } };
+  return { ...db, env: { DB: db.DB, STRIPE_RESUME_WEBHOOK_SECRET: WEBHOOK_SECRET, ZOHO_SEND_MAIL_TOKEN: "zoho-test" } };
 }
 
 function checkoutEvent(eventId: string) {
@@ -72,7 +72,7 @@ async function call(env: Record<string, unknown>, path: string, init: { method?:
   }), env as never));
 }
 
-async function withBrevo<T>(fn: (sent: string[]) => Promise<T>, ok = true): Promise<T> {
+async function withEmailCapture<T>(fn: (sent: string[]) => Promise<T>, ok = true): Promise<T> {
   const originalFetch = globalThis.fetch;
   const sent: string[] = [];
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
@@ -95,7 +95,7 @@ function tokenFrom(emailBody: string): string {
 async function paidAndInvited(db: ReturnType<typeof setup>): Promise<string> {
   assert.equal((await webhook(db.env, checkoutEvent("evt_1"))).status, 200);
   db.sqlite.prepare("UPDATE review_requests SET scheduled_at = ?").run(now() - 1);
-  return withBrevo(async (sent) => {
+  return withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 1);
     return tokenFrom(sent[0]);
@@ -131,7 +131,7 @@ test("paid checkout queues exactly one review invitation, scheduled three days o
   assert.equal(rows[0].token_hash, null);
 
   // Not due yet: nothing is emailed.
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 0);
   });
@@ -143,13 +143,13 @@ test("scheduler skips refunded orders, sends once, and never re-sends", async ()
   db.sqlite.prepare("UPDATE review_requests SET scheduled_at = ?").run(now() - 1);
 
   db.sqlite.prepare("UPDATE resume_orders SET status = 'refunded'").run();
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 0);
   });
 
   db.sqlite.prepare("UPDATE resume_orders SET status = 'paid'").run();
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 1);
@@ -162,11 +162,11 @@ test("scheduler skips refunded orders, sends once, and never re-sends", async ()
   assert.match(String(row.token_hash), /^[0-9a-f]{64}$/);
 });
 
-test("failed Brevo delivery releases the invitation for a later retry", async () => {
+test("failed email delivery releases the invitation for a later retry", async () => {
   const db = setup();
   await webhook(db.env, checkoutEvent("evt_1"));
   db.sqlite.prepare("UPDATE review_requests SET scheduled_at = ?").run(now() - 1);
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 1);
   }, false);
@@ -323,7 +323,7 @@ test("public review reads never seed review invitations", async () => {
   // Other read paths that run the schema bootstrap must not seed either.
   await call(db.env, "reviews/request?token=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
   await call(db.env, "reviews/admin", { session: ADMIN_SESSION });
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 0, "the scheduler never emails an order that has no invitation");
   });
@@ -362,7 +362,7 @@ test("overlapping scheduler runs send one email", async () => {
   const db = setup();
   await webhook(db.env, checkoutEvent("evt_1"));
   db.sqlite.prepare("UPDATE review_requests SET scheduled_at = ?").run(now() - 1);
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await Promise.all([runReviewRequestEmails(db.env as never), runReviewRequestEmails(db.env as never)]);
     assert.equal(sent.length, 1);
   });
@@ -372,15 +372,15 @@ test("review email goes to the order email with the right subject, link, and hon
   const db = setup();
   await webhook(db.env, checkoutEvent("evt_1"));
   db.sqlite.prepare("UPDATE review_requests SET scheduled_at = ?").run(now() - 1);
-  await withBrevo(async (sent) => {
+  await withEmailCapture(async (sent) => {
     await runReviewRequestEmails(db.env as never);
     assert.equal(sent.length, 1);
-    const message = JSON.parse(sent[0]) as { to: Array<{ email: string }>; subject: string; htmlContent: string };
-    assert.deepEqual(message.to, [{ email: "account@example.com" }]);
+    const message = JSON.parse(sent[0]) as { to: Array<{ email_address: { address: string } }>; subject: string; htmlbody: string };
+    assert.deepEqual(message.to.map((recipient) => recipient.email_address.address), ["account@example.com"]);
     assert.equal(message.subject, "How did TRADE HUSTL3 work for you?");
-    assert.match(message.htmlContent, /href="https:\/\/tradehustl3\.com\/reviews\?token=[A-Za-z0-9_-]{43}"/);
-    assert.match(message.htmlContent, /honest feedback/);
-    assert.doesNotMatch(message.htmlContent, /5-star|five-star/i);
+    assert.match(message.htmlbody, /href="https:\/\/tradehustl3\.com\/reviews\?token=[A-Za-z0-9_-]{43}"/);
+    assert.match(message.htmlbody, /honest feedback/);
+    assert.doesNotMatch(message.htmlbody, /5-star|five-star/i);
   });
 });
 

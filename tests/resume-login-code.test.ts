@@ -29,10 +29,10 @@ async function withEmailCapture<T>(run: (sent: Sent[]) => Promise<T>): Promise<T
   const sent: Sent[] = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_input, init) => {
-    const payload = JSON.parse(String(init?.body)) as { subject: string; htmlContent: string; textContent?: string };
-    const code = /letter-spacing:10px;color:#ffffff">(\d{6})</.exec(payload.htmlContent)?.[1] ?? "";
-    const token = /confirm\?token=([A-Za-z0-9_-]+)/.exec(payload.htmlContent)?.[1] ?? "";
-    sent.push({ subject: payload.subject, html: payload.htmlContent, text: payload.textContent ?? "", code, token });
+    const payload = JSON.parse(String(init?.body)) as { subject: string; htmlbody: string; textbody?: string };
+    const code = /letter-spacing:10px;color:#ffffff">(\d{6})</.exec(payload.htmlbody)?.[1] ?? "";
+    const token = /confirm\?token=([A-Za-z0-9_-]+)/.exec(payload.htmlbody)?.[1] ?? "";
+    sent.push({ subject: payload.subject, html: payload.htmlbody, text: payload.textbody ?? "", code, token });
     return new Response(null, { status: 201 });
   };
   try {
@@ -45,7 +45,7 @@ async function withEmailCapture<T>(run: (sent: Sent[]) => Promise<T>): Promise<T
 function setup(t: { mock: { timers: { enable(o: { apis: ["Date"]; now: number }): void; tick(ms: number): void } } }) {
   t.mock.timers.enable({ apis: ["Date"], now: NOW });
   const { DB, sqlite } = sqliteD1();
-  const env = { DB, BREVO_API_KEY: "brevo-test" };
+  const env = { DB, ZOHO_SEND_MAIL_TOKEN: "zoho-test" };
   const route = (request: Request) => handleResumeBuilderRoute(request, env);
   return { DB, sqlite, env, route };
 }

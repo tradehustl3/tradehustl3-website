@@ -8,13 +8,13 @@ import {
   type ProgramType,
 } from "../app/book/program-inquiry-options";
 import { BOOK_PARTNERSHIPS_EMAIL } from "../app/book/editions";
-import { bookSenderEmail } from "./sender-addresses";
+import { bookSenderEmail, type SenderEnv } from "./sender-addresses";
 
 /**
  * Schools & programs inquiry for the TRADE HUSTL3 book.
  *
- * Every inquiry is stored in D1 first, so a lead is never lost when Brevo is
- * down. The partners inbox notification and the Brevo contact sync run after
+ * Every inquiry is stored in D1 first, so a lead is never lost when email is
+ * down. The partners inbox notification and the mailing-list sign-up run after
  * the insert; a failure there is logged (without personal data) and the
  * inquiry stays recoverable from `book_program_inquiries` where
  * `notified_at IS NULL`.
@@ -200,12 +200,9 @@ type D1Like = {
   };
 };
 
-export type ProgramInquiryEnv = {
+export type ProgramInquiryEnv = SenderEnv & {
   DB?: D1Like;
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
-  BREVO_SAMPLE_SENDER_EMAIL?: string;
-  BREVO_BOOK_SENDER_EMAIL?: string;
 };
 
 export type ProgramInquiryDependencies = {

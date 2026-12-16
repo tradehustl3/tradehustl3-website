@@ -17,36 +17,29 @@ Open the local address printed by the development server.
 
 GA4 is optional and loads only when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. For local development, add the variable to your local environment. For the live site, add `NEXT_PUBLIC_GA_MEASUREMENT_ID` as a Cloudflare build environment variable in the project dashboard, using the real GA4 Measurement ID for the property, then redeploy.
 
-Standard page views include the current URL and its normal UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, and `utm_term`). Signup submissions preserve those values during the visit and send source, medium, and campaign attribution to Brevo.
+Standard page views include the current URL and its normal UTM parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, and `utm_term`). Signup submissions preserve those values during the visit and store them with the sign-up in the delivery queue payload; only the email address and a short source value are sent to Zoho Campaigns.
 
 ## Email signup integration
 
-The `/api/subscribe` endpoint stores normalized signups in D1 and creates or updates the matching Brevo contact. Configure these Cloudflare runtime values for production:
+The `/api/subscribe` endpoint stores normalized signups in D1. Sign-ups that opt in to updates are sent to a Zoho Campaigns mailing list (`worker/zoho-campaigns.ts`) through the `listsubscribe` API. All other website email (guide and sample delivery, eBook, Resume Builder sign-in codes, review requests, operations alerts) goes through Zoho CPaaS with `ZOHO_SEND_MAIL_TOKEN`. Brevo is no longer used.
 
-- `BREVO_API_KEY` as an encrypted secret.
-- `BREVO_LIST_ID` as a regular variable containing the numeric website-subscriber list ID.
+Cloudflare runtime values for Zoho Campaigns:
 
-Brevo must contain the text attributes `INTEREST`, `SIGNUP_SOURCE`, `UTM_SOURCE`, `UTM_MEDIUM`, and `UTM_CAMPAIGN`.
+- `ZOHO_CAMPAIGNS_MODE` (regular variable): unset or `off` (default) holds opted-in sign-ups in `lead_delivery_jobs` with status `held`; `test` sends only `ZOHO_CAMPAIGNS_TEST_EMAIL` (default `founder@tradehustl3.com`); `live` sends everyone and releases held sign-ups on the next cron sweep.
+- `ZOHO_CAMPAIGNS_CLIENT_ID`, `ZOHO_CAMPAIGNS_CLIENT_SECRET`, `ZOHO_CAMPAIGNS_REFRESH_TOKEN` (encrypted secrets): a Zoho API Console self client with scope `ZohoCampaigns.contact.UPDATE` (US data center).
+- `ZOHO_CAMPAIGNS_LIST_KEY` (encrypted secret or variable): the list key of the website subscriber list.
 
 ### Double opt-in (email confirmation)
 
-Set `BREVO_DOI_TEMPLATE_ID` (regular variable) to the ID of an **active** Brevo template tagged `optin` whose button links to `{{ doubleoptin }}` (template #18, "Website signup confirmation (double opt-in)"). With it set, website signups call `/v3/contacts/doubleOptinConfirmation`: Brevo emails the confirmation, and the contact joins `BREVO_LIST_ID` (starting the nurture automations) only after clicking Confirm, which redirects to `/subscribed`. Free guide and book-sample delivery stay immediate. Leave the variable unset to keep direct list adds. Book program inquiries always use direct adds.
+Turn on the sign-up confirmation (double opt-in) for the Campaigns list before setting `ZOHO_CAMPAIGNS_MODE=live`, and set its confirmation landing page to `https://tradehustl3.com/subscribed`. Zoho then emails the confirmation and adds the contact only after the person confirms. The website tells people to look for the confirmation email only when Zoho reports that it sent one. Free guide and book-sample delivery stay immediate. Book program inquiries join the same list only when the requester ticks the updates box.
 
 Book sample requests open the seven-page reader at `/book/sample/read`. The signup confirmation and delivery email both use that link. Previously issued book-sample PDF links remain valid until they expire.
 
 Top 10 Trades requests still receive the guide preview PDF from `worker/assets/trade-hustl3-free-sample.pdf` through `/api/free-sample`. Direct public asset requests redirect to the email signup.
 
-## Production Brevo nurture automations
+## Nurture emails
 
-As of August 29, 2026, the two primary lead-magnet nurture paths are live in Brevo and tested before activation. Both start when a contact is added to the website subscriber list (`identified_contacts`, list #4), then use the `INTEREST` contact attribute to keep the funnels separated.
-
-- **Top 10 Trades follow-up:** `INTEREST = Top 10 Trades` → wait 1 day → send the branded Top 10 Trades follow-up email → exit. The message links back to the free guide experience and presents the TRADE HUSTL3 Resume Builder as the next-step offer.
-- **Book 7-Page Sample follow-up:** `INTEREST = Book 7-Page Sample` → wait 1 day → send the branded book-sample follow-up email → exit. The message links to `https://tradehustl3.com/book/sample/read` for the reader and `https://tradehustl3.com/book` for the full-book offer.
-- Contacts that do not match the target `INTEREST` value exit the corresponding automation without receiving the wrong nurture message.
-- Re-entry after exit is disabled for the book-sample automation to prevent repeat delivery of the same follow-up.
-- Immediate resource delivery remains handled by the website flow; these Brevo workflows are the one-day nurture follow-ups, not the initial delivery mechanism.
-
-Sender identity for these automations is `TRADE HUSTL3 <updates@tradehustl3.com>`.
+The one-day follow-ups for Top 10 Trades and the 7-page book sample ran as Brevo automations until December 2026. They are not part of this repository. Rebuilding them as Zoho Campaigns workflows needs a paid Campaigns plan; until then only the immediate delivery emails sent by the website go out.
 
 Next measurement milestone: connect email-link clicks and downstream purchases to the originating funnel so guide-to-resume and sample-to-book conversion rates can be compared directly.
 
@@ -65,7 +58,7 @@ Production setup:
 - Set the Payment Link post-payment redirect to `https://tradehustl3.com/book/order-confirmed?session_id={CHECKOUT_SESSION_ID}`.
 - Confirm the deployed Worker has the `*/5 * * * *` Cron Trigger from `vite.config.ts`.
 
-The webhook accepts only paid USD sessions for the configured Payment Link at exactly $9.99. Successful preorder customers are recorded in D1 and receive an immediate confirmation through Brevo. The release sweep sends a private download link only to orders that remain fully paid. A full refund revokes pending delivery and download access; a partial refund records the refunded amount while leaving access active. Refund events are stored separately so a refund delivered before its matching checkout event is still reconciled safely.
+The webhook accepts only paid USD sessions for the configured Payment Link at exactly $9.99. Successful preorder customers are recorded in D1 and receive an immediate confirmation email through Zoho CPaaS. The release sweep sends a private download link only to orders that remain fully paid. A full refund revokes pending delivery and download access; a partial refund records the refunded amount while leaving access active. Refund events are stored separately so a refund delivered before its matching checkout event is still reconciled safely.
 
 Before enabling the public preorder button, run a Stripe test-mode checkout, delayed-payment success, full-refund, partial-refund, duplicate-event, and simulated release test. Check for older rows that cannot yet be correlated to refunds with:
 
@@ -78,7 +71,7 @@ WHERE stripe_payment_intent_id IS NULL;
 ## Production health and lead-delivery recovery
 
 - Monitor `GET https://tradehustl3.com/api/health`; alert on non-200 responses.
-- The existing five-minute Cron Trigger retries failed Brevo contact syncs and guide/sample emails from `lead_delivery_jobs`.
+- The existing five-minute Cron Trigger retries failed Zoho Campaigns sign-ups and guide/sample emails from `lead_delivery_jobs`. Held sign-ups (Campaigns switched off) wait without using attempts and are counted as `queue.held` in `/api/health`.
 - Retries use bounded exponential backoff. After six failed attempts, a job moves to `dead_letter` and requires operator review.
 - Alert on any dead-letter row and inspect it without copying the subscriber email into logs:
 
@@ -137,14 +130,14 @@ Refunds are not yet mirrored to CRM.
 
 ## Verified customer reviews
 
-The Resume Builder review pipeline is limited to verified paid orders. A review invitation is queued after a successful Resume Builder checkout and becomes eligible for email delivery three days later. The existing scheduled Worker sends a private 30-day review link through Brevo.
+The Resume Builder review pipeline is limited to verified paid orders. A review invitation is queued after a successful Resume Builder checkout and becomes eligible for email delivery three days later. The existing scheduled Worker sends a private 30-day review link through Zoho CPaaS.
 
 - `drizzle/0006_verified_customer_reviews.sql` remains the canonical schema migration. The Worker also performs the same idempotent `CREATE TABLE IF NOT EXISTS` bootstrap (tables and indexes only, never invitations) so the review feature can come online safely even when Cloudflare deploys before an operator runs the migration.
 - The migration seeds one review invitation for each existing paid Resume Builder order, due three days after that order's payment (or immediately for older orders). Re-running it is harmless: `ON CONFLICT(order_id) DO NOTHING` prevents a second invitation for any order.
 
 ### Book schools & programs inquiries
 
-- `/book#schools` posts to `/api/book/program-inquiry` (`worker/book-program-inquiry.ts`). Each inquiry is stored in D1 table `book_program_inquiries` first, then emailed to `partners@tradehustl3.com` (reply-to is the requester) and synced to Brevo with `INTEREST = School / Workforce Partnership` and `SIGNUP_SOURCE = book_program_inquiry`.
+- `/book#schools` posts to `/api/book/program-inquiry` (`worker/book-program-inquiry.ts`). Each inquiry is stored in D1 table `book_program_inquiries` first, then emailed to `partners@tradehustl3.com` (reply-to is the requester) and, when the requester opts in to updates, added to the Zoho Campaigns list with source `book_program_inquiry`.
 - `drizzle/0013_book_program_inquiries.sql` is the canonical migration; the Worker runs the same idempotent `CREATE TABLE IF NOT EXISTS` bootstrap, so the form works if the Worker deploys first.
 - If the partners email fails, the row keeps `notified_at IS NULL`. Check for missed notifications with `SELECT inquiry_id, organization, created_at FROM book_program_inquiries WHERE notified_at IS NULL ORDER BY created_at DESC;`.
 - Each invitation is claimed before its email is sent, so overlapping scheduler runs cannot email a customer twice, and it is skipped if the order was refunded. Review links store only a SHA-256 token hash, work once, and expire 30 days after sending.
