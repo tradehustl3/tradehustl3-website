@@ -20,3 +20,14 @@ benchmarks.json defines two prompts per cohort. No independent answer-engine run
 
 ## Bridge
 Bridge 321c906, docs/AGENT_ROLE_MAP.md and both contract.py files corroborate [W02](https://app.clickup.com/t/86bcp9dac) search intelligence and [W08](https://app.clickup.com/t/86bcprw0p) measurement and cost. Native validators accepted synthetic A02 search evidence and a missing-data GA4 fragment merged into A08 test_contract.payload(). Current n8n publication and execution remain unverified. No invocation, email or database write.
+
+## HTTP follow-up
+[GitHub runner 153517199776](https://github.com/tradehustl3/tradehustl3-website/actions/runs/49824935525/job/153517199776) overcame [local DNS failure](http-retry-2026-12-16.json). The [extracted report](production-2026-12-16.json) contains public results only. At 14:51 UTC all 61 inventory pages plus robots and sitemap returned direct 200. The scanner found no robots, canonical, indexing, sitemap format, inventory or lastmod violations. This covers public entries only. The scan does not establish Google index inclusion, private-route exclusion or actual crawler traffic.
+
+All 60 secondary pages inherited the root WebPage URL. On 34 the shared offer price was absent from extracted text. /help also triggered FAQ comparisons. Source inspection found the help graph and HTML share HELP_ENTRIES. Inline brand formatting splits text tokens. The revised comparator tests concatenated and spaced text. The candidate moves WebApplication and WebPage into app/page.tsx, leaving organization, person and website in the layout. Production remains unchanged.
+
+## Bridge follow-up
+Local native tests passed for 11 A02 and 33 A08 contract cases plus both n8n/w04-w08 test files. check_bridge.py exercised the A02 catalog and A08 absent, zero and positive observations. Broader bridge discovery hit import errors including pydantic and vertexai. The repository contains a W08 SDK export. No live n8n session or verified W02 export was available. No live agents were triggered.
+
+## Reports follow-up
+Both Dec 6–12 Windsor reads remained paused on retry. No trusted Cloudflare request logs were available. A TH3-ECGF/1.0 request is a synthetic probe. A successful fetch cannot be counted as OAI-SearchBot evidence. No production rate or reconciliation conclusion is supported.

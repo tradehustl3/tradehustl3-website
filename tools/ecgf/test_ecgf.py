@@ -62,3 +62,18 @@ class Checks(unittest.TestCase):
     def test_inline_brand(self):
         html = '<script type="application/ld+json">{"@type":"Question","name":"What is TRADE HUSTL3?"}</script>What is TRADE <i>HUSTL3</i>?'
         self.assertNotIn('schema-Question', inspect('/help', html, '')['issues'])
+
+    def test_reconcile(self):
+        from reconcile import summarize
+        report = dict(rowCount=1, metricHeaders=[dict(name='sessions')],
+                      dimensionHeaders=[dict(name=k) for k in ['hostName','sessionSourceMedium','sessionDefaultChannelGroup']],
+                      rows=[dict(metricValues=[dict(value='3')], dimensionValues=[
+                          dict(value=k) for k in ['localhost','(not set)','Unassigned']])])
+        event = dict(event_id='private', event_name='purchase')
+        result = summarize(report, [event, event, dict(event, synthetic=True)])
+        self.assertNotIn('private', str(result))
+        self.assertEqual(result['observations']['repeat_id_candidates'], 1)
+        self.assertEqual(result['observations']['marked_test_events'], 1)
+        self.assertEqual(result['observations']['unassigned_missing_source_weighted'], 3)
+        with self.assertRaises(ValueError):
+            summarize(dict(report, rowCount=2), [])

@@ -9,10 +9,10 @@
       "verification": "Check public response codes, crawl access and Search Console visibility",
       "remediation": "Restore reachable public links and request a fresh inspection.",
       "status": "partial",
-      "executed_at": "2026-12-16T14:50:18.210497+00:00",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
       "additional_evidence": [
-        "AUDIT_EVIDENCE.md#pages"
+        "production-2026-12-16.json"
       ],
       "legacy_ids": [
         "LOCAL-01",
@@ -25,10 +25,12 @@
       "owner": "A02",
       "verification": "Compare unique loc values with route inventory and modification dates",
       "remediation": "Refresh the sitemap fingerprint inventory and retest XML.",
-      "status": "blocked",
-      "executed_at": "2026-12-16T14:50:18.210518+00:00",
+      "status": "pass",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "production-2026-12-16.json"
+      ],
       "legacy_ids": [
         "LOCAL-01"
       ]
@@ -39,10 +41,12 @@
       "owner": "A02",
       "verification": "Check canonical, robots meta and HTTP directives",
       "remediation": "Fix conflicting public directives and verify private exclusions.",
-      "status": "blocked",
-      "executed_at": "2026-12-16T14:50:18.210524+00:00",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "production-2026-12-16.json"
+      ],
       "legacy_ids": [
         "LOCAL-02"
       ]
@@ -81,10 +85,12 @@
       "owner": "A02",
       "verification": "Parse schema graphs and compare fields with rendered pages",
       "remediation": "Derive JSON-LD from visible content and retest templates.",
-      "status": "blocked",
-      "executed_at": "2026-12-16T14:50:18.210535+00:00",
+      "status": "fail",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
       "evidence": "AUDIT_EVIDENCE.md#http",
-      "additional_evidence": [],
+      "additional_evidence": [
+        "production-2026-12-16.json"
+      ],
       "legacy_ids": [
         "LOCAL-04"
       ]

@@ -1,10 +1,13 @@
-# Open risks
+# Residual risks • December 16, 2026
 
-| Priority | Controls | Exposure | Closure evidence |
+| Priority | Controls | Owner | Evidence required for closure |
 |---|---|---|---|
-| High | All | Provisional mapping | Original assessment and accepted owner crosswalk |
-| High | 01–04 | Undetected crawl or schema regressions | Successful public scan and hydrated template checks |
-| High | 05 | Outdated issuer requirements | Signed record-level source review including unresolved links |
-| High | 06–08 | Misattributed conversions or bots | Authorized reports, edge logs and deduplicated event reconciliation |
-| Medium | 09 | Unsupported visibility claims | Repeated answer transcripts and cohort scores |
-| High | 10 | Workflow side effects or contract drift | Staging replay and current workflow version evidence |
+| High | ECGF-AEO-003 | A02 and engineering | Confirm corrected graph after gated release and check FAQ output |
+| High | ECGF-DAT-001, ECGF-DAT-002 | A08 | Restore authorized reads, verify event identity and replay W08 in staging |
+| High | ECGF-AEO-004 | A07 | Match dated trusted edge records, status and bot ranges |
+| High | ECGF-AEO-002 | A03 | Resolve seven reader gaps and verify issuer claims and editorial dates |
+| Medium | ECGF-SEO-001, ECGF-SEO-003 | A02 | Obtain index inspection evidence and check private exclusions |
+| Medium | ECGF-AEO-001, ECGF-AEO-005 | A03 and A02 | Complete template review and collect independent answer samples |
+| Monitor | ECGF-SEO-002 | A02 | Repeat public inventory check on each release |
+
+[Prior risk register](archive/RISK_REGISTER-provisional.md) is retained for traceability.
