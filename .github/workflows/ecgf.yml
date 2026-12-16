@@ -1,0 +1,22 @@
+name: ECGF
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 11 * * 1'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools/ecgf -v
+      - if: github.event_name != 'pull_request'
+        run: |
+          python3 tools/ecgf/audit.py > "$RUNNER_TEMP/report.json" || failed=1
+          cat "$RUNNER_TEMP/report.json"
+          exit "${failed:-0}"
