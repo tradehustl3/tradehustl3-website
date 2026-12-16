@@ -20,6 +20,7 @@ import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sam
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
 import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
 import { deliverResumeRecovery } from "./resume-recovery";
+import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
@@ -42,6 +43,8 @@ interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv {
   SAMPLE_TOKEN_SECRET?: string;
   /** Verifies previously issued book-sample PDF links. */
   BOOK_SAMPLE_TOKEN_SECRET?: string;
+  /** One-time unreferenced resume-file count or approved cleanup; see worker/resume-file-audit.ts. */
+  RESUME_FILE_AUDIT?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -715,6 +718,9 @@ const worker = {
         RESUME: resumeSenderEmail(env), BOOKS: bookSenderEmail(env),
         EDUCATION: bookSenderEmail(env), OPERATIONS: "updates@tradehustl3.com",
       }).catch(() => console.error("Zoho agent check unavailable")));
+    }
+    if (env.RESUME_FILE_AUDIT) {
+      ctx.waitUntil(runResumeFileAudit(env).catch(() => console.error("Resume file audit unavailable")));
     }
     const jobs = [runResumeBuilderRetention(env), runLeadDeliveryRetries(env), runReviewRequestEmails(env)];
     if (Date.now() >= EBOOK_RELEASE_AT) jobs.push(runEbookLaunchDelivery(env));

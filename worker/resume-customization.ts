@@ -5,6 +5,7 @@ import { createResumeDocx, createResumePdf, type GeneratedResume, type ResumeThe
 import { createCoverLetterDocx, createCoverLetterPdf, type GeneratedCoverLetter } from './cover-letter-documents';
 import { defaultStyle, isCareerTrack, normalizeTemplate, storedStyle, trackForTemplate, validStylePatch, type ResumeStyle, type TemplateKey } from './resume-templates';
 import { errorKind } from './resume-safe-log';
+import { operationalEvent } from './operations-monitoring';
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 /** Stage every package file before atomically switching settings and file pointers.
@@ -49,6 +50,11 @@ export async function customizeResume(request: Request, env: ResumeBuilderEnv, d
         createCoverLetterDocx(letter, theme, style).then(bytes => ({ format: 'cover_docx', bytes })),
       ]));
     }
+    // Read under the package lock, only for the formats being replaced: a file
+    // this update does not rewrite (cover_json) keeps its object.
+    const replaced = new Set(files.map(({ format }) => format));
+    const previousFiles = await env.DB.prepare('SELECT format, object_key FROM resume_files WHERE resume_id = ? AND user_id = ?').bind(resumeId, record.user_id).all<{ format: string; object_key: string }>();
+    const previousKeys = (previousFiles.results ?? []).filter((row) => replaced.has(row.format)).map((row) => row.object_key);
     const statements = [];
     for (const { format, bytes } of files) {
       const extension = format.endsWith('docx') ? 'docx' : 'pdf';
@@ -60,8 +66,12 @@ export async function customizeResume(request: Request, env: ResumeBuilderEnv, d
       statements.push(env.DB.prepare(`INSERT INTO resume_files (file_id, resume_id, user_id, format, object_key, byte_size, sha256) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(file_id) DO UPDATE SET object_key = excluded.object_key, byte_size = excluded.byte_size, sha256 = excluded.sha256, created_at = CURRENT_TIMESTAMP`).bind(`${resumeId}:${format}`, resumeId, record.user_id, format, key, bytes.byteLength, sha));
     }
     await env.DB.batch([...statements, settings]);
-    // Keep old immutable objects for rollback and lifecycle cleanup. No old file
-    // is deleted before the whole package transaction has committed.
+    // Superseded files hold customer details, so remove them once the whole package
+    // transaction has committed. The update already succeeded: a failed delete is
+    // logged (no keys) and later found by the unreferenced-file audit.
+    const removals = await Promise.allSettled(previousKeys.filter(key => !stagedKeys.includes(key)).map(key => env.BOOKS!.delete(key)));
+    const failed = removals.filter(result => result.status === 'rejected').length;
+    if (failed) console.error(operationalEvent('document_storage', 'resume_superseded_file_delete_failed', 'warning', { failed }));
     return json({ ok: true, runConsumed: false, filesRefreshed: true, coverLetterRefreshed: Boolean(coverRow), style, theme, message: 'Design updated. Free — no correction used.' });
   } catch (error) {
     await Promise.allSettled(stagedKeys.map(key => env.BOOKS!.delete(key)));

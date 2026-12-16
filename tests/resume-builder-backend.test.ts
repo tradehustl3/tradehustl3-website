@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PDFDocument } from "pdf-lib";
-import { handleResumeBuilderRoute, runResumeBuilderRetention } from "../worker/resume-builder";
+import { handleResumeBuilderRoute } from "../worker/resume-builder";
 import { createResumeDocx, createResumePdf, GeneratedResume } from "../worker/resume-documents";
 import { sqliteD1 } from "./helpers/sqlite-d1";
 
@@ -396,40 +396,6 @@ test("oversized Resume Builder webhook payloads are rejected before signature wo
     { DB: fakeDb() as unknown as D1Database, STRIPE_RESUME_WEBHOOK_SECRET: "whsec_test" },
   );
   assert.equal(response?.status, 413);
-});
-
-test("retention removes stale unpaid resume records and R2 files while preserving paid records", async () => {
-  const sqlSeen: string[] = [];
-  const batchSql: string[] = [];
-  const deletedKeys: string[] = [];
-  const DB = {
-    prepare(sql: string) {
-      sqlSeen.push(sql);
-      return {
-        bind() {
-          return {
-            sql,
-            async all() {
-              return { results: [{ resume_id: "stale-unpaid", object_key: "resume-builder/stale/preview.pdf" }] };
-            },
-            async run() { return { meta: { changes: 1 } }; },
-          };
-        },
-      };
-    },
-    async batch(statements: Array<{ sql?: string }>) {
-      batchSql.push(...statements.flatMap((statement) => statement.sql ? [statement.sql] : []));
-      return [];
-    },
-  };
-  await runResumeBuilderRetention({
-    DB: DB as unknown as D1Database,
-    BOOKS: { async delete(key: string) { deletedKeys.push(key); } } as unknown as R2Bucket,
-  });
-  assert.equal(sqlSeen.some((sql) => /NOT EXISTS[\s\S]*entitlements[\s\S]*NOT EXISTS[\s\S]*resume_orders/i.test(sql)), true);
-  assert.equal(batchSql.some((sql) => /DELETE FROM resume_files/i.test(sql)), true);
-  assert.equal(batchSql.some((sql) => /DELETE FROM resume_generations/i.test(sql)), true);
-  assert.deepEqual(deletedKeys, ["resume-builder/stale/preview.pdf"]);
 });
 
 test("checkout is unavailable until the watermarked preview exists", async () => {

@@ -240,8 +240,8 @@ async function resetFixture(
     ...fileStatements,
   ]);
 
-  // Customization keeps superseded objects for rollback; fixtures do not need that,
-  // so remove everything under this fixture's prefix except the files just written.
+  // An interrupted earlier run can leave objects behind, so remove everything
+  // under this fixture's prefix except the files just written.
   const listed = await env.BOOKS.list({ prefix, limit: 1000 });
   const stale: string[] = listed.objects.map((object: { key: string }) => object.key).filter((key: string) => !keep.has(key));
   if (stale.length) await Promise.allSettled(stale.map((key) => env.BOOKS.delete(key)));
