@@ -48,6 +48,7 @@ A passing test proves the case it covers. It does not prove production settings.
 | EV-16 | Email test: postal address and working opt-out in each marketing flow | Quarterly | Not on record |
 | EV-17 | Attorney review of policies | Yearly | Not on record |
 | EV-18 | Owner approval of these documents | Every change | Not on record |
+| EV-19 | Cookie scan and opt-out test | Quarterly | Not on record |
 
 "Not on record" means that this index has no entry. It does not mean the work was never done.
 

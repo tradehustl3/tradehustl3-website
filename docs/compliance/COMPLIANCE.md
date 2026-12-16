@@ -29,6 +29,7 @@ Each control carries one label:
 | [GOVERNANCE.md](GOVERNANCE.md) | Who decides, who approves, how changes ship |
 | [SECURITY.md](SECURITY.md) | How accounts, data, and endpoints are protected; how to report a problem |
 | [DATA_PRIVACY.md](DATA_PRIVACY.md) | What personal data we hold, why, and how people exercise their choices |
+| [COOKIE_COMPLIANCE.md](COOKIE_COMPLIANCE.md) | Every cookie and tracker, and how visitors opt out |
 | [AI_GOVERNANCE.md](AI_GOVERNANCE.md) | How AI is allowed to write resumes and what stops false claims |
 | [API_STANDARDS.md](API_STANDARDS.md) | Rules every endpoint follows |
 | [SEO_AEO_STANDARDS.md](SEO_AEO_STANDARDS.md) | Rules for search and AI-answer visibility |
@@ -54,7 +55,7 @@ Each control carries one label:
 | CAN-SPAM | Marketing email, including reminder and nurture email | [DATA_PRIVACY.md](DATA_PRIVACY.md#email) |
 | PCI DSS | Card payments through Stripe | [PAYMENT_SECURITY.md](PAYMENT_SECURITY.md) |
 | State breach-notification laws | Customers can live in any state; Georgia's is O.C.G.A. 10-1-910 to 10-1-912 | [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md#notification) |
-| State consumer-privacy laws | Many have size thresholds; whether any applies is an attorney question | [DATA_PRIVACY.md](DATA_PRIVACY.md) |
+| State consumer-privacy laws | Many have size thresholds; whether any applies is an attorney question | [DATA_PRIVACY.md](DATA_PRIVACY.md), [COOKIE_COMPLIANCE.md](COOKIE_COMPLIANCE.md) |
 | COPPA (children under 13) | Career content can attract younger readers | [DATA_PRIVACY.md](DATA_PRIVACY.md#age) |
 | ADA / WCAG | Public website and a paid product | [ACCESSIBILITY.md](ACCESSIBILITY.md) |
 | Amazon Associates agreement | Tool store links | [AFFILIATE_COMPLIANCE.md](AFFILIATE_COMPLIANCE.md) |

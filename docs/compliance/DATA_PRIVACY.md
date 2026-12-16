@@ -36,6 +36,8 @@ Who receives data is listed in [VENDOR_MANAGEMENT.md](VENDOR_MANAGEMENT.md).
 
 ## Tracking choices
 
+The full cookie and tracker list is in [COOKIE_COMPLIANCE.md](COOKIE_COMPLIANCE.md).
+
 | Rule | Where |
 |---|---|
 | Google Analytics, Meta, and Pinterest do not load when the visitor opts out or sends Global Privacy Control. **CODE** | `app/marketing-pixels.tsx`, `app/google-analytics.tsx` |

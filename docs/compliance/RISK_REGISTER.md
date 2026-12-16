@@ -39,6 +39,7 @@ Owner for every item is Zachary Ellis until someone else is assigned.
 | RR-15 | An email opt-out is not honored in every system | 2 | 2 | 4 | [DATA_PRIVACY.md](DATA_PRIVACY.md#email) | Open |
 | RR-16 | An alert is missed | 2 | 2 | 4 | [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md) | Open |
 | RR-17 | Accessibility barriers have not been fully assessed | 2 | 2 | 4 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | Open |
+| RR-18 | Cookie disclosures and choice controls are incomplete | 3 | 2 | 6 | [COOKIE_COMPLIANCE.md](COOKIE_COMPLIANCE.md) | Open |
 
 ## Keeping it useful
 
