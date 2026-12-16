@@ -14,6 +14,7 @@ export function PolicyPage({
   summary,
   children,
   showUpdated = true,
+  updated = LEGAL_UPDATED,
 }: {
   eyebrow: string;
   title: string;
@@ -21,6 +22,8 @@ export function PolicyPage({
   children: ReactNode;
   /** Legal pages show their revision date; non-policy pages (e.g. /subscribed) opt out. */
   showUpdated?: boolean;
+  /** Set when this page's wording changed later than the shared legal revision date. */
+  updated?: string;
 }) {
   return (
     <main data-th3-page="" className="policy-page">
@@ -37,7 +40,7 @@ export function PolicyPage({
         <p className="section-label">/ {eyebrow}</p>
         <h1>{title}</h1>
         <p>{summary}</p>
-        {showUpdated ? <small>Last updated {LEGAL_UPDATED}</small> : null}
+        {showUpdated ? <small>Last updated {updated}</small> : null}
       </section>
 
       <article className="policy-content">{children}</article>
@@ -61,6 +64,6 @@ export function PolicyPage({
   );
 }
 
-export function PolicySection({ title, children }: { title: string; children: ReactNode }) {
-  return <section><h2>{title}</h2>{children}</section>;
+export function PolicySection({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
+  return <section id={id}><h2>{title}</h2>{children}</section>;
 }

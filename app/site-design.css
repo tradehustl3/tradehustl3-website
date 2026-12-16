@@ -154,4 +154,16 @@ body main header[data-th3-bar] > a[href="/contact"] { color: white; }
 @media (prefers-reduced-motion: reduce) {
   .th3-signature nav a:is(:hover,:active) { transform: none; transition: none; }
 }
-@media print { .th3-signature { display: none; } }
+/* Left-aligned so the floating help button never covers it. */
+.th3-privacy-choices { background: var(--th3-navy); padding: 4px 4%; }
+.th3-privacy-choices a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: white;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.th3-privacy-choices a:focus-visible { outline: 3px solid #f5b942; outline-offset: 3px; }
+@media print { .th3-signature, .th3-privacy-choices { display: none; } }
