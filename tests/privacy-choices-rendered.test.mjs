@@ -28,3 +28,9 @@ test("the link lands on the control, next to the cookie list", async () => {
   assert.match(section, /Turn off optional tracking/);
   for (const name of ["_ga", "_fbp", "_pin_unauth", "Cloudflare", "Stripe", "random ID"]) assert.ok(section.includes(name), name);
 });
+
+test("the policy names n8n, what it receives, and how to stop resume reminders", async () => {
+  const { html } = await render("/privacy");
+  assert.match(html, /n8n for resume reminders/);
+  assert.match(html, /reply STOP/);
+});
