@@ -77,11 +77,10 @@ Over a limit, visitors get the FAQ answers. The daily cap resets every 24 hours 
 
 ## Before turning it on
 
-1. **Privacy policy and AI disclosure.** Both describe AI use for the Resume
-   Builder only, and name Anthropic only as a temporary fallback. Chat sends what
-   visitors type to Anthropic first (Google as backup).
-   Update `/privacy` and `/resume-builder/ai-disclosure` to cover chat first.
-   The panel's notice links to the AI disclosure.
+1. **Privacy policy and AI disclosure.** `/privacy` (sections 2 to 5) and
+   `/resume-builder/ai-disclosure#hustl3-bot-chat` describe the chat, worded "when
+   chat is available" so they are accurate with the switch on or off. If the
+   provider order, what is sent, or what is stored changes, update both first.
 2. **Spend.** Set `HELP_BOT_DAILY_LIMIT` to a number you're comfortable paying for.
 3. **GA4.** The new actions below use the existing `help_bot` event and dimensions.
 

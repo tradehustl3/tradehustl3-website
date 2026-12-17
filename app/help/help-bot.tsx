@@ -381,7 +381,7 @@ export function HelpBot() {
           </form>
           {chatOn ? (
             <p className={styles.note} data-help-ai-notice="">
-              HUSTL3 BOT uses AI and can get things wrong, so check prices and policies on the page it links. Messages are sent to our AI provider. Please don&apos;t type personal or payment details. <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
+              HUSTL3 BOT uses AI and can get things wrong, so check prices and policies on the page it links. Messages are sent to our AI provider. Please don&apos;t type personal or payment details. <Link href="/resume-builder/ai-disclosure#hustl3-bot-chat">AI disclosure</Link>
             </p>
           ) : (
             <p className={styles.note}>
