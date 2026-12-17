@@ -35,6 +35,7 @@ export type CanonicalSourceRecord = {
 
 export type QualityIssueCode =
   | "missing_job"
+  | "unsupported_job"
   | "changed_job_identity"
   | "changed_job_dates"
   | "missing_source_duties"
@@ -593,14 +594,164 @@ function findGeneratedRole(source: CanonicalSourceRole, generated: GeneratedResu
   return generated.experience.find((role) => normalized(role.jobTitle) === normalized(source.jobTitle));
 }
 
-function certSupported(name: string, source: CanonicalSourceRecord): boolean {
-  const key = normalized(name);
-  return [...source.certifications, ...source.licenses, ...source.safety, source.sourceResumeText]
+/**
+ * Credential evidence. A listed credential may restate or shorten what the
+ * customer gave ("EPA 608 Universal" → "EPA Section 608 Certification") but never
+ * add to it: a level, class, type, endorsement or hour count the customer didn't
+ * give ("EPA 608" → "EPA 608 Universal", "CDL" → "CDL Class A", "OSHA" →
+ * "OSHA 30") is unsupported. Uploaded resume text counts only where it states the
+ * credential as held, not "working toward" or "pursuing" it.
+ */
+const CREDENTIAL_FILLER = new Set([
+  "certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence",
+  "section", "hour", "hours", "hr", "technician", "tech", "program", "training", "trained", "completion", "completed",
+  "course", "outreach", "credential", "holder", "valid", "current", "active", "and", "of", "the", "in", "for", "with",
+]);
+const CREDENTIAL_WORDS = new Set(["certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence", "endorsement", "endorsements"]);
+const CREDENTIAL_MARKERS = new Set(["osha", "epa", "cdl", "nate", "nccer", "cwi", "cco", "camt", "hazmat", "twic", "608", "609", "journeyman"]);
+const CREDENTIAL_DETAIL = new Set([
+  "universal", "type", "i", "ii", "iii", "iv", "class", "a", "b", "c", "d", "core", "specialty", "journeyman", "master",
+  "residential", "commercial", "industrial", "construction", "general", "industry", "tanker", "doubles", "triples",
+  "passenger", "school", "bus", "level", "senior", "advanced",
+]);
+const IN_PROGRESS = /\b(?:working toward|working towards|pursuing|studying for|preparing for|enrolled in|in progress|plan(?:ning)? to|will (?:earn|take|complete|sit)|expected|pending|seeking|scheduled|currently taking|in pursuit of|eligible for|not yet|in training for)\b/i;
+
+function credentialTokens(value: string): string[] {
+  return normalized(value).split(" ").filter((token) => token && !CREDENTIAL_FILLER.has(token));
+}
+
+/** Pieces of the uploaded text that state a credential as held. */
+function heldCredentialTexts(sourceResumeText: string): string[] {
+  const held: string[] = [];
+  for (const segment of sourceResumeText.split(/\n|;|•|\||\.\s/)) {
+    let inProgress = false;
+    for (const part of segment.split(",")) {
+      if (IN_PROGRESS.test(part)) inProgress = true;
+      if (!inProgress && part.trim()) held.push(part);
+    }
+  }
+  return held;
+}
+
+type CredentialEvidence = { text: string; tokens: Set<string>; structured: boolean };
+
+function credentialEvidence(source: CanonicalSourceRecord, includeInProgress = false): CredentialEvidence[] {
+  // Education the customer entered ("HVAC Technical Certificate — Sample College") also states a credential.
+  const structured = [...sourceCredentialList([...source.certifications, ...source.licenses, ...source.safety]), source.education]
     .filter(Boolean)
-    .some((item) => {
-      const sourceKey = normalized(item);
-      return sourceKey === key || sourceKey.includes(key) || key.includes(sourceKey);
-    });
+    .map((text) => ({ text, tokens: new Set(normalized(text).split(" ")), structured: true }));
+  const uploadedParts = includeInProgress
+    ? (source.sourceResumeText ?? "").split(/\n|;|•|\||\.\s/)
+    : heldCredentialTexts(source.sourceResumeText ?? "");
+  const uploaded = source.sourceResumeText ? uploadedParts
+    .map((text) => ({ text, tokens: new Set(normalized(text).split(" ")), structured: false })) : [];
+  return [...structured, ...uploaded];
+}
+
+/** The customer's credentials, one per item, even when entered as one comma-separated line. */
+export function sourceCredentialList(items: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return items.flatMap((item) => item.split(/[,;]/)).map((item) => item.trim()).filter((item) => {
+    const key = normalized(item);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** True when `listed` names everything in `credential`: same program, level, class and hours. */
+function credentialCovers(listed: string, credential: string): boolean {
+  const listedTokens = new Set(credentialTokens(listed));
+  const needed = credentialTokens(credential);
+  return normalized(listed).includes(normalized(credential))
+    || (needed.length > 0 && needed.every((token) => listedTokens.has(token)));
+}
+
+/**
+ * A job the draft lists that isn't one of the customer's entered jobs. It is kept
+ * only when the uploaded resume itself shows it (employer, or title when there is
+ * no employer, plus any dates); structured extraction sometimes misses a job.
+ */
+function extraRoleSupported(role: ResumeExperience, source: CanonicalSourceRecord): boolean {
+  const text = normalized(source.sourceResumeText ?? "");
+  if (!text) return false;
+  const identity = normalized(role.employer || role.jobTitle || "");
+  if (!identity || !text.includes(identity)) return false;
+  if (role.employer && role.jobTitle && !text.includes(normalized(role.jobTitle))) return false;
+  return [role.startDate, role.endDate].filter((date): date is string => Boolean(date) && !/present|current/i.test(date ?? ""))
+    .every((date) => text.includes(normalized(date)));
+}
+
+function unmatchedGeneratedRoles(generated: GeneratedResume, source: CanonicalSourceRecord): ResumeExperience[] {
+  const matched = new Set(source.roles.map((role) => findGeneratedRole(role, generated)).filter(Boolean));
+  return generated.experience.filter((role) => !matched.has(role));
+}
+
+function certSupported(name: string, source: CanonicalSourceRecord): boolean {
+  const claimed = credentialTokens(name);
+  if (!claimed.length) return false;
+  return credentialEvidence(source).some((item) => claimed.every((token) => item.tokens.has(token)));
+}
+
+/**
+ * Skills and additional information may mention a credential ("OSHA 30 trained",
+ * "CDL Class A", "Forklift certified"). The credential part must be supported the
+ * same way: its program, level, class and hours, and any "certified" or
+ * "licensed" wording, must come from one credential the customer gave.
+ */
+function credentialMentionSupported(claim: string, source: CanonicalSourceRecord): boolean {
+  // "Pursuing EPA 608" is honest when the customer said so; it may cite their in-progress wording.
+  const inProgress = IN_PROGRESS.test(claim);
+  return credentialMentionSupportedBy(claim, credentialEvidence(source, inProgress), inProgress);
+}
+
+/**
+ * Credential phrases in free text (a cover letter) that aren't backed by the given
+ * evidence, for example the verified resume. A phrase is a program marker (EPA,
+ * 608, CDL, OSHA, NATE…) with the level, class, type or hour count written next to
+ * it ("EPA 608 Universal", "Class A CDL", "OSHA 30"). A job posting is never
+ * evidence. "Working toward…" sentences may cite in-progress evidence.
+ */
+export function unsupportedCredentialPhrases(text: string, evidence: readonly string[]): string[] {
+  const items = sourceCredentialList(evidence.filter(Boolean))
+    .map((item) => ({ tokens: new Set(normalized(item).split(" ")), inProgress: IN_PROGRESS.test(item) }));
+  const unsupported: string[] = [];
+  for (const sentence of text.split(/(?<=[.!?])\s+|\n/)) {
+    // Evidence that the customer is working toward a credential backs only a sentence that says the same.
+    const usable = items.filter((item) => !item.inProgress || IN_PROGRESS.test(sentence));
+    const tokens = normalized(sentence).split(" ").filter(Boolean);
+    const detail = (index: number) => {
+      const token = tokens[index];
+      if (token === undefined) return false;
+      if (/^\d+$/.test(token) || CREDENTIAL_MARKERS.has(token)) return true;
+      if (/^(?:[a-d])$/.test(token)) return tokens[index - 1] === "class";
+      if (/^(?:i|ii|iii|iv)$/.test(token)) return tokens[index - 1] === "type";
+      return ["universal", "type", "class", "core", "specialty", "journeyman", "master", "construction", "general", "industry", "tanker", "hazmat", "endorsement", "residential", "commercial"].includes(token);
+    };
+    for (let index = 0; index < tokens.length; index += 1) {
+      if (!CREDENTIAL_MARKERS.has(tokens[index]) || (index > 0 && detail(index - 1) && CREDENTIAL_MARKERS.has(tokens[index - 1]))) continue;
+      let first = index;
+      while (first > 0 && index - first < 2 && detail(first - 1)) first -= 1;
+      let last = index;
+      while (last + 1 < tokens.length && last - index < 4 && detail(last + 1)) last += 1;
+      const phrase = tokens.slice(first, last + 1);
+      if (!usable.some((item) => phrase.every((token) => item.tokens.has(token)))) unsupported.push(phrase.join(" "));
+    }
+  }
+  return unsupported;
+}
+
+function credentialMentionSupportedBy(claim: string, evidence: CredentialEvidence[], inProgress: boolean): boolean {
+  const tokens = normalized(claim).split(" ").filter(Boolean);
+  const saysCredential = tokens.some((token) => CREDENTIAL_WORDS.has(token));
+  const markers = tokens.filter((token) => CREDENTIAL_MARKERS.has(token));
+  if (!saysCredential && !markers.length) return true;
+  const details = tokens.filter((token) => CREDENTIAL_DETAIL.has(token) || /^\d+$/.test(token));
+  const need = markers.length
+    ? [...markers, ...details]
+    : tokens.filter((token) => !CREDENTIAL_FILLER.has(token) && !CREDENTIAL_WORDS.has(token));
+  return evidence.some((item) => need.every((token) => item.tokens.has(token))
+    && (inProgress || !saysCredential || item.structured || [...item.tokens].some((token) => CREDENTIAL_WORDS.has(token))));
 }
 
 function overlap(source: string, candidate: string): number {
@@ -625,7 +776,25 @@ function significantWords(value: string): string[] {
     .filter((word) => word.length > 3 && !GENERIC_CLAIM_WORDS.has(word))));
 }
 
+/**
+ * Short trade terms that are real claims but fall under the four-letter cutoff
+ * of significantWords ("TIG" vs "SMAW", "PLC", "RTU"). Each one in a claim must
+ * appear in the evidence itself.
+ */
+const TRADE_ACRONYMS = new Set([
+  "tig", "mig", "plc", "plcs", "cnc", "vfd", "vfds", "bas", "bms", "rtu", "rtus", "ahu", "ahus", "fcu", "fcus",
+  "mep", "nec", "cdl", "ups", "hmi", "dcs", "scada", "smaw", "gmaw", "gtaw", "fcaw", "saw",
+]);
+
+function acronymsSupported(candidate: string, sources: string[]): boolean {
+  const claimed = normalized(candidate).split(" ").filter((word) => TRADE_ACRONYMS.has(word));
+  if (!claimed.length) return true;
+  const evidence = new Set(sources.flatMap((source) => normalized(source).split(" ")));
+  return claimed.every((word) => evidence.has(word));
+}
+
 function claimSupported(candidate: string, sources: string[]): boolean {
+  if (!acronymsSupported(candidate, sources)) return false;
   const candidateWords = significantWords(candidate);
   if (!candidateWords.length) return true;
   const sourceWords = new Set(sources.flatMap(significantWords));
@@ -634,7 +803,13 @@ function claimSupported(candidate: string, sources: string[]): boolean {
 }
 
 function skillSupported(skill: string, source: CanonicalSourceRecord): boolean {
-  return [
+  if (!credentialMentionSupported(skill, source)) return false;
+  const evidence = [
+    ...source.tools, ...source.equipmentSystems, ...source.technicalSkills, ...source.software, ...source.safety,
+    ...source.roles.flatMap((role) => role.bullets), source.sourceResumeText,
+  ].filter(Boolean);
+  if (!acronymsSupported(skill, evidence) && !derivedCompetencySupported(skill, source)) return false;
+  return ([
     ...source.tools,
     ...source.equipmentSystems,
     ...source.technicalSkills,
@@ -645,7 +820,7 @@ function skillSupported(skill: string, source: CanonicalSourceRecord): boolean {
   ].filter(Boolean).some((claim) => normalized(claim).includes(normalized(skill))
     || normalized(skill).includes(normalized(claim))
     || (overlap(skill, claim) >= 0.5 && claimSupported(skill, [claim])))
-    || derivedCompetencySupported(skill, source);
+    || derivedCompetencySupported(skill, source));
 }
 
 function educationSupported(item: GeneratedResume["education"][number], source: CanonicalSourceRecord): boolean {
@@ -709,8 +884,11 @@ export function validateResumeAgainstSource(
       issues.push({ code: "unsupported_duty", sourceIndex: role.sourceIndex, message: `An experience claim is not supported for ${role.jobTitle}.` });
     }
   }
-  for (const credential of [...source.certifications, ...source.licenses]) {
-    if (!generated.certifications.some((item) => normalized(item.name).includes(normalized(credential)) || normalized(credential).includes(normalized(item.name)))) {
+  if (unmatchedGeneratedRoles(generated, source).some((role) => !extraRoleSupported(role, source))) {
+    issues.push({ code: "unsupported_job", message: "The draft lists a job that is not in the customer's work history." });
+  }
+  for (const credential of sourceCredentialList([...source.certifications, ...source.licenses])) {
+    if (!generated.certifications.some((item) => credentialCovers(item.name, credential))) {
       issues.push({ code: "missing_credential", message: `Missing verified credential: ${credential}.` });
     }
   }
@@ -727,7 +905,7 @@ export function validateResumeAgainstSource(
     issues.push({ code: "unsupported_education", message: "The draft contains unsupported education." });
   }
   const additionalSources = [...source.safety, ...source.certifications, ...source.licenses, source.education, source.sourceResumeText].filter(Boolean);
-  if (generated.additionalInformation.some((item) => !claimSupported(item, additionalSources))) {
+  if (generated.additionalInformation.some((item) => !claimSupported(item, additionalSources) || !credentialMentionSupported(item, source))) {
     issues.push({ code: "unsupported_additional_information", message: "The draft contains unsupported additional information." });
   }
   if (source.roles.length >= 2 && generated.experience.length < source.roles.length) {
@@ -781,10 +959,12 @@ export function repairResumeFromSource(
     };
   });
   const supportedCertifications = generated.certifications.filter((item) => certSupported(item.name, source));
-  for (const credential of [...source.certifications, ...source.licenses]) {
-    if (!supportedCertifications.some((item) => normalized(item.name).includes(normalized(credential)) || normalized(credential).includes(normalized(item.name)))) {
-      supportedCertifications.push(sourceCertification(credential));
-    }
+  for (const credential of sourceCredentialList([...source.certifications, ...source.licenses])) {
+    if (supportedCertifications.some((item) => credentialCovers(item.name, credential))) continue;
+    // A shortened restatement ("EPA 608" for "EPA 608 Universal") gives way to the customer's full name.
+    const shortened = supportedCertifications.findIndex((item) => credentialCovers(credential, item.name));
+    if (shortened >= 0) supportedCertifications[shortened] = { ...supportedCertifications[shortened], name: credential };
+    else supportedCertifications.push(sourceCertification(credential));
   }
   const supportedSkills = generated.skills.filter((skill) => skillSupported(skill, source));
   for (const skill of [...source.technicalSkills, ...source.tools, ...source.equipmentSystems, ...source.software]) {
@@ -811,10 +991,17 @@ export function repairResumeFromSource(
     },
     certifications: supportedCertifications,
     skills: groundedCompetencies(supportedSkills, source, options.trade, options.backfillCompetencies ?? true).slice(0, 24),
-    experience: source.roles.length ? experience : generated.experience,
+    // Entered jobs, plus any job the uploaded resume itself shows; never an invented one.
+    experience: [
+      ...experience,
+      ...unmatchedGeneratedRoles(generated, source)
+        .filter((role) => extraRoleSupported(role, source))
+        .map((role) => ({ ...role, bullets: role.bullets.filter((bullet) => claimSupported(bullet, [source.sourceResumeText])) }))
+        .filter((role) => role.bullets.length),
+    ],
     summary: generated.summary && claimSupported(generated.summary, summarySources(source)) ? generated.summary : safeSummary,
     education: generated.education.filter((item) => educationSupported(item, source)),
-    additionalInformation: generated.additionalInformation.filter((item) => claimSupported(item, [
+    additionalInformation: generated.additionalInformation.filter((item) => credentialMentionSupported(item, source) && claimSupported(item, [
       ...source.safety,
       ...source.certifications,
       ...source.licenses,
