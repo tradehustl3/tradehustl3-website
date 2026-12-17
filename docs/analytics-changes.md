@@ -3,6 +3,24 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## HUSTL3 BOT chip set v1 (December 2026)
+
+**Before:** the bot opened with six quick picks. A tap sent `help_bot` with
+`help_action` = `quick_pick` and `help_topic` = the answer id. "Related" taps
+sent the same `quick_pick` action, so the two couldn't be told apart. Link clicks
+and closing the panel weren't recorded as `help_bot` events.
+
+**After:** the six chips are `build_resume`, `price`, `trust`,
+`book_vs_builder`, `new_start` and `order_help` (see `docs/help-bot-chips.md`).
+A chip tap sends `help_action` = `chip_tap` with `help_chip_id` and
+`help_chip_position`. "Related" taps send `related_pick`. New actions are
+`link_click` and `close`. Every `help_bot` event now carries `help_chip_set`
+(`v1`), and every event after a tap carries `help_chip`, the last chip tapped.
+
+**Reporting impact:** `quick_pick` stops at the deploy date. Don't compare it
+with `chip_tap`, which doesn't include "Related" taps and covers a different set
+of chips. `open`, `typed_match` and `no_match` keep their meaning.
+
 ## Trade pages release (December 2026) — every trade has its own page
 
 **Before:** `/?trade=<slug>` rendered a resume-first homepage layout listing every
