@@ -528,7 +528,7 @@ export const HELP_QUICK_PICKS: readonly { id: string; label: string; entryId: st
 /** What the bot says when nothing in the knowledge base matches. */
 export const HELP_FALLBACK = {
   answer:
-    "I don't have an answer for that yet. Email support and a real person will reply, usually within two business days. Or pick one of these:",
+    "Let's get you to the right place. Email support and a real person will reply, usually within two business days. Or start with one of these:",
   links: [LINK.emailSupport, LINK.sample, LINK.startResume] as readonly HelpLink[],
 } as const;
 

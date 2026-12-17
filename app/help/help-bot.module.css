@@ -43,6 +43,7 @@
 .close:focus-visible,
 .picks button:focus-visible,
 .links a:focus-visible,
+.replyLink:focus-visible,
 .form input:focus-visible,
 .form button:focus-visible,
 .note a:focus-visible {
@@ -152,6 +153,16 @@
 
 .bot p {
   margin: 0 0 8px;
+}
+
+/* Links inside a chat reply: underlined so they read as tappable, and long
+   paths wrap instead of pushing the panel sideways on a phone. */
+.replyLink {
+  color: #0d3c63;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
 }
 
 .answerQuestion {
