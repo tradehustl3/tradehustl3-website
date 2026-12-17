@@ -53,7 +53,7 @@ test("filler is removed and plain verbs swapped in, without changing the facts",
 
 test("a resume draft loses filler sentences and filler skills but keeps every fact", () => {
   const cleaned = scrubResumeFiller({
-    basics: { fullName: "Sam Test" },
+    basics: { fullName: "Sam Test", targetTitle: "HVAC Technician" },
     summary: "Team player with a great attitude. Diagnosed RTUs and split systems for 3 years.",
     skills: ["Team player", "Brazing", "Hard-working"],
     certifications: [{ name: "EPA 608 Universal" }],
