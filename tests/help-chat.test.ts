@@ -24,7 +24,7 @@ import {
   type HelpChatDependencies,
   type HelpChatEnv,
 } from "../worker/help-chat";
-import { allowedPrices, allowedSitePaths, helpChatSystemPrompt } from "../worker/help-chat-prompt";
+import { allowedPrices, allowedSitePaths, helpChatSystemPrompt, sitemapPaths } from "../worker/help-chat-prompt";
 
 const ORIGIN = "https://tradehustl3.com";
 const ON: HelpChatEnv = { HELP_BOT_AI_ENABLED: "true", RESUME_AI_BRIDGE_URL: "https://bridge.example", RESUME_AI_BRIDGE_SECRET: "s", ANTHROPIC_API_KEY: "k" };
@@ -257,6 +257,20 @@ test("the prompt carries every approved help answer, and every price and page it
     assert.ok(paths.has(path), `prompt names a page the guard would block: ${path}`);
   }
   assert.doesNotMatch(prompt, /say you don't know/i, "hand-offs are worded with confidence");
+});
+
+test("the site guide covers every public page in the sitemap, and the guard allows each one", () => {
+  const prompt = helpChatSystemPrompt();
+  const paths = allowedSitePaths();
+  const pages = sitemapPaths();
+  assert.ok(pages.length >= 50, "sitemap list loaded");
+  for (const path of pages) {
+    assert.ok(prompt.includes(`tradehustl3.com${path === "/" ? "" : path}`), `site guide is missing ${path}`);
+    assert.ok(paths.has(path), `guard would block ${path}`);
+  }
+  for (const path of ["/resume-builder/hvac", "/resources/certifications/epa-608", "/start-here/changing-careers", "/book/sample"]) {
+    assert.deepEqual(guardHelpReply(`Check tradehustl3.com${path} for that.`, []), { ok: true, text: `Check tradehustl3.com${path} for that.` });
+  }
 });
 
 test("the guard turns away unsure-sounding replies", () => {

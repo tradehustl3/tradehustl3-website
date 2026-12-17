@@ -21,6 +21,12 @@ import { TRADE_TRACKS } from "../app/resume-builder/trade-content";
 import { isToolStoreLive } from "../app/tools/tool-catalog";
 import { HELP_ENTRIES, HELP_QUICK_PICKS, HELP_SUPPORT_EMAIL } from "../app/help/knowledge-base";
 import { HELP_CHAT_OUTSIDE_HOSTS, HELP_CHAT_SITE_HOST } from "../app/help/help-chat-links";
+import sitemap from "../app/sitemap";
+import { TRADE_LANDING_PAGES, tradeLandingPath } from "../app/resume-builder/trade-landing-content";
+import { CREDENTIAL_GUIDE_PAGES, credentialGuidePath } from "../app/resources/credential-library";
+import { PATHWAYS } from "../app/pathways/pathway-data";
+import { START_PATHS } from "../app/start-here/start-here-data";
+import { startPathHref } from "../app/start-here/paths";
 
 export const SITE_HOST = HELP_CHAT_SITE_HOST;
 
@@ -45,6 +51,7 @@ export const ALLOWED_REPLY_EMAILS: readonly string[] = [HELP_SUPPORT_EMAIL, BOOK
  */
 export function allowedSitePaths(): ReadonlySet<string> {
   const paths = new Set<string>([
+    ...sitemapPaths(),
     "/", "/help", "/contact", "/book", "/book/sample", "/start-here", "/start-here/lane-finder",
     "/resume-builder/start", "/resume-builder/refund-policy", "/resume-builder/ai-disclosure",
     "/book/refund-policy", "/resources", "/resources/certifications", "/educators", "/tools",
@@ -64,6 +71,33 @@ function chipLabel(id: string): string {
   const chip = HELP_QUICK_PICKS.find((pick) => pick.id === id);
   if (!chip) throw new Error(`Unknown chip ${id}`);
   return chip.label;
+}
+
+/** Every public page, from the same list the sitemap is built from. */
+export function sitemapPaths(): string[] {
+  return sitemap().map((entry) => new URL(entry.url).pathname.replace(/\/$/, "") || "/");
+}
+
+/**
+ * A guide to every public page, so the bot can send people anywhere on the site.
+ * Lists come from the same data the pages are built from; a new trade, plan or
+ * credential guide shows up here without editing this file.
+ */
+function siteGuide(): string {
+  const page = (path: string) => `${SITE_HOST}${path === "/" ? "" : path}`;
+  const list = (items: Array<[string, string]>) => items.map(([name, path]) => `${name} ${page(path)}`).join("; ");
+  return [
+    `- Homepage: ${page("/")}. Join the free HUSTL3 list for resources and updates: ${page("/join")}.`,
+    `- The book, every format and price: ${page("/book")}. Free 7-page sample: ${page("/book/sample")}. eBook refund policy: ${page("/book/refund-policy")}.`,
+    `- Free Top 10 Trades guide preview: ${page("/top-10-trades")}.`,
+    `- Start Here plans by stage: ${page("/start-here")}: ${list(START_PATHS.map((path) => [path.label, startPathHref(path.slug)]))}. Lane finder quiz: ${page("/start-here/lane-finder")}.`,
+    `- Career path maps (stages, credentials, BLS pay): ${list(PATHWAYS.map((pathway) => [pathway.name, pathway.path]))}.`,
+    `- Resource Center: ${page("/resources")}. Certification and license guides: ${page("/resources/certifications")}: ${list(CREDENTIAL_GUIDE_PAGES.map((record) => [record.name, credentialGuidePath(record.slug)]))}.`,
+    `- Resume Builder start: ${page("/resume-builder/start")}. A page for each trade: ${list(TRADE_LANDING_PAGES.map((trade) => [trade.trade, tradeLandingPath(trade)]))}. How the AI is used: ${page("/resume-builder/ai-disclosure")}. Refund policy: ${page("/resume-builder/refund-policy")}.`,
+    `- Resume examples and job titles by trade: ${page("/resume-examples")}. Skilled-trades resume examples: ${page("/resume-examples/skilled-trades")}. Maintenance resume tips: ${page("/resume-examples/maintenance-resume-tips")}.`,
+    `- Tools and gear: ${page("/tools")}. Schools and programs: ${page("/educators")}.`,
+    `- Help answers: ${page("/help")}. Reach a person: ${page("/contact")}. Account and data requests: ${page("/data-deletion")}. Privacy: ${page("/privacy")}. Terms: ${page("/terms")}.`,
+  ].join("\n");
 }
 
 /**
@@ -128,6 +162,10 @@ Brand: BUILT BY TRADES. BACKED BY HUSTL3. Motto: ENTER • EARN • ELEVATE. Use
 - Refunds: the Resume Builder policy is at ${SITE_HOST}/resume-builder/refund-policy and the eBook policy at ${SITE_HOST}/book/refund-policy. Point there. Never predict whether a refund will be approved.
 ${toolsFacts()}
 - Support: ${SITE_HOST}/help for answers. ${SITE_HOST}/contact or ${HELP_SUPPORT_EMAIL} reaches a person, who aims to reply within two business days. You may give that address. Never ask for theirs.
+
+# SITE GUIDE (every public page)
+Use this to walk people through the whole site: point them to the one page that fits what they said, and tell them in a few words what they'll find there. Only describe a page with facts from this prompt. Never invent a page; if nothing fits, use ${SITE_HOST}/help.
+${siteGuide()}
 
 # APPROVED HELP ANSWERS
 These are the site's approved answers. Use them to guide people through the site: the book, the tools page, the Resume Builder, accounts, orders, and free resources. Say them in your own words, shorter, and keep every fact, price, and page exactly as written. Where an answer and the locked facts above both cover something, they agree; never add to them.

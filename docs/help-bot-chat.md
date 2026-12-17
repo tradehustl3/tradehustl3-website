@@ -30,9 +30,12 @@ typed questions show approved answers from `app/help/knowledge-base.ts`.
     `CLAUDE_MODEL` / `GEMINI_MODEL`, otherwise the code defaults.
   - The Claude system prompt is sent with prompt caching, so the repeated prompt
     costs less after the first message in a few minutes.
-- The prompt includes every approved /help answer (`knowledge-base.ts`), so the bot
-  can walk people through the book, the tools page and the rest of the site, not
-  only the Resume Builder.
+- The prompt includes a guide to every public page (built from the same list as the
+  sitemap, plus the Start Here, career path, credential guide and trade page data)
+  and every approved /help answer (`knowledge-base.ts`), so the bot can walk people
+  through the whole site: the book, tools, Resume Builder, free guides, credentials,
+  accounts and orders. A new page added to the sitemap shows up in the bot without
+  editing the prompt; a test fails if any sitemap page is missing.
 - Greetings and small talk ("hey", "what's up", "thanks", "are you a bot?", and the
   Spanish basics) are answered in the browser by `app/help/help-small-talk.ts`, chat
   on or off, without a model call. A message that also asks something ("hey, how
