@@ -78,7 +78,8 @@ Over a limit, visitors get the FAQ answers. The daily cap resets every 24 hours 
 ## Before turning it on
 
 1. **Privacy policy and AI disclosure.** Both describe AI use for the Resume
-   Builder only. Chat sends what visitors type to Google (and Anthropic as backup).
+   Builder only, and name Anthropic only as a temporary fallback. Chat sends what
+   visitors type to Anthropic first (Google as backup).
    Update `/privacy` and `/resume-builder/ai-disclosure` to cover chat first.
    The panel's notice links to the AI disclosure.
 2. **Spend.** Set `HELP_BOT_DAILY_LIMIT` to a number you're comfortable paying for.
