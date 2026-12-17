@@ -45,6 +45,7 @@ import {
   groundingAuditFromSource,
   mapResumeHeaderAndSkills,
   repairResumeFromSource,
+  sourceCredentialList,
   scoreResume,
   sourceFactCatalog,
   type ModelClaimSource,
@@ -2879,7 +2880,9 @@ Evidence rules:
 - Never invent or infer employers, dates, historical titles, certifications, licenses, tools, metrics, education, duties, leadership, results, scope, or years of experience.
 - A desired target title does not prove the candidate previously held that title.
 - Do not attach overall years of experience to a specific employer, role, or duty unless the intake dates prove it.
-- Preserve official credential names. Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
+- Preserve official credential names. Never add a level, class, type, endorsement, or hour count the customer did not give (EPA 608 is not EPA 608 Universal; CDL is not CDL Class A; OSHA 10 is not OSHA 30). A credential the customer is working toward or pursuing is not held: never list it in certifications; mention it only as in progress in additionalInformation, using their wording.
+- Never add a job, employer, or work history entry the customer did not give. Never add a welding process, control system, or other trade term (TIG, MIG, PLC, RTU) they did not mention.
+- Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
 - Do not add classifications to named software or equipment. For example, write "managed work orders in Salesforce" unless the intake explicitly calls it a CMMS.
 - Every number in the resume must appear in the structured intake, sourceResumeText, or customer correction.
 
@@ -3581,7 +3584,7 @@ function recoverUploadedResume(resume: ResumeRecord): ResumeModelResult | null {
     },
     summary: source.narrativeFacts[0] || `${source.roles[0].jobTitle} with documented skilled trades experience.`,
     skills,
-    certifications: Array.from(new Set([...source.certifications, ...source.licenses]))
+    certifications: sourceCredentialList([...source.certifications, ...source.licenses])
       .map((name) => ({ name })),
     experience: source.roles.map((role) => ({
       jobTitle: role.jobTitle,
