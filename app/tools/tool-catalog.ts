@@ -72,6 +72,8 @@ export const AMAZON_TRACKING_IDS: Readonly<Record<ToolPlacement, string>> = {
 export const AMAZON_DISCLOSURE = "As an Amazon Associate, TRADE HUSTL3 LLC earns from qualifying purchases.";
 
 export type ToolPick = {
+  /** Editorial grade is independent of career stage; publish only after founder review. */
+  toolGrade?: { value: "g1" | "g2" | "g3"; approvedOn: string | null; evidence: string };
   /** Stable, unique, kebab-case; used in analytics. */
   id: string;
   name: string;
@@ -232,6 +234,10 @@ export function catalogProblems(picks: readonly ToolPick[] = TOOL_PICKS): string
       if (assignments.has(assignment)) problems.push(`${pick.id}: duplicate placement ${assignment}`);
       assignments.add(assignment);
     }
+    if (pick.toolGrade && (!["g1", "g2", "g3"].includes(pick.toolGrade.value) ||
+      (pick.toolGrade.approvedOn !== null && (!isoDate.test(pick.toolGrade.approvedOn) || !pick.toolGrade.evidence.trim())))) {
+      problems.push(`${pick.id}: tool grades need a valid value, approval date and supporting evidence`);
+    }
     if (pick.name.trim().length === 0) problems.push(`${pick.id}: missing name`);
     if (pick.image?.publicationApprovedOn && (!isoDate.test(pick.image.publicationApprovedOn) || !pick.image.permissionSource)) problems.push(`${pick.id}: cleared photos need a valid approval date and permission source`);
     if (pick.approvedOn !== null) {
@@ -250,3 +256,4 @@ export function catalogProblems(picks: readonly ToolPick[] = TOOL_PICKS): string
   }
   return problems;
 }
+
