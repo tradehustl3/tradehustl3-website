@@ -15,6 +15,7 @@ import { CONTENT_SECURITY_POLICY } from "./content-security-policy";
 import { malformedUrlTarget } from "./malformed-url";
 import { withPublicAssetCache } from "./public-asset-cache";
 import { handleProgramInquiry } from "./book-program-inquiry";
+import { HELP_CHAT_ROUTE, handleHelpChat, type HelpChatEnv } from "./help-chat";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
@@ -25,7 +26,7 @@ import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-
 import { consumeRateLimit } from "./rate-limit";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, HelpChatEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -857,6 +858,18 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
           ].filter(Boolean).join(" "),
         });
       },
+    }), url.pathname);
+  }
+
+  if (url.pathname === HELP_CHAT_ROUTE) {
+    return withSecurityHeaders(await handleHelpChat(request, env, {
+      checkRateLimit: (bucket, limit, windowSeconds) => checkRateLimit(env, bucket, limit, windowSeconds),
+      sha256Hex,
+      requestIp,
+      readJsonBody,
+      requestId,
+      // Fixed reason codes only: nothing a visitor typed is ever logged.
+      logEvent: (event, severity, details) => console.warn(operationalEvent("ai_generation", event, severity, details)),
     }), url.pathname);
   }
 

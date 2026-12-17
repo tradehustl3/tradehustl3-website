@@ -29,6 +29,7 @@ addresses or query strings.
 | `open` | the panel opens (`help_topic` = `launcher` or `homepage`) | `help_chip_set` |
 | `chip_tap` | a chip is tapped | `help_topic` (answer id), `help_chip_id`, `help_chip_position` (1–6), `help_chip` (chip tapped before this one, or `none`), `help_chip_set` |
 | `typed_match` / `no_match` | the visitor types a question | `help_topic`, `help_chip` (last chip tapped, or `none`), `help_chip_set` |
+| `small_talk` | the visitor types a greeting or small talk ("hey", "thanks") | `help_topic` (intent), `help_chip`, `help_chip_set` |
 | `related_pick` | a "Related" answer is tapped | `help_topic`, `help_chip`, `help_chip_set` |
 | `link_click` | a link inside an answer is clicked | `help_topic` = destination path (`/resume-builder/start`), `mailto` or `external`; `help_chip`; `help_chip_set` |
 | `close` | the panel is closed with the close button, the launcher or Escape | `help_chip`, `help_chip_set` |

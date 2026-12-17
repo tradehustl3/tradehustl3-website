@@ -3,6 +3,35 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## HUSTL3 BOT small talk (December 2026)
+
+**Before:** "hey", "what's up" or "thanks" typed into the bot usually found no
+answer and sent `no_match`.
+
+**After:** those messages get a greeting reply and send `help_bot` with
+`help_action` = `small_talk` and `help_topic` = `greeting`, `how_are_you`,
+`thanks`, `goodbye`, `who_are_you` or `acknowledge`, plus `help_chip` and
+`help_chip_set`. Chat on or off.
+
+**Reporting impact:** `no_match` drops from the release date; compare it across
+that date only after adding `small_talk` back in.
+
+## HUSTL3 BOT chat (December 2026, off by default)
+
+**Before:** every bot answer came from the knowledge base.
+
+**After:** with `HELP_BOT_AI_ENABLED=true`, chip taps and typed questions go to
+the chat route first. Two `help_bot` actions are added: `ai_reply` (`help_topic`
+= chip id or `typed`) and `ai_fallback` (`help_topic` = reason code). `chip_tap`
+keeps its meaning. While chat is on, a typed question sends `ai_reply` or
+`ai_fallback`, never `typed_match` or `no_match`; those two fire only while chat
+is off.
+
+**Reporting impact:** none until the switch is turned on. From that date, count
+typed questions as `typed_match` + `no_match` + `ai_reply` (`help_topic` =
+`typed`) + `ai_fallback` events that followed a typed question. See
+`docs/help-bot-chat.md`.
+
 ## HUSTL3 BOT chip set v1 (December 2026)
 
 **Before:** the bot opened with six quick picks. A tap sent `help_bot` with

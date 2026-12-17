@@ -8,6 +8,12 @@ import { brandText } from "../brand-text";
 import { HELP_CHIP_SET_VERSION, HELP_FALLBACK, HELP_QUICK_PICKS, helpEntry, type HelpEntry, type HelpLink } from "./knowledge-base";
 import { HELP_QUERY_MAX_LENGTH, searchHelp } from "./help-search";
 import { helpLinkDestination } from "./help-analytics";
+import { replySegments } from "./help-chat-links";
+import { helpChatEnabled, sendHelpChat, type ChatTurnMessage } from "./help-chat-client";
+import { smallTalkReply } from "./help-small-talk";
+
+/** Longest message a visitor can send while chat is on. */
+const CHAT_MESSAGE_MAX_LENGTH = 400;
 import { isHelpBotHiddenOn } from "./visibility";
 import styles from "./help-bot.module.css";
 
@@ -33,7 +39,42 @@ function trackHelp(action: string, topic: string, extra: Record<string, string> 
 type Turn =
   | { kind: "asked"; text: string }
   | { kind: "answer"; entry: HelpEntry; related: HelpEntry[] }
+  | { kind: "reply"; text: string }
   | { kind: "fallback" };
+
+/** What the model saw of the conversation so far, oldest first. */
+function chatHistory(turns: readonly Turn[]): ChatTurnMessage[] {
+  return turns.flatMap((turn): ChatTurnMessage[] => {
+    if (turn.kind === "asked") return [{ role: "user", text: turn.text }];
+    if (turn.kind === "reply") return [{ role: "assistant", text: turn.text }];
+    if (turn.kind === "answer") return [{ role: "assistant", text: `${turn.entry.question} ${turn.entry.answer}` }];
+    return [{ role: "assistant", text: HELP_FALLBACK.answer }];
+  });
+}
+
+/** A chat reply as plain text; only allowed site and pay-source URLs become links. */
+function ReplyText({ text, onFollow }: { text: string; onFollow: (href: string) => void }) {
+  return (
+    <p>
+      {replySegments(text).map((segment, index) => {
+        if (segment.kind === "text") return <span key={index}>{segment.text}</span>;
+        const tracking = {
+          className: styles.replyLink,
+          "data-cta": "help-bot-chat",
+          "data-cta-location": "help_bot",
+          onClick: () => onFollow(segment.href),
+        };
+        return segment.external ? (
+          <a key={index} href={segment.href} rel="noopener noreferrer" target="_blank" {...tracking}>
+            {segment.text}<span className={styles.srOnly}> (opens in a new tab)</span>
+          </a>
+        ) : (
+          <Link key={index} href={segment.href} {...tracking}>{segment.text}</Link>
+        );
+      })}
+    </p>
+  );
+}
 
 function AnswerLinks({ links, topic, onFollow }: { links: readonly HelpLink[]; topic: string; onFollow: (href: string) => void }) {
   return (
@@ -78,6 +119,20 @@ export function HelpBot() {
   const logRef = useRef<HTMLDivElement>(null);
   // Last chip tapped since the panel opened; reset on every open.
   const lastChipRef = useRef("none");
+  // Chat is used only after the site says it's on, so the AI notice shows before anything is sent.
+  const [chatOn, setChatOn] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void helpChatEnabled().then((enabled) => {
+      if (live) setChatOn(enabled);
+    });
+    return () => {
+      live = false;
+    };
+  }, [open]);
 
   const close = useCallback(() => {
     trackHelp("close", "panel", { help_chip: lastChipRef.current });
@@ -136,12 +191,37 @@ export function HelpBot() {
 
   const chipContext = () => ({ help_chip: lastChipRef.current });
 
+  /**
+   * Sends the visitor's words to the chat route. On any failure the approved
+   * answer from `onFallback` is shown instead, so a visitor always gets one.
+   */
+  const converse = async (text: string, chip: string | null, onFallback: () => Turn[]) => {
+    // Input is locked while a reply is pending, so `turns` here is the whole conversation.
+    const history = [...chatHistory(turns), { role: "user" as const, text }];
+    addTurns({ kind: "asked", text });
+    setPending(true);
+    const result = await sendHelpChat(history, chip);
+    setPending(false);
+    if (result.kind === "reply") {
+      trackHelp("ai_reply", chip ?? "typed", chipContext());
+      addTurns({ kind: "reply", text: result.text });
+      return;
+    }
+    trackHelp("ai_fallback", result.code, chipContext());
+    if (result.code === "ai_disabled") setChatOn(false);
+    addTurns(...onFallback());
+  };
+
   const tapChip = (chipId: string, position: number, entryId: string, label: string) => {
     const entry = helpEntry(entryId);
-    if (!entry) return;
+    if (!entry || pending) return;
     // `help_chip` here is the chip tapped before this one, so repeat taps read as follow-ups.
     trackHelp("chip_tap", entry.id, { ...chipContext(), help_chip_id: chipId, help_chip_position: String(position) });
     lastChipRef.current = chipId;
+    if (chatOn) {
+      void converse(label, chipId, () => [{ kind: "answer", entry, related: [] }]);
+      return;
+    }
     showEntry(entry, label);
   };
 
@@ -156,9 +236,24 @@ export function HelpBot() {
 
   const ask = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const text = query.trim().slice(0, HELP_QUERY_MAX_LENGTH);
+    if (pending) return;
+    const text = query.trim().slice(0, chatOn ? CHAT_MESSAGE_MAX_LENGTH : HELP_QUERY_MAX_LENGTH);
     if (!text) return;
     setQuery("");
+    // "hey", "what's up", "thanks": answered here, chat on or off, without a model call.
+    const small = smallTalkReply(text);
+    if (small) {
+      trackHelp("small_talk", small.intent, chipContext());
+      addTurns({ kind: "asked", text }, { kind: "reply", text: small.text });
+      return;
+    }
+    if (chatOn) {
+      void converse(text, null, () => {
+        const [match, ...others] = searchHelp(text);
+        return match ? [{ kind: "answer", entry: match.entry, related: others.map((item) => item.entry) }] : [{ kind: "fallback" }];
+      });
+      return;
+    }
     const [best, ...rest] = searchHelp(text);
     if (!best) {
       trackHelp("no_match", "none", chipContext());
@@ -227,6 +322,13 @@ export function HelpBot() {
               if (turn.kind === "asked") {
                 return <p key={index} className={styles.asked}><span className={styles.srOnly}>You asked: </span>{turn.text}</p>;
               }
+              if (turn.kind === "reply") {
+                return (
+                  <div key={index} className={styles.bot}>
+                    <ReplyText text={turn.text} onFollow={followLink} />
+                  </div>
+                );
+              }
               if (turn.kind === "fallback") {
                 return (
                   <div key={index} className={styles.bot}>
@@ -255,6 +357,12 @@ export function HelpBot() {
                 </div>
               );
             })}
+            {pending ? (
+              <p className={styles.bot} data-help-pending="">
+                <span aria-hidden="true">…</span>
+                <span className={styles.srOnly}>HUSTL3 BOT is typing</span>
+              </p>
+            ) : null}
           </div>
 
           <form className={styles.form} onSubmit={ask}>
@@ -264,16 +372,22 @@ export function HelpBot() {
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              maxLength={HELP_QUERY_MAX_LENGTH}
+              maxLength={chatOn ? CHAT_MESSAGE_MAX_LENGTH : HELP_QUERY_MAX_LENGTH}
               placeholder="Type your question"
               autoComplete="off"
               enterKeyHint="send"
             />
-            <button type="submit">Ask</button>
+            <button type="submit" disabled={pending}>Ask</button>
           </form>
-          <p className={styles.note}>
-            Answers come from our <Link href="/help">help page</Link>. Please don&apos;t type personal or payment details.
-          </p>
+          {chatOn ? (
+            <p className={styles.note} data-help-ai-notice="">
+              HUSTL3 BOT uses AI and can get things wrong, so check prices and policies on the page it links. Messages are sent to our AI provider. Please don&apos;t type personal or payment details. <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
+            </p>
+          ) : (
+            <p className={styles.note}>
+              Answers come from our <Link href="/help">help page</Link>. Please don&apos;t type personal or payment details.
+            </p>
+          )}
         </div>
       ) : null}
 
