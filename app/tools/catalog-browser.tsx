@@ -25,8 +25,8 @@ export function CatalogBrowser({ products, trades, stages }: Props) {
     if (selected.length >= 3) { setNotice("Compare up to three tools. Remove one to add another."); return; }
     setSelected([...selected, id]); setNotice("");
   }
-  function stageLabels(product: CatalogProduct) {
-    return stages.filter((stage) => product.placements.some((placement) => placement.tier === stage.id && (!filters.trade || placement.trade === filters.trade))).map((stage) => stage.label).join(" • ");
+  function stageLabels(product: CatalogProduct, scopeTrade = filters.trade) {
+    return stages.filter((stage) => product.placements.some((placement) => placement.tier === stage.id && (!scopeTrade || placement.trade === scopeTrade))).map((stage) => stage.label).join(" • ");
   }
   function tradeLabels(product: CatalogProduct) {
     return trades.filter((trade) => product.placements.some((placement) => placement.trade === trade.slug)).map((trade) => trade.name).join(" · ");
@@ -63,7 +63,7 @@ export function CatalogBrowser({ products, trades, stages }: Props) {
     <div className={styles.compareBar}><span>{selected.length} of 3 tools selected</span><button className={styles.primary} disabled={selected.length < 2} onClick={() => setComparing(true)}>Compare selected tools</button><button className={styles.secondary} disabled={!selected.length} onClick={() => { setSelected([]); setComparing(false); setNotice(""); }}>Clear selection</button></div>
     <p className={styles.notice} role="status">{notice}</p>
     {comparing && comparison.length >= 2 && <section className={styles.comparison} aria-labelledby="tool-comparison-title"><h3 id="tool-comparison-title">Compare before you invest.</h3><p>Compare the task, required training and school list. Tools with different purposes are not substitutes for each other.</p><button className={styles.secondary} onClick={() => setComparing(false)}>Close comparison</button><div className={styles.tableScroll} tabIndex={0} role="region" aria-label="Selected tool comparison"><table><caption>Selected tool purposes, audiences, stages and grades</caption><thead><tr><th scope="col">Consideration</th>{comparison.map((product) => <th scope="col" key={product.id}>{product.name}</th>)}</tr></thead><tbody>
-      <tr><th scope="row">Career stage</th>{comparison.map((product) => <td key={product.id}>{stageLabels(product)}</td>)}</tr>
+      <tr><th scope="row">Career stage</th>{comparison.map((product) => <td key={product.id}>{stageLabels(product, "")}</td>)}</tr>
       <tr><th scope="row">Tool grade</th>{comparison.map((product) => <td key={product.id}>{gradeLabel(product.grade)}</td>)}</tr>
       <tr><th scope="row">What it’s for</th>{comparison.map((product) => <td key={product.id}>{product.purpose}</td>)}</tr>
       <tr><th scope="row">Who it’s for</th>{comparison.map((product) => <td key={product.id}>{product.whoFor}</td>)}</tr>
