@@ -17,6 +17,7 @@ import {
 import type { GeneratedResume, ResumeTheme } from "./resume-documents";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { unsupportedCredentialPhrases } from "./resume-quality";
+import { scrubFillerText } from "./resume-writing-guidance";
 import { requestIdHeaders } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
 
@@ -268,6 +269,7 @@ function validateParagraphs(value: unknown, supportedSource: string): string[] |
     .map((item) => cleanText(item, 1_600))
     .filter(Boolean);
   if (paragraphs.length < 2 || paragraphs.length > 4) return null;
+  for (let index = 0; index < paragraphs.length; index += 1) paragraphs[index] = scrubFillerText(paragraphs[index]);
   const sourceNumbers = numericTokens(supportedSource);
   const outputNumbers = numericTokens(paragraphs.join(" "));
   for (const token of outputNumbers) {
@@ -330,7 +332,7 @@ function coverLetterEvidence(supportedSource: string): ExperienceEvidence {
 
 function coverLetterSystemPrompt(): string {
   return `You are HUSTL3 BOT writing a concise, professional skilled-trades cover letter.
-Use only facts explicitly present in VERIFIED_RESUME and TARGET_JOB_CONTEXT. Never invent employers, certifications, licenses, dates, quantities, metrics, equipment experience, accomplishments, addresses, hiring-manager names, or facts about the target company. If the job posting does not establish a company fact, do not claim it. Name a certification or license only exactly as VERIFIED_RESUME lists it, and never repeat the posting's required credentials. Do not add years of experience unless the exact number is supported. Keep the language direct and practical, not flowery. Write 3 short body paragraphs suitable for a one-page cover letter. Return JSON only with this exact shape: {"paragraphs":["...","...","..."]}.`;
+Use only facts explicitly present in VERIFIED_RESUME and TARGET_JOB_CONTEXT. Never invent employers, certifications, licenses, dates, quantities, metrics, equipment experience, accomplishments, addresses, hiring-manager names, or facts about the target company. If the job posting does not establish a company fact, do not claim it. Name a certification or license only exactly as VERIFIED_RESUME lists it, and never repeat the posting's required credentials. Do not add years of experience unless the exact number is supported. Keep the language direct and practical, not flowery: write like a respected lead tech recommending a coworker. Open with the role and the trade identity, give one specific proof point from VERIFIED_RESUME, then close with availability and a plain request to talk. No begging or flattery ("I would be honored," "please give me a chance," "your esteemed company"), no generic template lines, and none of these words: results-driven, synergy, team player, passionate, hard-working, highly motivated, dynamic, leverage, utilize. Write 3 short body paragraphs suitable for a one-page cover letter. Return JSON only with this exact shape: {"paragraphs":["...","...","..."]}.`;
 }
 
 async function callGeminiCoverLetter(
