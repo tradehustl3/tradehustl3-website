@@ -7,14 +7,15 @@ import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
-  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks, publishablePicks,
+  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, TOOL_GRADE_LABELS, clearedProductPhoto, verifiedAffiliateUrl, approvedPicks, publishablePicks,
   isTradeLive, picksFor, reviewPicksFor, toolCatalogReviewEnabled, toolStorePath, toolStoreTrade,
   type ToolPick, type ToolPlacement, type ToolStoreTradeSlug,
 } from "./tool-catalog";
 import styles from "./tool-store.module.css";
+import { SAFETY_CHECKLIST, studentPilotGuide } from "./student-pilot-guides";
 
-const HUB_TITLE = "Tool Picks for the Skilled Trades | TRADE HUSTL3";
-const HUB_DESCRIPTION = "Explore tools for 14 skilled-trade categories, organized by Enter, Earn, and Elevate, with practical product details and direct retailer links.";
+const HUB_TITLE = "Trade School Tools & Apprentice Tool Guide | TRADE HUSTL3";
+const HUB_DESCRIPTION = "Plan a skilled-trades tool kit by trade and career stage, with safety-first student checklists, school-list examples and optional professional upgrades.";
 const shareImages = [{ url: HUB_OG_IMAGE, type: "image/jpeg", width: 1200, height: 630, alt: SITE_NAME }];
 const pageClassName = [styles.page, homeBodyFont.variable, homeDisplayFont.variable].join(" ");
 
@@ -33,9 +34,9 @@ export function toolStoreHubMetadata(): Metadata {
 export function toolStoreTradeMetadata(slug: ToolStoreTradeSlug): Metadata {
   const trade = toolStoreTrade(slug);
   return {
-    title: { absolute: trade.pageTitle }, description: trade.description,
+    title: { absolute: studentPilotGuide(slug)?.title ?? trade.pageTitle }, description: studentPilotGuide(slug)?.answer ?? trade.description,
     alternates: { canonical: toolStorePath(slug) }, robots: storeRobots(isTradeLive(slug) && !toolCatalogReviewEnabled()),
-    openGraph: { title: trade.pageTitle, description: trade.description, url: toolStorePath(slug), siteName: SITE_NAME, type: "website", images: shareImages },
+    openGraph: { title: studentPilotGuide(slug)?.title ?? trade.pageTitle, description: studentPilotGuide(slug)?.answer ?? trade.description, url: toolStorePath(slug), siteName: SITE_NAME, type: "website", images: shareImages },
     twitter: { card: "summary_large_image", images: [HUB_OG_IMAGE] },
   };
 }
@@ -82,37 +83,40 @@ function StoreFooter() {
   );
 }
 function PickCard({ pick, placement, location, review = false }: { pick: ToolPick; placement: ToolPlacement; location: string; review?: boolean }) {
-  const href = amazonProductUrl(pick.asin, placement);
+  const href = review ? undefined : verifiedAffiliateUrl(pick, placement);
+  const photo = clearedProductPhoto(pick);
   const analytics = { "data-analytics-event": "cta_click", "data-location": location, "data-item": pick.id, "data-destination": "amazon" };
   return (
-    <article data-th3-card="" className={[styles.pick, !pick.image && styles.textPick].filter(Boolean).join(" ")} data-product-id={pick.id}>
-      {pick.image && <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
-        <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" />
-      </a>}
+    <article data-th3-card="" className={[styles.pick, !photo && styles.textPick].filter(Boolean).join(" ")} data-product-id={pick.id}>
+      {photo && <div className={styles.productPhoto}>
+        <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 90vw, 540px" />
+      </div>}
       <div className={styles.productCopy}>
-        {review && <p className={styles.pickStatus}>{pick.approvedOn ? "Your selected pick" : "Proposed pick"}</p>}
+        {review && <p className={styles.pickStatus}>{pick.approvedOn ? "Selected for review" : "Proposed pick"} · {pick.editorialReview ? "Editorial review recorded" : "Grade pending"} · {photo ? "Website photo permission recorded" : "Photo permission pending"}</p>}
         {(pick.brand || pick.model) && <p className={styles.productModel}>{[pick.brand, pick.model].filter(Boolean).join(" / ")}</p>}
-        <h3><a href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>{pick.name}</a></h3>
+        {pick.editorialReview && <p className={styles.productModel}>{TOOL_GRADE_LABELS[pick.editorialReview.grade]}</p>}
+        <h3>{pick.name}</h3>
         <p className={styles.whoFor}>{pick.whoFor}</p>
         {pick.features && <ul className={styles.productFeatures} aria-label="Product features">{pick.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}
         <p className={styles.why}>{pick.why}</p>
-        <a data-th3-action="" className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
-        <p className={styles.productRetailer}>Paid link · Opens in a new tab</p>
+        {href ? <><a data-th3-action="" className={styles.primaryButton} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" {...analytics}>Check price on Amazon</a>
+        <p className={styles.productRetailer}>Paid link · Opens in a new tab</p></> : <p className={styles.productRetailer}>Retailer link not available yet.</p>}
       </div>
     </article>
   );
 }
 function FeaturedTools({ review = false }: { review?: boolean }) {
   const picks = (review ? approvedPicks() : publishablePicks()).filter((pick) => pick.featured);
+  const hasLinks = !review && picks.some((pick) => verifiedAffiliateUrl(pick, "tools_hub"));
   if (picks.length === 0) return null;
   return (
     <section className={styles.featured} id="tool-picks" aria-labelledby="picks-title">
       <div className={styles.sectionHeading}>
         <div><p className={styles.eyebrow}>SELECTED FOR THE WORK</p><h2 id="picks-title">Make room in your bag.</h2></div>
-        <p>See the tool. Know its purpose. <br />Check the current price at the retailer.</p>
+        <p>Know the tool’s purpose and choose it around your school or job requirements.</p>
       </div>
-      <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>
-      <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" />)}</div>
+      {hasLinks && <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>}
+      <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" review={review} />)}</div>
       <div className={styles.bookBridge}>
         <Image src="/optimized/book-cover-v4.webp" alt="TRADE HUSTL3 book cover" width={44} height={66} />
         <div><strong>Build the skills behind the tools.</strong><p>Take the next step with the TRADE HUSTL3 book. No tool purchase needed.</p></div>
@@ -126,6 +130,7 @@ function TierSection({ trade, tier, review = false }: { trade: ToolStoreTradeSlu
   return (
     <section className={styles.tier} id={`stage-${tier.id}`} data-tier={tier.id} aria-labelledby={`tier-${tier.id}`}>
       <div className={styles.tierHeading}><p className={styles.eyebrow}>{tier.label}</p><h2 id={`tier-${tier.id}`}>{tier.question}</h2><p>{tier.summary}</p></div>
+      {picks.length === 0 && <p>Specific products for this stage are still being reviewed.</p>}
       <div className={styles.pickGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_trade_page" location={`tools_${trade}_${tier.id}`} review={review} />)}</div>
     </section>
   );
@@ -153,6 +158,31 @@ function StarterChecklist({ trade }: { trade?: ToolStoreTradeSlug }) {
         {items.map((item, index) => <div className={styles.checkItem} key={item.name}><input id={`starter-tool-${index}`} type="checkbox" name="starter-tools" value={item.name} /><label htmlFor={`starter-tool-${index}`}>{item.name}<span>{item.purpose}</span></label></div>)}
         <p className={styles.checklistHint}>Use this checklist while you browse. Your selections reset when the page reloads.</p>
       </fieldset>
+    </section>
+  );
+}
+function SafetyFirst() {
+  return (
+    <section className={styles.tier} aria-labelledby="safety-first" id="safety">
+      <div className={styles.tierHeading}><h2 id="safety-first">Safety First</h2><p>Required protection comes before any tool purchase or lab work. Confirm fit, markings and school rules; use equipment only with appropriate training and supervision.</p></div>
+      <ul className={styles.pilotSafety}>{SAFETY_CHECKLIST.map((item) => <li key={item.name}><strong>{item.name}</strong><p>{item.purpose}</p></li>)}</ul>
+    </section>
+  );
+}
+function StudentChecklist({ trade }: { trade: ToolStoreTradeSlug }) {
+  const pilot = studentPilotGuide(trade);
+  if (!pilot) return <StarterChecklist trade={trade} />;
+  return (
+    <section id="starter-kit" className={styles.tier} aria-labelledby="student-checklist-title">
+      <div className={styles.tierHeading}><h2 id="student-checklist-title">Build your school-ready checklist</h2><p>{pilot.answer} Ask your financial aid office what expenses are eligible. Buy only missing items and keep funds for other education and living costs.</p></div>
+      <div className={styles.pilotSections}>
+        {pilot.sections.map((section, sectionIndex) => <fieldset key={section.title} className={styles.checklist}>
+          <legend>{section.title}</legend>
+          {section.items.map((item, itemIndex) => { const id = `student-${sectionIndex}-${itemIndex}`; return <div key={item.name} className={styles.checkItem}><input id={id} type="checkbox" name="student-items" value={item.name} /><label htmlFor={id}>{item.name}<span>{item.purpose}</span></label></div>; })}
+        </fieldset>)}
+      </div>
+      <p className={styles.checklistHint}>Check off items you already own or your school provides after confirming acceptance. Selections reset on reload; use your browser’s print option for a copy.</p>
+      <div className={styles.pilotSources}><h3>School tool-list examples</h3><p>Guidance reviewed December 17, 2026. These are examples, not school endorsements or universal requirements. Confirm your own current list.</p><ul>{pilot.sources.map((source) => <li key={source.url}><a href={source.url}>{source.name}</a></li>)}</ul></div>
     </section>
   );
 }
@@ -186,6 +216,7 @@ function Stages() {
 export function ToolStoreHub() {
   const review = toolCatalogReviewEnabled();
   const live = publishablePicks().length > 0;
+  const hasLinks = !review && publishablePicks().some((pick) => pick.featured && verifiedAffiliateUrl(pick, "tools_hub"));
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath()}#webpage`,
     url: `${SITE_URL}${toolStorePath()}`, name: HUB_TITLE, description: HUB_DESCRIPTION, isPartOf: { "@id": `${SITE_URL}/#website` },
@@ -199,7 +230,7 @@ export function ToolStoreHub() {
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>TRADE <i className="brand-hustl3">HUSTL3</i> / TOOL GUIDE</p>
           <h1 id="tools-title">Build your kit.<span>Build your future.</span></h1>
-          <p className={styles.lede}>Tools with a purpose. Explore the gear, see what it does, and go straight to the retailer when you’re ready.</p>
+          <p className={styles.lede}>Buy the right tools at the right time. Start with your school list, required safety gear and the essentials you actually need.</p>
           <div className={styles.heroActions}>
             <a data-th3-action="" className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
             <a className={styles.secondaryButton} href={live || review ? "#tool-picks" : "#starter-kit"} data-cta="trade_guides" data-cta-location="tools_hero">{live || review ? "Explore the starter essentials" : "Start my tool checklist"}</a>
@@ -212,7 +243,7 @@ export function ToolStoreHub() {
         </figure>
       </section>
       <nav className={styles.quickNav} aria-label="Explore the tool guide">
-        {live ? <a href="#tool-picks">Explore the picks<span>Real products. Direct links.</span></a> : <a href="#career-stages">Know your stage<span>Enter · Earn · Elevate</span></a>}
+        {live ? <a href="#tool-picks">Explore the picks<span>Editorially reviewed products.</span></a> : <a href="#career-stages">Know your stage<span>Enter · Earn · Elevate</span></a>}
         <a href="#trades">Find your trade<span>Tools that fit your work</span></a>
         <a href="#next-title">Plan your next move<span>The book &amp; Teacher’s Guide</span></a>
       </nav>
@@ -224,25 +255,25 @@ export function ToolStoreHub() {
             <span className={styles.tradeKicker}>{trade.focus}</span>
             <h3>{trade.name}</h3>
             <ul className={styles.tradeStages}>{TOOL_TIERS.map((tier) => {
-              const picks = review ? reviewPicksFor(trade.slug, tier.id) : picksFor(trade.slug, tier.id);
+              const picks = review ? reviewPicksFor(trade.slug, tier.id) : picksFor(trade.slug, tier.id, publishablePicks());
               return <li key={tier.id}><b>{tier.label}</b><span>{picks[0]?.name ?? tier.question}</span></li>;
             })}</ul>
             <span className={styles.tradeLink}>{review || isTradeLive(trade.slug) ? "Explore all three stages" : "Explore the starter guide"} <span aria-hidden="true">→</span></span>
           </Link>
         ))}</div>
       </section>
-      <FeaturedTools review={review} />
+      <SafetyFirst /><FeaturedTools review={review} />
       <Stages /><StarterChecklist /><NextMove />
       <section className={styles.faq} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
         <div>
           <details><summary>What tools does a new HVAC helper need?</summary><p>Ask for the employer’s tool list before buying. Start with basic hand tools, a tape measure, and a work light if they’re not provided. Wait on specialty meters and gauges until you know what the job requires and how to use them.</p></details>
           <details><summary>Do I need a full tool set to get started?</summary><p>Start with your school or employer’s requirements and what they provide. Buy the essentials for your assigned work, then add tools as you learn and your responsibilities grow.</p></details>
-          <details><summary>How do I buy a tool?</summary><p>{live ? "Tap a product photo or its Check price on Amazon button to open that product’s listing. The retailer handles current pricing, checkout, shipping, and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
+          <details><summary>How do I buy a tool?</summary><p>{hasLinks ? "Use the Check price on Amazon button on eligible products. The retailer handles current pricing, checkout, shipping and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
           <details><summary>How are tool recommendations chosen?</summary><p>The guides combine Zachary Ellis’s HVAC and facilities maintenance background with product specifications and task-based research for other trades. Specific product picks are reviewed before publication. Choose tools suited to your tasks, required training, and workplace procedures.</p></details>
         </div>
       </section>
-      <Disclosure live={live} /><StoreFooter />
+      <Disclosure live={hasLinks} /><StoreFooter />
     </main>
   );
 }
@@ -252,9 +283,11 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
   const review = toolCatalogReviewEnabled();
   const live = isTradeLive(slug);
   const showPicks = live || review;
+  const pilot = studentPilotGuide(slug);
+  const hasLinks = !review && live && publishablePicks().some((pick) => pick.placements.some((p) => p.trade === slug) && verifiedAffiliateUrl(pick, "tools_trade_page"));
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath(slug)}#webpage`,
-    url: `${SITE_URL}${toolStorePath(slug)}`, name: trade.pageTitle, description: trade.description, isPartOf: { "@id": `${SITE_URL}/#website` },
+    url: `${SITE_URL}${toolStorePath(slug)}`, name: pilot?.title ?? trade.pageTitle, description: pilot?.answer ?? trade.description, isPartOf: { "@id": `${SITE_URL}/#website` },
   };
   return (
     <main data-th3-page="" className={pageClassName}>
@@ -263,15 +296,15 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
       {review && <p className={styles.catalogReview}>Catalog preview · Products approved · Product photos in progress</p>}
       <section className={styles.tradeHero} aria-labelledby="trade-title">
         <p className={styles.eyebrow}><Link href={toolStorePath()}>Tool guides</Link><span aria-hidden="true"> / </span>{trade.name}</p>
-        <h1 id="trade-title">{trade.kitTitle}<span>Built for the work.</span></h1>
-        <p className={styles.lede}>{trade.intro}</p>
+        <h1 id="trade-title">{pilot?.heading ?? trade.kitTitle}</h1>
+        <p className={styles.lede}>{pilot?.answer ?? trade.intro}</p>
         <a data-th3-action="" className={styles.primaryButton} href={showPicks ? "#stage-enter" : "#starter-kit"} data-cta="starter_checklist" data-cta-location={`tools_${slug}_hero`}>{showPicks ? "Explore my tool picks" : "Build my starter checklist"}</a>
         {!showPicks && <p className={styles.reviewNote}>Free planning guide · Specific product picks are being reviewed</p>}
       </section>
       {showPicks && <nav className={styles.stageNav} aria-label="Choose your career stage">{TOOL_TIERS.map((tier) => <a key={tier.id} href={`#stage-${tier.id}`}>{tier.label}<span>{tier.question}</span></a>)}</nav>}
-      {showPicks ? <><p className={styles.tradeDisclosure}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>{TOOL_TIERS.map((tier) => <TierSection key={tier.id} trade={slug} tier={tier} review={review} />)}</> : <Stages />}
-      <StarterChecklist trade={slug} />
-      <NextMove /><Disclosure live={showPicks} /><StoreFooter />
+      <SafetyFirst /><StudentChecklist trade={slug} />
+      {showPicks ? <>{hasLinks && <p className={styles.tradeDisclosure}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>}{TOOL_TIERS.map((tier) => <TierSection key={tier.id} trade={slug} tier={tier} review={review} />)}</> : <Stages />}
+      <NextMove /><Disclosure live={hasLinks} /><StoreFooter />
     </main>
   );
 }
