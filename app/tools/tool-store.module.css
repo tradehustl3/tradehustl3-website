@@ -334,3 +334,7 @@
   .pilotSafety > li, .pilotSections > fieldset { break-inside: avoid; margin-bottom: 12px; }
   .tier { padding: 12px 0; }
 }
+
+/* ENTER-only proposed kit is nested in the stage so the stage navigation reaches it. */
+.schoolReadyPreview { margin-bottom: 32px; padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 16px; }
+.schoolReadyPreview h3 { font-size: clamp(1.5rem, 3vw, 2rem); }

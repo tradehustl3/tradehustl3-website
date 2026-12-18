@@ -17,3 +17,6 @@ Price research: independent retailer benchmark Klein 32500 $15.97 (https://www.t
 2. Verify exact product identity, relevant specs/markings, safety/recall status, independent quality and value evidence. Compare alternatives without duplicate purchases.
 3. Verify approved Associates account/tag, ASIN match and attributed links; obtain genuine photographs with explicit usage rights, not AI-generated or altered product images. No unverified photos or price snapshots in public catalog.
 4. Retain review mode/noindex, existing product publication rules, full regression and ECGF-AEO-003 #437 HOLD. No merge, deployment, production changes, purchase or pilot launch as part of this proposal.
+
+## Placement follow-up (2026-12-18)
+The draft preview is now nested in the actual ENTER stage of /tools/hvac, after the stage heading and before individual product cards. It does not appear in EARN, ELEVATE or non-HVAC trade pages, or outside catalog review mode. See [placement recheck](tool-placement-audit-2026-12-18.md).

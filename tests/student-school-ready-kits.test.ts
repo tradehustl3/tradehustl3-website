@@ -27,7 +27,9 @@ test("HVAC proposed school-ready kit has a safety-first 200 USD planning envelop
 });
 
 test("pending kits are visible only in HVAC catalog review mode", () => {
-  assert.equal(studentKitForReview("hvac", false), undefined);
-  assert.equal(studentKitForReview("electrical", true), undefined);
-  assert.equal(studentKitForReview("hvac", true), HVAC_SCHOOL_READY_KIT);
+  assert.equal(studentKitForReview("hvac", "enter", false), undefined);
+  assert.equal(studentKitForReview("electrical", "enter", true), undefined);
+  assert.equal(studentKitForReview("hvac", "earn", true), undefined);
+  assert.equal(studentKitForReview("hvac", "elevate", true), undefined);
+  assert.equal(studentKitForReview("hvac", "enter", true), HVAC_SCHOOL_READY_KIT);
 });

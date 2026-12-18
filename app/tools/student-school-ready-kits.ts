@@ -1,4 +1,4 @@
-import type { ToolGrade } from "./tool-catalog";
+import type { ToolGrade, ToolTier } from "./tool-catalog";
 import type { ToolStoreTradeSlug } from "./trade-tool-guides";
 
 type KitItem = {
@@ -49,6 +49,6 @@ export function kitAllocationTotal(kit: typeof HVAC_SCHOOL_READY_KIT): number {
 }
 
 /** Unverified models and planning allocations must never enter the public product catalog. */
-export function studentKitForReview(trade: ToolStoreTradeSlug, review: boolean) {
-  return review && trade === HVAC_SCHOOL_READY_KIT.trade ? HVAC_SCHOOL_READY_KIT : undefined;
+export function studentKitForReview(trade: ToolStoreTradeSlug, tier: ToolTier, review: boolean) {
+  return review && trade === HVAC_SCHOOL_READY_KIT.trade && tier === HVAC_SCHOOL_READY_KIT.stage ? HVAC_SCHOOL_READY_KIT : undefined;
 }

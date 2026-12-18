@@ -132,6 +132,7 @@ function TierSection({ trade, tier, review = false }: { trade: ToolStoreTradeSlu
   return (
     <section className={styles.tier} id={`stage-${tier.id}`} data-tier={tier.id} aria-labelledby={`tier-${tier.id}`}>
       <div className={styles.tierHeading}><p className={styles.eyebrow}>{tier.label}</p><h2 id={`tier-${tier.id}`}>{tier.question}</h2><p>{tier.summary}</p></div>
+      <SchoolReadyKitPreview trade={trade} tier={tier.id} review={review} />
       {picks.length === 0 && <p>Specific products for this stage are still being reviewed.</p>}
       <div className={styles.pickGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_trade_page" location={`tools_${trade}_${tier.id}`} review={review} />)}</div>
     </section>
@@ -188,15 +189,15 @@ function StudentChecklist({ trade }: { trade: ToolStoreTradeSlug }) {
     </section>
   );
 }
-function SchoolReadyKitPreview({ trade, review }: { trade: ToolStoreTradeSlug; review: boolean }) {
-  const kit = studentKitForReview(trade, review);
+function SchoolReadyKitPreview({ trade, tier, review }: { trade: ToolStoreTradeSlug; tier: (typeof TOOL_TIERS)[number]["id"]; review: boolean }) {
+  const kit = studentKitForReview(trade, tier, review);
   if (!kit) return null;
   const allocated = kitAllocationTotal(kit);
   return (
-    <section id="school-ready-kit-preview" className={styles.tier} aria-labelledby="school-ready-kit-title">
+    <section id="school-ready-kit-preview" className={styles.schoolReadyPreview} aria-labelledby="school-ready-kit-title">
       <div className={styles.tierHeading}>
         <p className={styles.eyebrow}>ENTER · PROPOSED CATALOG REVIEW</p>
-        <h2 id="school-ready-kit-title">{kit.title}</h2>
+        <h3 id="school-ready-kit-title">{kit.title}</h3>
         <p>Trade school student · ${kit.budgetUSD} planning budget. Allocate ${allocated} to the tools below and reserve ${kit.budgetUSD - allocated} for tax, shipping or other needs. These are spending targets, not retailer prices or an offer.</p>
       </div>
       <fieldset className={styles.checklist}>
@@ -329,7 +330,6 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
       </section>
       {showPicks && <nav className={styles.stageNav} aria-label="Choose your career stage">{TOOL_TIERS.map((tier) => <a key={tier.id} href={`#stage-${tier.id}`}>{tier.label}<span>{tier.question}</span></a>)}</nav>}
       <SafetyFirst /><StudentChecklist trade={slug} />
-      <SchoolReadyKitPreview trade={slug} review={review} />
       {showPicks ? <>{hasLinks && <p className={styles.tradeDisclosure}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>}{TOOL_TIERS.map((tier) => <TierSection key={tier.id} trade={slug} tier={tier} review={review} />)}</> : <Stages />}
       <NextMove /><Disclosure live={hasLinks} /><StoreFooter />
     </main>

@@ -1,6 +1,6 @@
 import type { ToolGrade, ToolPick } from "./tool-catalog";
 
-/** Desk-audit proposals from #441, 2026-12-17; not final quality ratings or new owner approval. */
+/** Desk-audit proposals from #441 (2026-12-17); placement follow-up 2026-12-18. Not final quality ratings or new owner approval. */
 export const PROPOSED_PLACEMENTS: Readonly<Record<string, { grade: ToolGrade; rationale: string; placements: ToolPick["placements"] }>> = {
   "malco-mshc": {
     "grade": "G2",
@@ -70,7 +70,7 @@ export const PROPOSED_PLACEMENTS: Readonly<Record<string, { grade: ToolGrade; ra
   },
   "vidar-five-pocket-pouch": {
     "grade": "G1",
-    "rationale": "Provisional; light organization, not fall protection or rated tether",
+    "rationale": "Provisional; compact optional organization, not a replacement for a required full-size bag/box, fall protection or rated tether",
     "placements": [
       {
         "trade": "hvac",
@@ -118,7 +118,7 @@ export const PROPOSED_PLACEMENTS: Readonly<Record<string, { grade: ToolGrade; ra
   },
   "fieldpiece-sc260": {
     "grade": "G2",
-    "rationale": "Daily HVAC meter, CAT III 600V; proper leads and training",
+    "rationale": "Daily HVAC meter; EARN by default, but obtain school-specified meter during ENTER when required; confirm exact functions, proper leads and training; no automatic school equivalence",
     "placements": [
       {
         "trade": "hvac",
@@ -176,11 +176,11 @@ export const PROPOSED_PLACEMENTS: Readonly<Record<string, { grade: ToolGrade; ra
   },
   "ridgid-103-tubing-cutter": {
     "grade": "G2",
-    "rationale": "Compact 1/8–5/8 inch tubing cutter, verify material",
+    "rationale": "Foundational small-tubing cutter for plumbing students/helpers where material and 1/8–5/8 inch capacity match; confirm school accepts this model and purchase other specified sizes separately",
     "placements": [
       {
         "trade": "plumbing",
-        "tier": "earn"
+        "tier": "enter"
       }
     ]
   },

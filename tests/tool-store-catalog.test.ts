@@ -136,8 +136,8 @@ test("reviewed placement audit accounts for every trade/stage, including documen
       assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
     }
   }
-  assert.equal(gaps.length, 11);
-  assert.deepEqual(gaps.sort(), ["electrical/elevate", "plumbing/elevate", "construction-carpentry/elevate", "facilities-maintenance/elevate", "welding-fabrication/elevate", "general-labor/elevate", "warehouse-logistics/elevate", "industrial-maintenance/elevate", "roadwork-heavy-equipment/elevate", "roofing-exterior/elevate", "commercial-driving/earn"].sort());
+  assert.equal(gaps.length, 12);
+  assert.deepEqual(gaps.sort(), ["electrical/elevate", "plumbing/earn", "plumbing/elevate", "construction-carpentry/elevate", "facilities-maintenance/elevate", "welding-fabrication/elevate", "general-labor/elevate", "warehouse-logistics/elevate", "industrial-maintenance/elevate", "roadwork-heavy-equipment/elevate", "roofing-exterior/elevate", "commercial-driving/earn"].sort());
   assert.equal(liveTrades().length, 0, "selection approval does not bypass editorial review");
 });
 
