@@ -92,9 +92,10 @@ function PickCard({ pick, placement, location, review = false }: { pick: ToolPic
         <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 90vw, 540px" />
       </div>}
       <div className={styles.productCopy}>
-        {review && <p className={styles.pickStatus}>{pick.approvedOn ? "Selected for review" : "Proposed pick"} · {pick.editorialReview ? "Editorial review recorded" : "Grade pending"} · {photo ? "Website photo permission recorded" : "Photo permission pending"}</p>}
+        {review && <p className={styles.pickStatus}>{pick.approvedOn ? "Selected for review" : "Proposed pick"} · {pick.editorialReview ? "Editorial review recorded" : pick.proposedGrade ? `Proposed ${TOOL_GRADE_LABELS[pick.proposedGrade]}` : "Grade pending"} · {photo ? "Website photo permission recorded" : "Photo permission pending"}</p>}
         {(pick.brand || pick.model) && <p className={styles.productModel}>{[pick.brand, pick.model].filter(Boolean).join(" / ")}</p>}
         {pick.editorialReview && <p className={styles.productModel}>{TOOL_GRADE_LABELS[pick.editorialReview.grade]}</p>}
+        {review && pick.gradeRationale && <p className={styles.whoFor}>{pick.gradeRationale}</p>}
         <h3>{pick.name}</h3>
         <p className={styles.whoFor}>{pick.whoFor}</p>
         {pick.features && <ul className={styles.productFeatures} aria-label="Product features">{pick.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}
@@ -174,7 +175,7 @@ function StudentChecklist({ trade }: { trade: ToolStoreTradeSlug }) {
   if (!pilot) return <StarterChecklist trade={trade} />;
   return (
     <section id="starter-kit" className={styles.tier} aria-labelledby="student-checklist-title">
-      <div className={styles.tierHeading}><h2 id="student-checklist-title">Build your school-ready checklist</h2><p>{pilot.answer} Ask your financial aid office what expenses are eligible. Buy only missing items and keep funds for other education and living costs.</p></div>
+      <div className={styles.tierHeading}><h2 id="student-checklist-title">Build your school-ready checklist</h2><p>Ask your financial aid office what expenses are eligible. Buy only missing items and keep funds for other education and living costs.</p></div>
       <div className={styles.pilotSections}>
         {pilot.sections.map((section, sectionIndex) => <fieldset key={section.title} className={styles.checklist}>
           <legend>{section.title}</legend>
@@ -215,7 +216,7 @@ function Stages() {
 
 export function ToolStoreHub() {
   const review = toolCatalogReviewEnabled();
-  const live = publishablePicks().length > 0;
+  const live = publishablePicks().some((pick) => pick.featured);
   const hasLinks = !review && publishablePicks().some((pick) => pick.featured && verifiedAffiliateUrl(pick, "tools_hub"));
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath()}#webpage`,
@@ -225,7 +226,7 @@ export function ToolStoreHub() {
     <main data-th3-page="" className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href="#trades" className={styles.skipLink}>Skip to trade categories</a><StoreHeader />
-      {review && <p className={styles.catalogReview}>Catalog preview · 27 products approved · 14 trades · Product photos in progress</p>}
+      {review && <p className={styles.catalogReview}>Catalog preview · 27 historical selections · Grade and affiliate verification pending</p>}
       <section className={styles.hero} aria-labelledby="tools-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>TRADE <i className="brand-hustl3">HUSTL3</i> / TOOL GUIDE</p>
@@ -293,7 +294,7 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
     <main data-th3-page="" className={pageClassName}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} /><CtaAnalytics />
       <a href={showPicks ? "#stage-enter" : "#starter-kit"} className={styles.skipLink}>Skip to {showPicks ? "the products" : "the starter checklist"}</a><StoreHeader />
-      {review && <p className={styles.catalogReview}>Catalog preview · Products approved · Product photos in progress</p>}
+      {review && <p className={styles.catalogReview}>Catalog preview · Proposed grades and placements · No purchase links</p>}
       <section className={styles.tradeHero} aria-labelledby="trade-title">
         <p className={styles.eyebrow}><Link href={toolStorePath()}>Tool guides</Link><span aria-hidden="true"> / </span>{trade.name}</p>
         <h1 id="trade-title">{pilot?.heading ?? trade.kitTitle}</h1>
