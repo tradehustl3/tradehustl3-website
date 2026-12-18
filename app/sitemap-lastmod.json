@@ -2,8 +2,8 @@
   "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
   "pages": {
     "/": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "92fc90fa8a3038bf"
+      "lastModified": "2026-12-18",
+      "fingerprint": "fe87dd66c6649977"
     },
     "/book": {
       "lastModified": "2026-12-14",
@@ -238,8 +238,8 @@
       "fingerprint": "b703327cc1ed223c"
     },
     "/tools": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "f0b1947180aa641d"
+      "lastModified": "2026-12-18",
+      "fingerprint": "77ce86a791cb304a"
     },
     "/top-10-trades": {
       "lastModified": "2026-12-14",
