@@ -35,6 +35,7 @@ export const metadata = guidePageMetadata({ path: PATH, title: TITLE, descriptio
 
 export default function EducatorsPage() {
   const parts = chapterRows();
+  const guidePrice = TEACHERS_GUIDE.price.replace(/\.00$/, "");
 
   return (
     <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
@@ -55,6 +56,13 @@ export default function EducatorsPage() {
               bookFormat: "https://schema.org/Paperback",
               url: TEACHERS_GUIDE.url,
               image: `${SITE_URL}${TEACHERS_GUIDE_COVER.src}`,
+              offers: {
+                "@type": "Offer",
+                price: TEACHERS_GUIDE.price,
+                priceCurrency: "USD",
+                availability: "https://schema.org/InStock",
+                url: TEACHERS_GUIDE.url,
+              },
             }, {
               "@type": "Book",
               "@id": `${PATH}#teachers-edition-ebook`,
@@ -154,6 +162,27 @@ export default function EducatorsPage() {
           <p className={styles.body}>
             <Link className={styles.textLink} href="/book/sample" data-analytics-event="select_content" data-location="educators" data-destination="/book/sample" data-item="book_sample">Read the free 7-page sample</Link> to see if it fits your class.
           </p>
+        </section>
+
+        <section id="pricing" className={plan.block} aria-labelledby="pricing-title">
+          <h2 id="pricing-title" className={`${styles.h2} ${edu.raised}`}>Price and how schools pay</h2>
+          <div className={edu.priceGrid}>
+            <div className={`${edu.priceCard} ${edu.slab}`}>
+              <p className={edu.priceAmount}>${guidePrice}</p>
+              <p className={edu.priceLabel}>per Teacher&apos;s Guide, paperback</p>
+              <a data-th3-action="" className={styles.primaryCta} href={TEACHERS_GUIDE.url} rel="noopener" data-cta="amazon-teachers-guide" data-cta-location="educators-pricing">
+                Buy on Amazon <span aria-hidden="true">→</span>
+              </a>
+              <a className={styles.textLink} href="#program-copies" data-cta="classroom-set-quote" data-cta-location="educators-pricing">
+                Classroom sets: request a quote
+              </a>
+            </div>
+            <ul className={edu.payWays}>
+              <li><strong>One copy:</strong> buy it on Amazon with a card.</li>
+              <li><strong>Larger orders:</strong> send a purchase order through the form below or to <a className={styles.textLink} href={`mailto:${BOOK_PARTNERSHIPS_EMAIL}`}>{BOOK_PARTNERSHIPS_EMAIL}</a>. We email an invoice you can pay by card or bank transfer, due in 30 days.</li>
+              <li><strong>Vendor forms:</strong> we send a W-9 on request.</li>
+            </ul>
+          </div>
         </section>
 
         <section className={plan.block} aria-labelledby="chapters-title">
