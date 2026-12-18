@@ -13,6 +13,7 @@ import {
 } from "./tool-catalog";
 import styles from "./tool-store.module.css";
 import { SAFETY_CHECKLIST, studentPilotGuide } from "./student-pilot-guides";
+import { kitAllocationTotal, studentKitForReview } from "./student-school-ready-kits";
 
 const HUB_TITLE = "Trade School Tools & Apprentice Tool Guide | TRADE HUSTL3";
 const HUB_DESCRIPTION = "Plan a skilled-trades tool kit by trade and career stage, with safety-first student checklists, school-list examples and optional professional upgrades.";
@@ -187,6 +188,30 @@ function StudentChecklist({ trade }: { trade: ToolStoreTradeSlug }) {
     </section>
   );
 }
+function SchoolReadyKitPreview({ trade, review }: { trade: ToolStoreTradeSlug; review: boolean }) {
+  const kit = studentKitForReview(trade, review);
+  if (!kit) return null;
+  const allocated = kitAllocationTotal(kit);
+  return (
+    <section id="school-ready-kit-preview" className={styles.tier} aria-labelledby="school-ready-kit-title">
+      <div className={styles.tierHeading}>
+        <p className={styles.eyebrow}>ENTER · PROPOSED CATALOG REVIEW</p>
+        <h2 id="school-ready-kit-title">{kit.title}</h2>
+        <p>Trade school student · ${kit.budgetUSD} planning budget. Allocate ${allocated} to the tools below and reserve ${kit.budgetUSD - allocated} for tax, shipping or other needs. These are spending targets, not retailer prices or an offer.</p>
+      </div>
+      <fieldset className={styles.checklist}>
+        <legend>Proposed items — check tools you already own or your school provides</legend>
+        {kit.items.map((item) => <div className={styles.checkItem} key={item.id}>
+          <input id={`kit-review-${item.id}`} type="checkbox" name="kit-review-tools" value={item.id} />
+          <label htmlFor={`kit-review-${item.id}`}>{item.brand} {item.model} · {item.name}<span>Proposed {TOOL_GRADE_LABELS[item.proposedGrade]} · ${item.allocation} allocation</span><span>{item.purpose}</span></label>
+        </div>)}
+      </fieldset>
+      <p className={styles.checklistHint}>Selections reset on reload. No checkout, verified affiliate links or authorized photographs in this proposal.</p>
+      <ul className={styles.pilotSources}>{kit.followUp.map((line) => <li key={line}>{line}</li>)}</ul>
+      <p>Follow the instructor’s current tool list and verify the actual checkout total before buying. Additional required equipment may exceed the planning budget.</p>
+    </section>
+  );
+}
 function NextMove() {
   return (
     <section className={styles.nextMove} aria-labelledby="next-title">
@@ -304,6 +329,7 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
       </section>
       {showPicks && <nav className={styles.stageNav} aria-label="Choose your career stage">{TOOL_TIERS.map((tier) => <a key={tier.id} href={`#stage-${tier.id}`}>{tier.label}<span>{tier.question}</span></a>)}</nav>}
       <SafetyFirst /><StudentChecklist trade={slug} />
+      <SchoolReadyKitPreview trade={slug} review={review} />
       {showPicks ? <>{hasLinks && <p className={styles.tradeDisclosure}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>}{TOOL_TIERS.map((tier) => <TierSection key={tier.id} trade={slug} tier={tier} review={review} />)}</> : <Stages />}
       <NextMove /><Disclosure live={hasLinks} /><StoreFooter />
     </main>
