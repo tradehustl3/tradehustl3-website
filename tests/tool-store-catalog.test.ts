@@ -122,10 +122,11 @@ test("the original five selections retain the exact listing and tracking tag", (
   assert.equal(isToolStoreLive(picks), false);
 });
 
-test("every trade and stage has a sourced product available for owner review", () => {
+test("reviewed placement audit accounts for every trade/stage, including documented gaps", () => {
+  const gaps: string[] = [];
   for (const trade of TOOL_STORE_TRADES) for (const tier of TOOL_TIERS) {
     const picks = reviewPicksFor(trade.slug, tier.id);
-    assert.ok(picks.length >= 1, `${trade.slug}/${tier.id} is empty`);
+    if (!picks.length) gaps.push(`${trade.slug}/${tier.id}`);
     assert.ok(picks.length <= MAX_PICKS_PER_TIER, `${trade.slug}/${tier.id} is overcrowded`);
     for (const entry of picks) {
       assert.match(entry.asin, /^[A-Z0-9]{10}$/);
@@ -135,6 +136,8 @@ test("every trade and stage has a sourced product available for owner review", (
       assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
     }
   }
+  assert.equal(gaps.length, 11);
+  assert.deepEqual(gaps.sort(), ["electrical/elevate", "plumbing/elevate", "construction-carpentry/elevate", "facilities-maintenance/elevate", "welding-fabrication/elevate", "general-labor/elevate", "warehouse-logistics/elevate", "industrial-maintenance/elevate", "roadwork-heavy-equipment/elevate", "roofing-exterior/elevate", "commercial-driving/earn"].sort());
   assert.equal(liveTrades().length, 0, "selection approval does not bypass editorial review");
 });
 
@@ -152,12 +155,19 @@ test("all 27 selections and 55 placements are retained; editorial and photo gate
   assert.equal(isTradeLive("hvac", fullTrade("hvac")), true);
 });
 
-test("a shared product can fit different stages without duplicate records", () => {
+test("foundational tools are not forced into later stages; shared picks stay single records", () => {
   const tape = TOOL_PICKS.find((entry) => entry.id === "stanley-fatmax-25");
   assert.ok(tape);
   assert.ok(reviewPicksFor("construction-carpentry", "enter").includes(tape));
-  assert.ok(reviewPicksFor("warehouse-logistics", "earn").includes(tape));
-  assert.ok(!reviewPicksFor("warehouse-logistics", "enter").includes(tape));
+  assert.ok(reviewPicksFor("warehouse-logistics", "enter").includes(tape));
+  assert.ok(!reviewPicksFor("warehouse-logistics", "earn").includes(tape));
+  assert.equal(tape.proposedGrade, "G2");
+  const gradeCounts = TOOL_PICKS.reduce((counts, entry) => {
+    assert.ok(entry.proposedGrade);
+    counts[entry.proposedGrade] = (counts[entry.proposedGrade] ?? 0) + 1;
+    return counts;
+  }, {} as Record<string, number>);
+  assert.deepEqual(gradeCounts, { G2: 16, G1: 6, G3: 5 });
 });
 
 test("the featured tools link independently to the book and label paid links", () => {
