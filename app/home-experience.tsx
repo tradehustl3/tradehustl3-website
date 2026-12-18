@@ -390,7 +390,7 @@ export function Experience({ guide }: { guide: HomeGuide }) {
                 <path d="M21 6L17 10L14 7L18 3Q10 1 10 10L3 17Q1 23 7 21L14 14Q23 14 21 6Z"></path>
               </svg>
               <b>Find tools</b>
-              <span>Shop by trade and stage</span>
+              <span>Plan by trade and stage</span>
             </a>
           </div>
           <Kit guide={guide} />
