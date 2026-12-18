@@ -317,3 +317,20 @@
   .primaryButton, .secondaryButton, .lightButton, .navCta, .tradeCard { border: 1px solid ButtonText; }
   .checkItem:has(input:checked) label { color: CanvasText; }
 }
+
+/* Student pilot: original checklist content using the existing TH3 surface tokens. */
+.pilotSafety, .pilotSections { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding: 0; }
+.pilotSafety > li, .pilotSections > fieldset { border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.pilotSafety p, .pilotSources p { color: var(--muted); }
+.pilotSources { margin-top: 28px; }
+.pilotSources ul { padding-left: 20px; }
+.pilotSources a { text-decoration: underline; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .pilotSafety, .pilotSections { grid-template-columns: 1fr; }
+}
+@media print {
+  .header, .footer, .nav, .stageNav, .quickNav, .nextMove, .disclosure { display: none !important; }
+  .pilotSafety, .pilotSections { display: block; }
+  .pilotSafety > li, .pilotSections > fieldset { break-inside: avoid; margin-bottom: 12px; }
+  .tier { padding: 12px 0; }
+}
