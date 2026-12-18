@@ -141,7 +141,7 @@ function CatalogTradeNav({ selected }: { selected?: ToolStoreTradeSlug }) {
   </nav>;
 }
 function CatalogSafetyNotice() {
-  return <aside className={styles.catalogSafetyNotice}><strong>Safety First</strong><p>Follow your school's or employer's tool list and use required protection.</p><a href="#safety">Safety guide</a></aside>;
+  return <aside className={styles.catalogSafetyNotice}><strong>Safety First</strong><p>Follow your school&apos;s or employer&apos;s tool list and use required protection.</p><a href="#safety">Safety guide</a></aside>;
 }
 function TierSection({ trade, tier, review = false }: { trade: ToolStoreTradeSlug; tier: (typeof TOOL_TIERS)[number]; review?: boolean }) {
   const picks = review ? reviewPicksFor(trade, tier.id) : picksFor(trade, tier.id, publishablePicks());
