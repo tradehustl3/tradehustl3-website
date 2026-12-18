@@ -1,20 +1,27 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import authorizations from "../app/tools/tool-photo-authorizations.json";
 import test from "node:test";
 import { catalogDisplayPhoto } from "../app/tools/catalog-display-photo";
 import { TOOL_PICKS, publishablePicks } from "../app/tools/tool-catalog";
 
-test("all existing catalog product views can be composed with archived exact-product photo candidates for private review only", () => {
+test("all 27 exact archived photos are authorized by founder attestation, pinned by hash, and displayed without expanding future permissions", () => {
   assert.equal(TOOL_PICKS.length, 27);
-  const malco = TOOL_PICKS.find((pick) => pick.id === "malco-mshc");
-  assert.ok(malco);
-  assert.equal(catalogDisplayPhoto(malco, false, false)?.status, "cleared");
-  for (const pick of TOOL_PICKS.filter((entry) => entry.id !== malco.id)) {
-    assert.equal(catalogDisplayPhoto(pick, false, true), undefined, "never use candidates in public mode");
-    assert.equal(catalogDisplayPhoto(pick, true, false), undefined, "CI review does not expand permission");
-    assert.equal(catalogDisplayPhoto(pick, true, true)?.status, "candidate");
+  assert.equal(Object.keys(authorizations.assets).length, 27);
+  for (const pick of TOOL_PICKS) {
+    const record = (authorizations.assets as Record<string, {src: string; sha256: string}>)[pick.asin];
+    assert.ok(record);
+    const photo = catalogDisplayPhoto(pick, false, false);
+    assert.equal(photo?.src, record.src);
+    assert.equal(photo?.status, "cleared");
+    assert.equal(createHash("sha256").update(readFileSync("public" + record.src)).digest("hex"), record.sha256);
   }
-  assert.equal(publishablePicks().length, 0, "photo review does not authorize a product");
+  const candidate = { ...TOOL_PICKS.find((pick) => pick.id === "lhknl-rechargeable-headlamp")!, image: undefined };
+  assert.equal(catalogDisplayPhoto(candidate, false, true), undefined);
+  assert.equal(catalogDisplayPhoto(candidate, true, false), undefined);
+  assert.equal(catalogDisplayPhoto(candidate, true, true)?.status, "candidate");
+  assert.equal(publishablePicks().length, 0, "photo approval alone does not certify quality");
 });
 
 test("product grids lead the hub and trade pages, with the school kit below individual ENTER cards", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  AMAZON_ACCOUNT_REVIEW,
   AMAZON_DISCLOSURE,
   AMAZON_STORE_ID,
   AMAZON_TRACKING_IDS,
@@ -191,7 +192,10 @@ test("recorded Malco website permission does not imply affiliate or editorial cl
 test("affiliate URL requires account, site, exact ASIN, editorial and destination evidence", () => {
   const account = { trackingId: AMAZON_STORE_ID, site: "tradehustl3.com", verifiedOn: "2026-12-17", evidence: "Test only" };
   const entry = pick({ affiliateReview: { asin: "B000TEST01", trackingId: AMAZON_STORE_ID, verifiedOn: "2026-12-17", evidence: "Test only" } });
-  assert.equal(verifiedAffiliateUrl(entry, "tools_hub"), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub", null), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub"), amazonProductUrl("B000TEST01", "tools_hub"), "fixture only: account attestation does not grant real destination clearance");
+  assert.match(AMAZON_ACCOUNT_REVIEW?.evidence ?? "", /Founder.*attested/);
+  assert.ok(TOOL_PICKS.every((real) => !verifiedAffiliateUrl(real, "tools_hub")));
   assert.equal(verifiedAffiliateUrl(entry, "tools_hub", account), amazonProductUrl("B000TEST01", "tools_hub"));
   assert.equal(verifiedAffiliateUrl({ ...entry, image: undefined }, "tools_hub", account), amazonProductUrl("B000TEST01", "tools_hub"));
   assert.equal(verifiedAffiliateUrl({ ...entry, approvedOn: null }, "tools_hub", account), undefined);

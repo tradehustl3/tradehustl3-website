@@ -21,6 +21,7 @@ import type { TradeFamilySlug } from "../resources/credential-library";
 import type { ToolName } from "../tool-silhouettes";
 import { TOOL_TRADE_GUIDES, type ToolStoreTradeSlug } from "./trade-tool-guides";
 import { ADDITIONAL_TOOL_PICKS } from "./additional-tool-picks";
+import photoAuthorizations from "./tool-photo-authorizations.json";
 import { PROPOSED_PLACEMENTS } from "./tool-placement-review";
 export type { ToolStoreTradeSlug } from "./trade-tool-guides";
 
@@ -164,7 +165,15 @@ const ORIGINAL_TOOL_PICKS: readonly ToolPick[] = [
 /** Reviewed placements are kept separate from historical selection records. */
 export const TOOL_PICKS: readonly ToolPick[] = ORIGINAL_TOOL_PICKS.map((pick) => {
   const proposal = PROPOSED_PLACEMENTS[pick.id];
-  return proposal ? { ...pick, placements: proposal.placements, proposedGrade: proposal.grade, gradeRationale: proposal.rationale } : pick;
+  const archived = (photoAuthorizations.assets as Record<string, {src: string; source: string; width: number; height: number; sha256: string} | undefined>)[pick.asin];
+  // This fixed authorization snapshot covers only these exact archived files.
+  // The regression test binds each approved path to its recorded SHA-256.
+  const image = pick.image ?? (archived ? {
+    src: archived.src, source: archived.source, width: archived.width, height: archived.height,
+    alt: pick.name, publicationApprovedOn: photoAuthorizations.date,
+    permissionSource: photoAuthorizations.evidence + " " + photoAuthorizations.scope,
+  } : undefined);
+  return proposal ? { ...pick, image, placements: proposal.placements, proposedGrade: proposal.grade, gradeRationale: proposal.rationale } : { ...pick, image };
 });
 
 /** A trade page goes live with an editorially verified product in every tier. */
@@ -213,7 +222,10 @@ export function publishablePicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolP
  * The existing tag is not proof that an account is approved or commissions accrue.
  */
 export type AffiliateAccountReview = { trackingId: string; site: string; verifiedOn: string; evidence: string };
-export const AMAZON_ACCOUNT_REVIEW: AffiliateAccountReview | null = null;
+export const AMAZON_ACCOUNT_REVIEW: AffiliateAccountReview | null = {
+  trackingId: AMAZON_STORE_ID, site: "tradehustl3.com", verifiedOn: "2026-12-18",
+  evidence: "Founder Zachary Ellis attested the tracking ID is active and tradehustl3.com is registered. Account status is founder-confirmed; Associates Central screenshot not independently inspected.",
+};
 export function verifiedAffiliateUrl(pick: ToolPick, placement: ToolPlacement, account: AffiliateAccountReview | null = AMAZON_ACCOUNT_REVIEW): string | undefined {
   const review = pick.affiliateReview;
   const tag = AMAZON_TRACKING_IDS[placement];
