@@ -18,6 +18,8 @@ import {
   reviewPicksFor,
   approvedPicks,
   publishablePicks,
+  clearedProductPhoto,
+  verifiedAffiliateUrl,
   type ToolPick,
   type ToolStoreTradeSlug,
 } from "../app/tools/tool-catalog";
@@ -34,6 +36,7 @@ const pick = (overrides: Partial<ToolPick> = {}): ToolPick => ({
   silhouette: "multimeter",
   approvedOn: "2026-12-08",
   lastCheckedOn: "2026-12-08",
+  editorialReview: { grade: "G2", score: 85, verifiedOn: "2026-12-08", evidence: "Test fixture only" },
   image: { src: "/tools/products/test.png", alt: "Test product photo", width: 100, height: 100, source: "https://example.com/photo", publicationApprovedOn: "2026-12-08", permissionSource: "Owner-supplied test fixture" },
   ...overrides,
 });
@@ -83,7 +86,7 @@ test("catalog rules catch bad picks", () => {
   const tooMany = Array.from({ length: MAX_PICKS_PER_TIER + 1 }, (_, index) => pick({ id: `earn-${index}` }));
   assert.ok(catalogProblems(tooMany).some((p) => p.includes(`max ${MAX_PICKS_PER_TIER}`)));
   // Drafts may be incomplete while the owner is still deciding.
-  assert.deepEqual(problems({ approvedOn: null, lastCheckedOn: null, why: "", whoFor: "" }), []);
+  assert.deepEqual(problems({ approvedOn: null, editorialReview: undefined, lastCheckedOn: null, why: "", whoFor: "" }), []);
 });
 
 test("store trades map to real site trade families and have pages", () => {
@@ -132,17 +135,20 @@ test("every trade and stage has a sourced product available for owner review", (
       assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
     }
   }
-  assert.equal(liveTrades().length, 0, "product approval does not bypass photo clearance");
+  assert.equal(liveTrades().length, 0, "selection approval does not bypass editorial review");
 });
 
-test("all 27 products are owner approved while uncleared photos stay out of publication", () => {
+test("all 27 selections and 55 placements are retained; editorial and photo gates independent", () => {
   assert.equal(approvedPicks().length, 27);
-  assert.deepEqual(publishablePicks(), [], "homepage photo approval must not activate featured affiliate cards on /tools");
+  assert.equal(TOOL_PICKS.reduce((sum, entry) => sum + entry.placements.length, 0), 55);
+  assert.deepEqual(publishablePicks(), [], "selection approval alone is not editorial verification");
   assert.equal(isToolStoreLive(), false);
   const noPhotos = fullTrade("hvac").map((entry) => ({ ...entry, image: undefined }));
-  assert.equal(isTradeLive("hvac", noPhotos), false);
+  assert.equal(isTradeLive("hvac", noPhotos), true);
+  assert.ok(noPhotos.every((entry) => !clearedProductPhoto(entry)));
   const uncleared = fullTrade("hvac").map((entry) => ({ ...entry, image: { ...entry.image!, publicationApprovedOn: undefined, permissionSource: undefined } }));
-  assert.equal(isTradeLive("hvac", uncleared), false);
+  assert.equal(isTradeLive("hvac", uncleared), true);
+  assert.ok(uncleared.every((entry) => !clearedProductPhoto(entry)));
   assert.equal(isTradeLive("hvac", fullTrade("hvac")), true);
 });
 
@@ -161,17 +167,27 @@ test("the featured tools link independently to the book and label paid links", (
   assert.match(store, /No tool purchase needed/);
 });
 
-test("the homepage uses the cleared Malco asset across both placements without activating Tools affiliate cards", () => {
-  const guide = homeGuide();
-  const photo = "/tools/products/malco-mshc-official.webp";
-  for (const slug of ["hvac", "facilities-maintenance"]) {
-    const card = guide.trades.find((trade) => trade.slug === slug)?.stages[0]?.find((pick) => pick.id === "malco-mshc");
-    assert.equal(card?.image.src, photo);
-    assert.equal(card?.href, "https://www.amazon.com/dp/B07BFQCJLF?tag=tradehustl3-20");
-  }
-  assert.ok(guide.disclosure.includes("earns from qualifying purchases"));
-  assert.ok(existsSync("public" + photo));
-  assert.ok(!existsSync("public/tools/products/malco-mshc.jpg"));
-  assert.ok(!existsSync("public/home-products/B07BFQCJLF.webp"));
+test("recorded Malco website permission does not imply affiliate or editorial clearance", () => {
+  const malco = TOOL_PICKS.find((entry) => entry.id === "malco-mshc");
+  assert.ok(malco);
+  const photo = clearedProductPhoto(malco);
+  assert.equal(photo?.src, "/tools/products/malco-mshc-official.webp");
+  assert.ok(photo && existsSync("public" + photo.src));
+  assert.equal(verifiedAffiliateUrl(malco, "homepage"), undefined);
+  assert.ok(homeGuide().trades.every((trade) => trade.stages.every((stage) => stage.length === 0)));
   assert.deepEqual(liveTrades(), []);
+});
+
+test("affiliate URL requires account, site, exact ASIN, editorial and destination evidence", () => {
+  const account = { trackingId: AMAZON_STORE_ID, site: "tradehustl3.com", verifiedOn: "2026-12-17", evidence: "Test only" };
+  const entry = pick({ affiliateReview: { asin: "B000TEST01", trackingId: AMAZON_STORE_ID, verifiedOn: "2026-12-17", evidence: "Test only" } });
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub"), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub", account), amazonProductUrl("B000TEST01", "tools_hub"));
+  assert.equal(verifiedAffiliateUrl({ ...entry, image: undefined }, "tools_hub", account), amazonProductUrl("B000TEST01", "tools_hub"));
+  assert.equal(verifiedAffiliateUrl({ ...entry, approvedOn: null }, "tools_hub", account), undefined);
+  assert.equal(verifiedAffiliateUrl({ ...entry, editorialReview: undefined }, "tools_hub", account), undefined);
+  assert.equal(verifiedAffiliateUrl({ ...entry, asin: "B000TEST02" }, "tools_hub", account), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub", { ...account, site: "wrong.example" }), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub", { ...account, trackingId: "wrong-20" }), undefined);
+  assert.equal(verifiedAffiliateUrl(entry, "tools_hub", { ...account, evidence: "" }), undefined);
 });
