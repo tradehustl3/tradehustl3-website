@@ -21,6 +21,7 @@ import type { TradeFamilySlug } from "../resources/credential-library";
 import type { ToolName } from "../tool-silhouettes";
 import { TOOL_TRADE_GUIDES, type ToolStoreTradeSlug } from "./trade-tool-guides";
 import { ADDITIONAL_TOOL_PICKS } from "./additional-tool-picks";
+import { PROPOSED_PLACEMENTS } from "./tool-placement-review";
 export type { ToolStoreTradeSlug } from "./trade-tool-guides";
 
 export type ToolTier = "enter" | "earn" | "elevate";
@@ -97,6 +98,8 @@ export type ToolPick = {
   featured?: boolean;
   /** Product identity/specification sources; prices and availability are not cached. */
   sources?: readonly string[];
+  proposedGrade?: ToolGrade;
+  gradeRationale?: string;
   /** Separate from career stage; never treat a provisional grade as verified. */
   editorialReview?: { grade: ToolGrade; score: number; evidence: string; verifiedOn: string; };
   /** Retailer variant and exact tagged destination independently checked in the account. */
@@ -115,7 +118,7 @@ export type ToolPick = {
  * still requires separate publication clearance. Editorial verification, photo
  * rights and retailer attribution are independent publication gates.
  */
-export const TOOL_PICKS: readonly ToolPick[] = [
+const ORIGINAL_TOOL_PICKS: readonly ToolPick[] = [
   {
     id: "malco-mshc",
     name: "Malco C-RHEX Reversible Hex Driver",
@@ -157,6 +160,12 @@ export const TOOL_PICKS: readonly ToolPick[] = [
   },
   ...ADDITIONAL_TOOL_PICKS,
 ];
+
+/** Reviewed placements are kept separate from historical selection records. */
+export const TOOL_PICKS: readonly ToolPick[] = ORIGINAL_TOOL_PICKS.map((pick) => {
+  const proposal = PROPOSED_PLACEMENTS[pick.id];
+  return proposal ? { ...pick, placements: proposal.placements, proposedGrade: proposal.grade, gradeRationale: proposal.rationale } : pick;
+});
 
 /** A trade page goes live with an editorially verified product in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
