@@ -37,6 +37,10 @@ try {
       const item = pending.get(message.id); pending.delete(message.id); clearTimeout(item.timeout);
       if (message.error) item.reject(new Error(message.error.message)); else item.resolve(message.result);
     }
+    if (message.method === "Network.responseReceived" && /pdf|layout-sample/.test(message.params.response.url)) {
+      const { url, status, mimeType } = message.params.response;
+      console.log("Local preview asset", new URL(url).pathname, status, mimeType);
+    }
     if (message.method === "Network.requestWillBeSent") {
       const request = message.params.request;
       if (request.url.startsWith(baseUrl) && request.url.includes("/api/") && request.method !== "GET") writes.push(request);

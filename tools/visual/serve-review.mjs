@@ -9,7 +9,7 @@ import { sqliteD1 } from "../../tests/helpers/sqlite-d1.ts";
 
 const worker = (await import(pathToFileURL(resolve("dist/server/index.js")).href)).default;
 const { DB } = sqliteD1();
-const contentTypes = { ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
+const contentTypes = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
 async function asset(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname);
   for (const directory of ["dist/client", "public"]) {
