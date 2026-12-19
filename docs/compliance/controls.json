@@ -97,17 +97,18 @@
       "owner": "A02",
       "verification": "Parse schema graphs and compare fields with rendered pages",
       "remediation": "Derive JSON-LD from visible content and retest templates.",
-      "status": "fail",
-      "executed_at": "2026-12-16T14:51:50.521063+00:00",
-      "evidence": "AUDIT_EVIDENCE.md#http",
+      "status": "pass",
+      "executed_at": "2026-12-19T21:53:33.481539+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#post-release",
       "additional_evidence": [
+        "production-2026-12-19.json",
         "production-2026-12-16.json",
         "READINESS-2026-12-16.md"
       ],
       "legacy_ids": [
         "LOCAL-04"
       ],
-      "reviewed_at": "2026-12-16T15:16:44.841395+00:00"
+      "reviewed_at": "2026-12-19T22:05:00+00:00"
     },
     {
       "id": "ECGF-AEO-004",

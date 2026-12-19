@@ -41,13 +41,13 @@ class StructuredGateTests(unittest.TestCase):
         ]
         self.local = entity("WebPage", SITE + "/contact#page", url=SITE + "/contact")
 
-    def result(self, prod_docs, cand_docs, body="Contact support"):
+    def result(self, prod_docs, cand_docs, body="Contact support", baseline=("schema-url", "price")):
         ph = html(self.path, prod_docs, body)
         ch = html(self.path, cand_docs, body)
         with patch("structured_gate.fetch", side_effect=[(200, ph, ""), (200, ch, "")]):
             p, _ = capture(SITE, self.path)
             c, _ = capture("http://127.0.0.1:5173", self.path)
-        return compare(self.path, p, c, ph, ch, ["schema-url", "price"])
+        return compare(self.path, p, c, ph, ch, list(baseline))
 
     def test_only_expected_scope_removed(self):
         r = self.result([graph(*self.shared, *self.home), graph(self.local)],
@@ -79,3 +79,20 @@ class StructuredGateTests(unittest.TestCase):
                         body="Contact support $9.99")
         self.assertIn("homepage-entity-leak:" + HOME_APP, r["failures"])
         self.assertIn("homepage-entity-leak:" + HOME_PAGE, r["failures"])
+
+    def test_post_release_clean_production_passes(self):
+        r = self.result([graph(*self.shared), graph(self.local)],
+                        [graph(*self.shared), graph(self.local)], baseline=())
+        self.assertEqual(r["failures"], [])
+        self.assertEqual(r["price_flag_details"], [])
+
+    def test_post_release_production_regression_fails(self):
+        r = self.result([graph(*self.shared, *self.home), graph(self.local)],
+                        [graph(*self.shared), graph(self.local)], baseline=())
+        self.assertIn("production-homepage-entity-leak:" + HOME_APP, r["failures"])
+        self.assertIn("production-homepage-entity-leak:" + HOME_PAGE, r["failures"])
+
+    def test_post_release_candidate_leak_still_fails(self):
+        r = self.result([graph(*self.shared), graph(self.local)],
+                        [graph(*self.shared, *self.home), graph(self.local)], baseline=())
+        self.assertIn("homepage-entity-leak:" + HOME_APP, r["failures"])

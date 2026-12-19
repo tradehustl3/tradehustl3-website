@@ -37,3 +37,10 @@ The first schema-scoped website run passed 1,208 of 1,209 tests. The book price 
 
 ## Release readiness
 [December 16 review](READINESS-2026-12-16.md) supersedes the earlier missing-library limitation. Registry reviewed_at records this reassessment separately from the underlying observation timestamp. The prior [registry](archive/controls-9505258.json) remains archived.
+
+## Post-release
+Founder approved the limited website remediation on 2026-12-19. PR #437 was squash-merged to main as [bd76780](https://github.com/tradehustl3/tradehustl3-website/commit/bd7678040f5821e6e35c6fa2e3f1d4fd01b2df2f). Cloudflare Workers Builds succeeded, and the active production deployment became version da52f1c4 at 21:46:20 UTC with 100% traffic. The prior known-good version is c6bde46b (main 8488010, #450), the recorded rollback target. Website tests and both Production smoke jobs passed on bd76780.
+
+A dispatched [ECGF run](https://github.com/tradehustl3/tradehustl3-website/actions/runs/50544421941) passed 15/15 tests. Its [production scan](production-2026-12-19.json) at 21:53:33 UTC returned 63/63 direct HTTP 200s with no page or inventory issues. This replaces the 60 schema URL mismatches and 34 price flags recorded before release. A browser check of the live homepage found the layout graph limited to Organization, Person and WebSite. The homepage graph carries the WebApplication with the $9.99 offer and the WebPage, and $9.99 is visible on the page. /book keeps its Book graph and the visible DIRECT eBOOK $9.99 offer.
+
+Scope: ECGF-AEO-003 passes for the automated public-route audit only. Google Rich Results validation, Search Console enhancement reports and independent answer-engine checks were not run. Analytics, crawler-log, benchmark and live n8n controls remain as recorded. This is not enterprise compliance certification.

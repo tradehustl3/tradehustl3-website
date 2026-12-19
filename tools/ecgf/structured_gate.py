@@ -22,6 +22,7 @@ PERSON = SITE + "/#zachary-ellis"
 WEBSITE = SITE + "/#website"
 HOME_IDS = {HOME_PAGE, HOME_APP}
 SHARED = {ORG: "Organization", PERSON: "Person", WEBSITE: "WebSite"}
+BASELINE = "docs/compliance/production-2026-12-19.json"
 
 
 def fetch(origin, path):
@@ -118,10 +119,17 @@ def compare(path, production, candidate, before_html, after_html, baseline):
         a, b = identified(p, ident), identified(c, ident)
         if len(a) != 1 or len(b) != 1 or a != b or b[0].get("@type") != typ:
             failures.append("shared-identity:" + ident)
+    # Before the #437 release the baseline recorded the site-wide homepage graph
+    # (schema-url), so production must still show it. After release, production
+    # must keep those entities on the homepage only.
+    pre_release = "schema-url" in baseline
     for ident, typ in [(HOME_PAGE, "WebPage"), (HOME_APP, "WebApplication")]:
         a, b = identified(p, ident), identified(c, ident)
-        if len(a) != 1 or a[0].get("@type") != typ:
-            failures.append("production-scope-evidence:" + ident)
+        if pre_release or path == "/":
+            if len(a) != 1 or a[0].get("@type") != typ:
+                failures.append("production-scope-evidence:" + ident)
+        elif a:
+            failures.append("production-homepage-entity-leak:" + ident)
         if path == "/":
             if len(b) != 1 or b[0].get("@type") != typ or a != b:
                 failures.append("homepage-entity:" + ident)
@@ -192,7 +200,8 @@ def compare(path, production, candidate, before_html, after_html, baseline):
 
 
 def main():
-    baseline = json.loads((ROOT / "docs/compliance/production-2026-12-16.json").read_text())
+    # Post-release baseline. production-2026-12-16.json keeps the pre-release scan.
+    baseline = json.loads((ROOT / BASELINE).read_text())
     report = {"utc": datetime.now(timezone.utc).isoformat(), "routes": {}}
     for path, old in baseline["pages"].items():
         if path in ("/robots.txt", "/sitemap.xml"):
