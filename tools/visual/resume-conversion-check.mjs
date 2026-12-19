@@ -77,6 +77,24 @@ try {
   await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 
+  if (!before) {
+    for (const width of [320, 390, 412, 1440]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height: width > 720 ? 900 : 844, deviceScaleFactor: 1, mobile: width <= 720 });
+      await navigate("/resume-builder/review?resume_id=layout-sample");
+      await waitFor(`document.querySelector('.rb-preview-panel canvas[data-drawn="true"]')`);
+      await screenshot(`resume-review-${width}`);
+      const bounds = await evaluate(`document.querySelector('.rb-preview-panel canvas').getBoundingClientRect().toJSON()`);
+      console.log("Review sheet", width, bounds);
+      check(`${width}px first resume sheet visible and fitted`, bounds.top >= 0 && bounds.top < 690 && bounds.width > 0 && bounds.left >= 0 && bounds.right <= width + 1);
+      check(`${width}px review fits viewport`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
+      check(`${width}px single page keeps zoom without redundant page arrows`, await evaluate(`document.querySelectorAll('.rb-pdf-controls button').length === 3`));
+      await evaluate(`document.querySelector('.rb-review-jumps a').click()`);
+      await waitFor(`location.hash === '#review-settings'`);
+      await evaluate(`document.querySelector('.rb-adjust summary').click()`);
+      check(`${width}px customization opens without overflow`, await evaluate("document.querySelector('.rb-adjust').open && document.documentElement.scrollWidth <= innerWidth + 1"));
+    }
+  }
+
   for (const width of [320, 360, 390, 430, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: width > 720 ? 900 : 844, deviceScaleFactor: 1, mobile: width <= 720 });
     await navigate("/");

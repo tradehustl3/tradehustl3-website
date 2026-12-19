@@ -1371,3 +1371,93 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .rb-intake-page .rb-sample-open:active > span { transform: translateY(3px); }
 }
+
+/* Review workspace: raised shell, flat protected document. */
+.rb-page.rb-review-page {
+  background:
+    linear-gradient(90deg, #2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at top, #f7fbff, #dceaf9 75%) top / 100% 1100px no-repeat,
+    #dceaf9;
+}
+.rb-review-page :is(.rb-review-topbar, .rb-preview-panel, .rb-review-sidebar > *, .rb-quality-card, .rb-bullet-editor, .rb-first-build) {
+  border-color: #bdd0e3;
+  border-radius: 16px;
+  box-shadow: inset 0 2px #ffffffad, 0 3px #c5d8eb, 0 6px #91abc5, 0 16px 24px -10px #15395c47;
+}
+.rb-review-page .rb-review-topbar {
+  align-items: center;
+  padding: 14px 22px;
+  border-left: 5px solid var(--rb-red);
+  background: linear-gradient(108deg, #fff 48%, #edf6ff 48%, #d6eaff);
+}
+.rb-review-topbar h1 { overflow-wrap: anywhere; text-shadow: 0 2px #dae7f4; }
+.rb-review-page .rb-review-sidebar { gap: 22px; }
+.rb-review-page .rb-preview-panel { background: linear-gradient(#fff, #e3eef9 270px, #c9dbed); }
+.rb-review-page .rb-preview-tabs {
+  margin: 0;
+  padding: 8px;
+  border-radius: 0;
+  background: linear-gradient(112deg, #061827, #103b61);
+}
+.rb-review-page .rb-preview-tabs .rb-button { min-height: 44px; color: #fff; }
+.rb-review-page .rb-preview-tabs .rb-button[aria-selected="true"],
+.rb-review-page .rb-preview-tabs .rb-button:hover:not(:disabled) {
+  background: white;
+  color: var(--rb-navy);
+  box-shadow: inset 0 -3px var(--rb-red), 0 3px 0 #03182c;
+}
+.rb-review-page .rb-preview-toolbar { flex-wrap: wrap; gap: 0 12px; min-height: 44px; }
+.rb-review-jumps { display: flex; gap: 14px; margin-left: auto; }
+.rb-review-jumps a, .rb-preview-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #103f70;
+  text-underline-offset: 4px;
+}
+.rb-review-page :is(#review-preview, #review-settings, #review-quality) { scroll-margin-top: 14px; }
+.rb-review-page .rb-adjust > summary { justify-content: space-between; gap: 8px; background: #edf6ff; }
+.rb-review-page .rb-adjust > summary::after { content: "+"; font-size: 20px; }
+.rb-review-page .rb-adjust[open] > summary::after { content: "−"; }
+.rb-review-page .rb-pdf-controls { justify-content: center; padding: 6px 4px 12px; background: transparent; font-variant-numeric: tabular-nums; }
+.rb-review-page .rb-pdf-pages { min-width: 0; box-shadow: 0 2px #afc4d9, 0 5px white, 0 7px #96b2cc, 0 12px 16px -6px #10355b55; }
+.rb-review-page :is(.rb-carousel-arrow, .rb-pdf-controls button, .rb-adjust > summary):not(:disabled):not(:focus-visible) {
+  box-shadow: inset 0 2px #ffffff40, 0 3px #8faac4, 0 6px 9px -4px #14375c40;
+}
+.rb-review-page .rb-button-primary:not(:disabled):not(:focus-visible):not([role="tab"]) {
+  box-shadow: inset 0 2px #ffffff38, 0 4px #97121b, 0 9px 14px -6px #95142166;
+}
+.rb-review-page :is(.rb-button-primary, .rb-carousel-arrow, .rb-adjust > summary, .rb-pdf-controls button):active:not(:disabled) { transform: translateY(2px); }
+@media (min-width: 1041px) {
+  .rb-review-page .rb-review-grid { grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 420px); gap: 24px; }
+  .rb-review-page .rb-preview-panel .rb-carousel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .rb-review-page .rb-preview-panel .rb-carousel-stage { grid-column: 1 / -1; }
+  .rb-review-page .rb-preview-panel .rb-carousel-dots { padding-right: 14px; }
+}
+@media (max-width: 720px) {
+  .rb-review-page .rb-review-workspace { width: calc(100% - 20px); margin-top: 12px; }
+  .rb-review-page .rb-review-topbar { flex-direction: row; gap: 8px; margin-bottom: 16px; padding: 12px; }
+  .rb-review-page .rb-review-topbar h1 { font-size: 21px; }
+  .rb-review-page .rb-review-topbar .rb-kicker { margin-bottom: 2px; font-size: 10px; }
+  .rb-review-page .rb-review-topbar > div:first-child > span { font-size: 13px; }
+  .rb-review-page .rb-run-meter { width: 94px; }
+  .rb-review-page .rb-run-meter small, .rb-review-page .rb-preview-panel .rb-carousel-title span { display: none; }
+  .rb-review-page .rb-preview-tabs { padding: 6px; }
+  .rb-review-page .rb-preview-tabs .rb-button { min-width: 0; padding-inline: 4px; }
+  .rb-review-page .rb-preview-toolbar { justify-content: center; padding-inline: 8px; font-size: 12px; }
+  .rb-review-page .rb-preview-toolbar:has(.rb-review-jumps) > div { padding-top: 6px; }
+  .rb-review-jumps { justify-content: space-around; width: 100%; }
+  .rb-review-page .rb-carousel-bar { padding: 4px 8px 0; gap: 4px; }
+  .rb-review-page .rb-carousel-title small { font-size: 12px; }
+  .rb-review-page .rb-carousel-dot { width: 44px; }
+  .rb-review-page .rb-carousel-status { justify-content: center; padding-bottom: 0; }
+  .rb-review-page .rb-pdf-controls { gap: 6px; font-size: 14px; }
+  .rb-review-page .rb-pdf-controls button { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-review-page :is(.rb-button-primary, .rb-carousel-arrow, .rb-adjust > summary, .rb-pdf-controls button):active:not(:disabled) { transform: none; }
+}
