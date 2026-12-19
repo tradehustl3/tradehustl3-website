@@ -1,0 +1,43 @@
+name: ECGF
+on:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 11 * * 1'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools/ecgf -v
+      - name: Audit public production pages without credentials
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 tools/ecgf/audit.py > "$RUNNER_TEMP/report.json" || failed=1
+          cat "$RUNNER_TEMP/report.json"
+          exit "${failed:-0}"
+      - name: Compare live responses with the archived pre-release scan
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 tools/ecgf/audit.py > "$RUNNER_TEMP/live.json" || audit_status=$?
+          cat "$RUNNER_TEMP/live.json"
+          if [ "${audit_status:-0}" != 0 ]; then
+            echo "::warning::Production has unresolved findings. Keep release gated."
+          fi
+          python3 - "$RUNNER_TEMP/live.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          live = json.loads(Path(sys.argv[1]).read_text())
+          prior = json.loads(Path('docs/compliance/production-2026-12-16.json').read_text())
+          if live['issues'] or not live['pages']:
+              sys.exit('Production inventory or directive failure')
+          for path, page in live['pages'].items():
+              known = prior['pages'].get(path, {}).get('issues', [])
+              if page['status'] != 200 or set(page.get('issues', [])) - set(known):
+                  sys.exit('New production finding on ' + path)
+          PY
