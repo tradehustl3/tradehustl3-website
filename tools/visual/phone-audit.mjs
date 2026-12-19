@@ -102,7 +102,11 @@ const START_PAGE = String.raw`(async () => {
   const lr = b && b.getBoundingClientRect();
   const covered = !lr || !lr.width ? [] : [...document.querySelectorAll('.rb-start-card p, .rb-start-card li, .rb-start-card a, .rb-start-card button, .rb-start-card input, .rb-start-card strong')].filter(el => { if (el.closest('dialog')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.right > lr.left + 2 && r.left < lr.right - 2 && r.bottom > lr.top + 2 && r.top < lr.bottom - 2; }).map(el => el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30));
   scrollTo(0, 0);
-  return { scrollWidth: document.documentElement.scrollWidth, wide, email, covered: [...new Set(covered)].slice(0, 4) };
+  const img = document.querySelector('.rb-sample-open img');
+  await img.decode();
+  const box = img.getBoundingClientRect();
+  const paper = { width: Math.round(box.width), height: Math.round(box.height), shadow: getComputedStyle(img).boxShadow !== 'none', left: box.left };
+  return { paper, scrollWidth: document.documentElement.scrollWidth, wide, email, covered: [...new Set(covered)].slice(0, 4) };
 })()`;
 // A fictional signed-in visitor with a long address, served to the page by the
 // browser itself: no server, account or email is touched.
@@ -196,6 +200,11 @@ try {
   const checkStartPage = (phone, state, result) => {
     const where = `${phone.width}px /resume-builder/start (${state})`;
     if (result.scrollWidth > phone.width + 1 || result.wide.length) guards.push(`${where} is wider than the screen: ${result.wide.join(", ") || `${result.scrollWidth}px`}`);
+    const { paper } = result;
+    console.log(where, paper);
+    if (paper.width < Math.min(440, phone.width * (phone.width <= 720 ? 0.60 : 0.35)) || paper.height < paper.width || !paper.shadow)
+      guards.push(`${where} sample too small or missing depth: ${JSON.stringify(paper)}`);
+    if (phone.width > 720 && paper.left < phone.width * 0.45) guards.push(`${where} sample missing from right column`);
     if (result.email > 1) guards.push(`${where} shows the verified email ${result.email} times`);
     if (result.covered.length) guards.push(`${where} help button covers: ${result.covered.join(", ")}`);
   };
@@ -251,6 +260,20 @@ try {
     await evaluate(CLEAR_STORAGE);
   };
 
+  const auditStart = async (phone, path) => {
+    assert.ok(await waitFor("document.querySelector('.rb-account-form button')?.disabled === false"), "Guest start view did not load");
+    const startPage = await evaluate(START_PAGE);
+    checkStartPage(phone, "signed out", startPage);
+    await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/resume-builder/me*", requestStage: "Request" }] });
+    await navigate(path);
+    assert.ok(await waitFor("document.querySelector('.rb-account-ready')", 60), "Verified start view did not load");
+    const signedIn = await evaluate(START_PAGE);
+    console.log(`AUDIT ${JSON.stringify({ phone: phone.name, width: phone.width, path: `${path}#signed-in`, ...signedIn })}`);
+    checkStartPage(phone, "signed in", signedIn);
+    await shot(`start-signed-in-${phone.name}`, true);
+    await send("Fetch.disable");
+  };
+
   for (const phone of PHONES) {
     await send("Emulation.setDeviceMetricsOverride", { width: phone.width, height: phone.height, deviceScaleFactor: 1, mobile: true, screenWidth: phone.width, screenHeight: phone.height });
     await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -287,22 +310,21 @@ try {
       const flatParts = await evaluate(FLAT_PARTS);
       if (flatParts.length) guards.push(`${phone.width}px ${path} buttons or cards lost their 3D edge: ${flatParts.join(", ")}`);
       if (path === "/resume-builder/start") {
-        const startPage = await evaluate(START_PAGE);
-        checkStartPage(phone, "signed out", startPage);
-        await send("Fetch.enable", { patterns: [{ urlPattern: "*/api/resume-builder/me*", requestStage: "Request" }] });
-        await navigate(path);
-        await waitFor("document.querySelector('.rb-account-ready')", 60);
-        const signedIn = await evaluate(START_PAGE);
-        console.log(`AUDIT ${JSON.stringify({ phone: phone.name, width: phone.width, path: `${path}#signed-in`, ...signedIn })}`);
-        checkStartPage(phone, "signed in", signedIn);
-        if (phone.width === 360 || phone.width === 390) await shot(`start-signed-in-${phone.name}`);
-        await send("Fetch.disable");
+        await auditStart(phone, path);
         await navigate(path);
       }
       if (path === "/resume-builder/intake") { await auditIntake(phone); await navigate(path); }
       if (!audit.viewportMeta || !/width=device-width/.test(audit.viewportMeta)) problems.push(`${path} has no device-width viewport`);
       if (phone.width === 360 && SHOT_WIDTHS.has(360)) await shot(`first-${phone.name}${path.replace(/\//g, "_") || "_home"}`);
     }
+  }
+
+  // Exercise both sides of the start page breakpoint without applying phone-only rules to desktop.
+  for (const width of [720, 721, 768, 1024, 1497]) {
+    const device = { width, name: `start-${width}` };
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width <= 720, screenWidth: width, screenHeight: 900 });
+    await navigate("/resume-builder/start");
+    await auditStart(device, "/resume-builder/start");
   }
 
   // Interaction checks on the most common phone size.

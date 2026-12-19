@@ -117,7 +117,8 @@ try {
     await navigate("/resume-builder/start");
     // Require both styles and hydration, including completion of the account
     // lookup, so an unstyled SSR page can never masquerade as visual evidence.
-    await waitFor("getComputedStyle(document.querySelector('.rb-start-value-row')).display === 'grid'");
+    const layout = before || width <= 720 ? ".rb-start-value-row" : ".rb-start-card";
+    await waitFor(`getComputedStyle(document.querySelector('${layout}')).display === 'grid'`);
     await waitFor("document.querySelector('.rb-account-form button')?.disabled === false");
     await screenshot(`start-${width}`);
     if (!before) {

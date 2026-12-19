@@ -10,7 +10,7 @@ export function SampleResume() {
     <figure className="rb-start-sample">
       <button type="button" className="rb-sample-open" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/resume-templates/plain.png" srcSet="/resume-templates/plain.png 1x, /resume-templates/plain-2x.webp 2x" width={371} height={480} alt="Sample resume in the Field Pro style" decoding="async" />
+        <img src="/resume-templates/plain.png" srcSet="/resume-templates/plain.png 371w, /resume-templates/plain-2x.webp 742w" sizes="(max-width: 720px) min(480px, 100vw - 84px), max(372px, min(500px, 46vw))" width={371} height={480} alt="Sample resume in the Field Pro style" decoding="async" />
         <span>Expand sample <span aria-hidden="true">↗</span></span>
       </button>
       <figcaption>Sample resume · Field Pro style</figcaption>

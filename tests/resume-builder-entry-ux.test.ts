@@ -67,7 +67,7 @@ test("start page sample resume is larger and shown on the smallest phones", () =
   assert.match(css, /\.rb-start-value-row \{ display: grid; grid-template-columns: 180px minmax\(0, 1fr\);/);
   // Phones stack it full width above the steps (see tests/builder-start-phone.test.ts).
   assert.match(css, /\.rb-start-page \.rb-start-value-row \{ grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(css, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 300px\);/);
+  assert.match(css, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 480px\);/);
   assert.doesNotMatch(css, /\.rb-start-sample \{ display: none; \}/);
 });
 
