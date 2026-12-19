@@ -48,7 +48,7 @@ test("the start page keeps clear room under the card for the help button", () =>
 test("phones get a full-width, sharp sample and the homepage 3D edges", () => {
   const phone = mediaBlock(css, "@media (max-width: 720px)", ".rb-start-page .rb-start-card");
   assert.match(phone, /\.rb-start-page \.rb-start-value-row \{ grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(phone, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 300px\);/);
+  assert.match(phone, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 480px\);/);
   assert.match(phone, /inset 0 2px #fff, 0 3px 0 #d6e2ee, 0 6px 0 #9fb6cc, 2px 9px 0 #f3f8ff, 3px 11px 0 #8fa7c1/);
   assert.match(phone, /box-shadow: inset 0 2px 1px #ff7676, 0 5px #850819, 0 10px 16px #17070b44;/);
   assert.match(phone, /min-height: 56px;/);
@@ -59,7 +59,7 @@ test("phones get a full-width, sharp sample and the homepage 3D edges", () => {
   assert.match(press, /translateY\(3px\)/);
   assert.match(mediaBlock(css, "@media (forced-colors: active)", ".rb-start-page"), /transform: none;/);
   const sample = read("app/resume-builder/sample-resume.tsx");
-  assert.match(sample, /srcSet="\/resume-templates\/plain\.png 1x, \/resume-templates\/plain-2x\.webp 2x"/);
+  assert.match(sample, /srcSet="\/resume-templates\/plain\.png 371w, \/resume-templates\/plain-2x\.webp 742w"/);
   assert.ok(existsSync(new URL("../public/resume-templates/plain-2x.webp", import.meta.url)));
 });
 
@@ -82,4 +82,10 @@ test("the phone audit checks the start page signed out and signed in at every si
   assert.match(audit, /is wider than the screen/);
   assert.match(audit, /shows the verified email \$\{result\.email\} times/);
   assert.match(audit, /help button covers/);
+});
+
+test("desktop shows the sample beside the full start flow", () => {
+  const desktop = mediaBlock(css, "@media (min-width: 721px)", ".rb-start-page .rb-start-sample");
+  assert.match(desktop, /\.rb-start-page \.rb-start-sample \{[^}]*grid-column: 2;[^}]*grid-row: 1 \/ -1;/);
+  assert.match(read("app/resume-builder/sample-resume.tsx"), /sizes="[^"]*500px/);
 });
