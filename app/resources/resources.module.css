@@ -44,6 +44,59 @@
 .textLink:hover { color: var(--red); }
 
 /* Trade grid */
+.page.resourceHub {
+  --line: #c8daeb;
+  background: linear-gradient(#f1f7fdf2, #f1f7fdf2),
+    url("/optimized/th3-logo-512.webp") center top / 400px 400px repeat;
+}
+.hubHero {
+  background: linear-gradient(100deg, #071c38 12%, #071c38cc 58%, #071c3890),
+    url("/optimized/th3-logo-512.webp") right 6% center / auto 88% no-repeat,
+    var(--th3-3d-hero-texture), var(--navy);
+  background-blend-mode: normal, screen, normal, normal, normal, normal;
+  color: white;
+  border-bottom: 4px solid var(--red);
+  box-shadow: 0 8px 18px #02264a26;
+}
+.hubHero .heroInner { box-sizing: border-box; }
+.hubHero .h1 { text-shadow: 0 3px #041328, 0 6px 14px #00132b80; }
+.hubHero .stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr 1fr;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+}
+.hubHero .stats div {
+  justify-content: flex-end;
+  padding: 14px;
+  background: #071d39e6;
+  border: 1px solid #416588;
+  border-radius: 12px;
+  box-shadow: var(--th3-3d-lifted);
+}
+@media (max-width: 900px) {
+  .hubHero {
+    background-size: auto, min(70vw, 400px) auto, auto, auto, auto, auto;
+    background-position: center, right top, center, center, center, center;
+    background-blend-mode: normal, soft-light, normal, normal, normal, normal;
+  }
+  .hubHero .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hubHero .stats dt { font-size: 14px; overflow-wrap: anywhere; }
+  .hubHero .stats dd { font-size: 36px; }
+  .hubHero .heroInner { padding: 32px 16px; }
+  .resourceHub .section { padding: 36px 16px 12px; }
+}
+.resourceHub .tradeGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 28px 20px;
+}
+.resourceHub .tradeCard {
+  box-shadow: var(--th3-3d-slab);
+  padding: 16px;
+}
+.resourceHub .tradeName { font-size: 26px; }
+.resourceHub .tradeDesc { font-size: 16px; }
 .tradeGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
 .tradeCard { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); text-decoration: none; }
 .tradeCard:hover { border-color: var(--navy); }
@@ -53,14 +106,49 @@
 .pill { font-size: 13px; font-weight: 700; background: var(--cream); color: var(--navy); padding: 5px 10px; border-radius: 999px; }
 .pillDark { background: var(--navy); color: var(--gold); }
 
-/* Key-credential badge on trade cards: original artwork, not issuer logos. */
-.credBadge { display: flex; align-items: center; gap: 12px; min-height: 104px; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; background: var(--navy); color: var(--cream); box-shadow: inset 0 0 0 2px var(--gold); position: relative; overflow: hidden; }
-.credBadge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--gold); }
-.credBadge[data-kind="license"]::before { background: var(--red); }
-.credBadge[data-kind="training-card"]::before { background: var(--sky); }
-.credBadge[data-kind="qualification"]::before { background: #fff; }
-.credBadgeIcon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-left: 4px; border-radius: 50%; background: var(--navy-deep); color: var(--gold); box-shadow: inset 0 0 0 2px var(--navy-line); }
-.credBadgeText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* Keep the entire example visible, including the edges of the card. */
+.credBadge {
+  display: block;
+  margin: -12px -12px 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--navy);
+  box-shadow: var(--th3-3d-raised);
+  color: white;
+}
+.artStage {
+  display: grid;
+  position: relative;
+  height: clamp(182px, 22vw, 216px);
+  background: var(--th3-3d-hero-texture), var(--navy);
+}
+.artStage img {
+  box-sizing: border-box;
+  padding: 12px 14px 36px;
+  /* The image renderer supplies inline object-fit: cover for fill images. */
+  object-fit: contain !important;
+  filter: drop-shadow(0 5px 5px #0007);
+}
+.artStage[data-worksite] img { padding: 0; object-fit: cover !important; filter: none; }
+.artStage span {
+  position: relative;
+  place-self: end center;
+  text-align: center;
+  padding: 4px 10px;
+  margin: 0 6px 6px;
+  background: #031831ee;
+  color: #e8f5ff;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.credBadgeText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  border-top: 3px solid var(--red);
+}
 .credBadgeEyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); }
 .credBadgeName { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.05; text-transform: uppercase; overflow-wrap: break-word; }
 .credBadgeReq { font-size: 12px; font-weight: 600; color: var(--sky); }
