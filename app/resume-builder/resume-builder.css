@@ -1275,3 +1275,99 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-start-page .rb-guest-start .rb-button-primary:active,
   .rb-start-page .rb-account-ready .rb-button-primary:active { transform: translateY(3px); }
 }
+
+/* Intake only. Blueprint lines stay behind the opaque work surfaces. */
+.rb-page.rb-intake-page {
+  background:
+    linear-gradient(90deg, #2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #c3daf1, #f2f8ff 48%, #c8def4) top / 100% 960px no-repeat,
+    #e1edf9;
+}
+.rb-intake-page .rb-wiz-intro {
+  position: relative;
+  margin-top: clamp(16px, 2vw, 28px);
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  border-left: 6px solid var(--rb-red);
+  background:
+    linear-gradient(101deg, #f8fcff 54%, #e2f1ffed 76%, transparent 76%),
+    repeating-linear-gradient(135deg, #ffffff0d 0 2px, transparent 2px 12px),
+    linear-gradient(145deg, #214d7d, #071d39);
+  box-shadow: inset 0 2px #fff8, 0 4px #92adcb, 0 12px 22px -10px #12385d66;
+}
+.rb-intake-page .rb-wiz-intro > p { margin-top: 8px; }
+.rb-intake-page .rb-start-grid { margin-top: 18px; }
+.rb-intake-page .rb-start-upload .rb-button { white-space: normal; max-width: 100%; }
+.rb-intake-page .rb-start-sample {
+  margin-top: 22px;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #bfd4e9;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f1f7ff, #d6e6f6);
+  box-shadow: inset 0 2px 5px #173b6021, 0 3px #aec6df;
+}
+.rb-intake-page .rb-start-sample figcaption {
+  order: -1;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rb-navy);
+}
+.rb-intake-page .rb-sample-open { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.rb-intake-page .rb-sample-open img {
+  max-width: 500px;
+  box-shadow: 2px 3px #bccfe2, 4px 6px white, 6px 9px #a6bdd6, 10px 17px 24px -8px #173b6066;
+}
+.rb-intake-page .rb-sample-open > span {
+  order: -1;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: white;
+  background: #123763;
+  box-shadow: inset 0 2px #335782, 0 4px #051d3c, 0 7px 12px #112d5026;
+  font-size: 15px;
+  text-decoration: none;
+}
+.rb-intake-page .rb-sample-dialog-heading { flex-wrap: wrap; }
+.rb-intake-page .rb-sample-readable { overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .rb-intake-page .rb-wiz-intro { padding-right: 29%; }
+  .rb-intake-page .rb-wiz-intro::after {
+    content: "";
+    position: absolute;
+    inset: 10% 2% 10% auto;
+    width: 18%;
+    background: url("/optimized/th3-logo-header.webp") center / contain no-repeat;
+    filter: drop-shadow(0 6px 3px #020f2480);
+  }
+}
+@media (max-width: 900px) {
+  .rb-intake-page .rb-wiz-intro {
+    background: linear-gradient(96deg, #f8fcff 55%, #e4f1ff 88%, #b8d3ed 88%, #d2e7fb 94%, #15395c 94%);
+    padding-right: 16%;
+  }
+  .rb-intake-page .rb-wiz-intro h1 { font-size: clamp(24px, 5vw, 32px); }
+  .rb-intake-page .rb-wiz-intro h1 span { display: inline; }
+  /* Keep the trade choices close to the start controls on narrow screens. */
+  .rb-intake-page .rb-start-sample { padding: 12px 8px 18px; }
+  .rb-intake-page .rb-sample-open { flex-direction: row; justify-content: center; gap: 16px; }
+  .rb-intake-page .rb-sample-open img { width: clamp(56px, 20%, 90px); }
+  .rb-intake-page .rb-sample-open > span { order: 0; padding-inline: 10px; }
+}
+@media (min-width: 721px) {
+  .rb-intake-page .rb-wiz-progress { box-shadow: 0 4px #b0c7df, 0 10px 18px -10px #15395c55; }
+  .rb-intake-page .rb-wiz-main {
+    border-radius: 18px;
+    box-shadow: 0 3px #dce8f4, 0 7px #a3bad2, 0 20px 36px -12px #133a6052;
+  }
+  .rb-intake-page .rb-start-upload > .rb-button { min-height: 54px; box-shadow: 0 4px #123763; }
+  .rb-intake-page .rb-start-upload > .rb-button-primary { box-shadow: inset 0 2px #ff7676, 0 5px #850819; }
+  .rb-intake-page :is(.rb-trade-card, .rb-level-card) { box-shadow: 0 3px #c3d3e4; }
+  .rb-intake-page :is(.rb-trade-card-on, .rb-level-card-on) { box-shadow: 0 0 0 1px var(--rb-red), 0 4px #b3141b; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .rb-intake-page .rb-sample-open:active > span { transform: translateY(3px); }
+}

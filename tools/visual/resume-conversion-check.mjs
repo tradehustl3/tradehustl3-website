@@ -117,7 +117,7 @@ try {
     await navigate("/resume-builder/start");
     // Require both styles and hydration, including completion of the account
     // lookup, so an unstyled SSR page can never masquerade as visual evidence.
-    const layout = before || width <= 720 ? ".rb-start-value-row" : ".rb-start-card";
+    const layout = width <= 720 ? ".rb-start-value-row" : ".rb-start-card";
     await waitFor(`getComputedStyle(document.querySelector('${layout}')).display === 'grid'`);
     await waitFor("document.querySelector('.rb-account-form button')?.disabled === false");
     await screenshot(`start-${width}`);
@@ -140,6 +140,12 @@ try {
     await navigate("/resume-builder/intake");
     await waitFor("document.querySelector('.rb-start-upload button')");
     await screenshot("guest-intake-mobile");
+    await evaluate("document.querySelector('.rb-start-upload .rb-sample-open').focus(); document.activeElement.click()");
+    await waitFor("document.querySelector('.rb-sample-dialog').open");
+    check("intake sample fits the phone", await evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.rb-sample-dialog').scrollWidth <= document.querySelector('.rb-sample-dialog').clientWidth + 1"));
+    await evaluate("document.querySelector('.rb-sample-dialog-heading button').click()");
+    await waitFor("!document.querySelector('.rb-sample-dialog').open");
+    check("closing the intake sample restores focus", await evaluate("document.activeElement.matches('.rb-sample-open')"));
     check("guest Account never shows completed", await evaluate("document.querySelector('.rb-steps li').classList.contains('rb-step-pending')"));
     check("guest has scratch before upload and no file/contact controls", await evaluate(`(() => { const buttons = [...document.querySelectorAll('.rb-start-upload button')].map(el => el.textContent.trim()); return buttons[0] === 'Start from scratch' && buttons[1] === 'Save and upload resume' && !document.querySelector('input[type=file], input[autocomplete=name]'); })()`));
     await evaluate("document.querySelector('.rb-trade-card').click()"); await sleep(100);
