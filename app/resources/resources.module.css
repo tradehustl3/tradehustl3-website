@@ -50,9 +50,10 @@
     url("/optimized/th3-logo-512.webp") center top / 400px 400px repeat;
 }
 .hubHero {
-  background: linear-gradient(100deg, #071c38 12%, #071c38cc 58%, #071c3870),
+  background: linear-gradient(100deg, #071c38 12%, #071c38cc 58%, #071c3890),
     url("/optimized/th3-logo-512.webp") right 6% center / auto 88% no-repeat,
     var(--th3-3d-hero-texture), var(--navy);
+  background-blend-mode: normal, screen, normal, normal, normal, normal;
   color: white;
   border-bottom: 4px solid var(--red);
   box-shadow: 0 8px 18px #02264a26;
@@ -124,10 +125,11 @@
 .artStage img {
   box-sizing: border-box;
   padding: 12px 14px 36px;
-  object-fit: contain;
+  /* The image renderer supplies inline object-fit: cover for fill images. */
+  object-fit: contain !important;
   filter: drop-shadow(0 5px 5px #0007);
 }
-.artStage[data-worksite] img { padding: 0; object-fit: cover; filter: none; }
+.artStage[data-worksite] img { padding: 0; object-fit: cover !important; filter: none; }
 .artStage span {
   position: relative;
   place-self: end center;
