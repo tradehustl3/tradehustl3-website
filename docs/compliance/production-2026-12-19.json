@@ -1,0 +1,318 @@
+{
+  "utc": "2026-12-19T21:53:33.481539+00:00",
+  "pages": {
+    "/robots.txt": {
+      "status": 200
+    },
+    "/sitemap.xml": {
+      "status": 200
+    },
+    "/": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/book": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/book/refund-policy": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/book/sample": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/contact": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/data-deletion": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/educators": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/help": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/join": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/pathways/construction": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/pathways/electrical": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/pathways/facilities-maintenance": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/pathways/hvac": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/pathways/plumbing": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/pathways/welding": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/privacy": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/resources": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/aerial-lift-operator": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/aws-certified-welder": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/camt": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/cco-rigger": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/cdl": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/confined-space-entry": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/epa-608": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/epa-609": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/first-aid-cpr": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/forklift-operator": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/georgia-trade-licenses": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/nate": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/nccer": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resources/certifications/osha-outreach-10-30": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/ai-disclosure": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/resume-builder/automotive-diesel-fleet-maintenance": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/commercial-driving-transportation": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/construction-carpentry": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/electrician": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/facilities-maintenance": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/general-labor": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/heavy-equipment-operator": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/hvac": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/industrial-warehouse-maintenance": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/landscaping-grounds-maintenance": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/plumbing": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/refund-policy": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/resume-builder/roofing-exterior-trades": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/warehouse-logistics-material-handling": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-builder/welding-fabrication": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-examples": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-examples/maintenance-resume-tips": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/resume-examples/skilled-trades": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/already-in-the-field": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/changing-careers": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/in-school": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/lane-finder": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/new-to-the-trades": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/start-here/ready-to-lead": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/terms": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 1
+    },
+    "/tools": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    },
+    "/top-10-trades": {
+      "status": 200,
+      "issues": [],
+      "jsonld_blocks": 2
+    }
+  },
+  "issues": [],
+  "ok": true
+}
