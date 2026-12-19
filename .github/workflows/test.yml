@@ -23,6 +23,23 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Check rendered candidate against public inventory
+        run: |
+          node --import tsx tools/visual/serve-review.mjs 5173 > "$RUNNER_TEMP/ecgf-server.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5173/robots.txt >/dev/null
+          python3 tools/ecgf/audit.py --candidate
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            python3 tools/ecgf/structured_gate.py "$RUNNER_TEMP/ecgf-structured-data.json"
+          fi
+      - name: Preserve route-by-route structured-data evidence
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ecgf-structured-data
+          path: ${{ runner.temp }}/ecgf-structured-data.json
+          if-no-files-found: error
+          retention-days: 90
       - run: node tools/pr186/check-worker-size.mjs
 
   # Same pipeline, same commit: after tests pass on a push to main, wait for
