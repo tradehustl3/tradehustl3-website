@@ -1,3 +1,4 @@
+import type { CriticalResumeGateResult } from "./resume-quality-hard-gate";
 import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
@@ -99,6 +100,7 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv {
 }
 
 export interface ResumeBuilderDependencies {
+  finalResumeGate?: (draft: GeneratedResume, intake: unknown, title: string) => CriticalResumeGateResult;
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
   /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
@@ -3899,6 +3901,7 @@ async function generateResume(
   const generationId = crypto.randomUUID();
   const newObjectKeys = generationObjectKeys(user.userId, resumeId, generationId);
   const configuredModel = resumeAiModel(env);
+  let gate: CriticalResumeGateResult | undefined;
   try {
     let generated: ResumeModelResult;
     try {
@@ -3916,6 +3919,15 @@ async function generateResume(
       }
       generated = recovered;
     }
+
+    // A rejected draft must never become a paid correction on retry. Validate
+    // before rendering or committing generated_json, inside the refund path.
+    gate = dependencies.finalResumeGate?.(generated.resume, JSON.parse(resume.intake_json), resume.title);
+    if (gate && !gate.ready) {
+      throw new ResumeGenerationError("QUALITY_GATE_FAILED", "Final resume check failed.", gate.issues);
+    }
+    const hardened = gate && JSON.stringify(gate.resume) !== JSON.stringify(generated.resume);
+    if (gate) generated.resume = { ...generated.resume, ...gate.resume };
 
     let docx: Uint8Array;
     let pdf: Uint8Array;
@@ -3984,6 +3996,7 @@ async function generateResume(
       runsTotal: RESUME_TOTAL_AI_RUNS,
       correctionsRemaining: entitlement ? Math.max(0, RESUME_TOTAL_AI_RUNS - runsUsed) : 0,
       previewUrl: `/api/resume-builder/resumes/${resumeId}/files/preview`,
+      ...(hardened && gate ? { qualityHardened: true, qualityScore: gate.score } : {}),
       sourceRecovery: generated.model === "verified-source-recovery",
       downloads: entitlement ? {
         pdf: `/api/resume-builder/resumes/${resumeId}/files/pdf`,
@@ -4020,6 +4033,15 @@ async function generateResume(
       ).bind(entitlement.entitlement_id));
     }
     await env.DB.batch(failureStatements);
+    if (gate && !gate.ready) {
+      return json({
+        ok: false, code: "QUALITY_GATE_FAILED", retryable: false, action: "return_to_intake",
+        paymentSafe: true, runConsumed: false, qualityScore: gate.score,
+        issues: gate.issues, missing: gate.issues,
+        intakeUrl: `${INTAKE_PATH}?resume_id=${encodeURIComponent(resumeId)}`,
+        message: "HUSTL3 BOT stopped this draft because it is not complete enough to show as a paid-quality preview. Review the intake and rebuild.",
+      }, 422);
+    }
     return json({
       ok: false,
       code: failure.code,
