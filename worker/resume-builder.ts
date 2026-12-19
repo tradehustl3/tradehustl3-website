@@ -1,3 +1,4 @@
+import { evaluateCriticalResumeGate } from "./resume-quality-hard-gate";
 import { withCustomerScope } from './resume-presentation-content';
 import { isCareerTrack, isTemplateKey, normalizeTemplate, storedStyle, trackForTemplate, type TemplateKey } from './resume-templates';
 import { customizeResume } from './resume-customization';
@@ -124,6 +125,7 @@ function preservationDependencies(
 ): ResumeBuilderDependencies {
   return {
     ...dependencies,
+    finalResumeGate: evaluateCriticalResumeGate,
     geminiFetch: wrapGeminiFetch(dependencies.geminiFetch ?? fetch, strictNumericRetry),
     anthropicFetch: wrapAnthropicFetch(dependencies.anthropicFetch ?? fetch, strictNumericRetry),
   };
@@ -953,52 +955,6 @@ async function enforceCheckoutQualityGate(
   }
 }
 
-async function hardenSuccessfulGeneration(
-  response: Response,
-  env: ResumeBuilderEnv,
-  dependencies: ResumeBuilderDependencies,
-  resumeId: string,
-): Promise<Response> {
-  if (!response.ok) return response;
-  try {
-    const gate = await hardenGeneratedResumePackage(env, dependencies, resumeId);
-    if (!gate.ready) {
-      return rewrittenJson(response, {
-        ok: false,
-        code: "QUALITY_GATE_FAILED",
-        retryable: false,
-        action: "return_to_intake",
-        paymentSafe: true,
-        runConsumed: false,
-        qualityScore: gate.score,
-        issues: gate.issues,
-        missing: gate.issues,
-        intakeUrl: `/resume-builder/intake?resume_id=${encodeURIComponent(resumeId)}`,
-        message: "HUSTL3 BOT stopped this draft because it is not complete enough to show as a paid-quality preview. Review the intake and rebuild.",
-      }, 422);
-    }
-    if (!gate.changed) return response;
-    const payload = await responseJson(response) ?? {};
-    return rewrittenJson(response, {
-      ...payload,
-      qualityHardened: true,
-      qualityScore: gate.score,
-      message: "Your protected preview passed the final completeness gate and is ready to review.",
-    });
-  } catch (error) {
-    console.error("Resume post-generation hardening failed", errorKind(error));
-    return rewrittenJson(response, {
-      ok: false,
-      code: "QUALITY_GATE_ERROR",
-      retryable: true,
-      action: "retry_generation",
-      paymentSafe: true,
-      runConsumed: false,
-      message: "The resume was generated, but the final quality verification could not finish. No payment can open until verification succeeds.",
-    }, 503);
-  }
-}
-
 /**
  * Keeps the proven Resume Builder backend intact while adding protections:
  * 1) uploaded resumes establish an immutable canonical source record before AI enrichment;
@@ -1176,10 +1132,6 @@ export async function handleResumeBuilderRoute(
     return augmentResumeWithCoverLetter(first, env, resumePathMatch[1]);
   }
 
-  if (generatePath && generationPathMatch && first.ok) {
-    return hardenSuccessfulGeneration(first, env, dependencies, generationPathMatch[1]);
-  }
-
   if (!generatePath || !retryRequest || first.status !== 422) return first;
   const firstFailure = await responseJson(first);
   if (firstFailure?.code !== "UNSUPPORTED_NUMERIC_CLAIM") return first;
@@ -1193,9 +1145,6 @@ export async function handleResumeBuilderRoute(
   if (!retry) return null;
   if (retry.status === 429) return handleRateLimitedGeneration(retry, env, retryRateLimitPolicy);
   await refundUnpaidPreviewLimitOnFailure(retry, env, retryRateLimitPolicy);
-  if (retry.ok && generationPathMatch) {
-    return hardenSuccessfulGeneration(retry, env, dependencies, generationPathMatch[1]);
-  }
   if (retry.status !== 422) return retry;
   const retryFailure = await responseJson(retry);
   if (retryFailure?.code !== "UNSUPPORTED_NUMERIC_CLAIM") return retry;

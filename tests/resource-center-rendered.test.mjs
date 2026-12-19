@@ -43,6 +43,12 @@ test("/resources renders the hub with trades, credentials, and sourced BLS data"
   assert.match(html, /href="\/resume-examples#automotive-diesel-fleet-maintenance"/);
   assert.equal((html.match(/role="img" aria-label="Key credential: /g) ?? []).length, 14, "one key-credential badge per trade");
   assert.match(html, /aria-label="Key credential: EPA Section 608 Technician Certification \(Certification, Federal rule\)"/);
+  const gallery = html.slice(html.indexOf('id="trades-title"'), html.indexOf('id="cred-title"'));
+  assert.equal((gallery.match(/<img\b/g) ?? []).length, 14);
+  for (const card of ["epa-608", "georgia-plumbing", "cpo", "aws-membership", "twic", "cdl"]) {
+    assert.ok(gallery.includes(`/credentials/${card}.webp`), card);
+  }
+  assert.match(gallery, /AWS membership only/);
   assert.match(html, /587,000/);
   assert.match(html, /https:\/\/www\.bls\.gov\/ooh\/construction-and-extraction\//);
   assert.match(html, /should not be added together/);

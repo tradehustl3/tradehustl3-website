@@ -9,7 +9,7 @@ import { sqliteD1 } from "../../tests/helpers/sqlite-d1.ts";
 
 const worker = (await import(pathToFileURL(resolve("dist/server/index.js")).href)).default;
 const { DB } = sqliteD1();
-const contentTypes = { ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
+const contentTypes = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
 async function asset(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname);
   for (const directory of ["dist/client", "public"]) {
@@ -30,6 +30,30 @@ const server = createServer(async (incoming, outgoing) => {
     // that order here; the SSR fetch handler alone does not serve /_next files.
     let response = incoming.method === "GET" ? await asset(request) : null;
     if (response?.status === 404) response = null;
+    // Fictional, local-only one-page package. No customer session or live files.
+    const sample = "/api/resume-builder/resumes/layout-sample";
+    if (incoming.method === "GET" && url.pathname === sample) {
+      response = Response.json({ ok: true, resume: {
+        resumeId: "layout-sample", title: "HVAC Supervisor", trade: "HVAC & Refrigeration",
+        status: "ready", theme: "plain", generationTrack: "lead", paid: false,
+        runsUsed: 1, runsTotal: 4, correctionsRemaining: 0, downloads: null,
+        previewUrl: sample + "/files/preview", bulletEditor: [],
+        qualityScore: { total: 92, label: "Strong", issues: [], dimensions: {} },
+        coverLetter: { included: true, available: true, generated: false, previewUrl: null,
+          correctionsRemaining: 0, downloads: null, companyName: "", hiringManager: "", targetJobTitle: "HVAC Supervisor" },
+      } });
+    } else if (incoming.method === "GET" && url.pathname === sample + "/files/preview") {
+      const { PDFDocument } = await import("pdf-lib");
+      const pdf = await PDFDocument.create();
+      const sheet = pdf.addPage([612, 792]);
+      sheet.drawText("Jordan Smith", { x: 44, y: 735, size: 24 });
+      sheet.drawText("HVAC Supervisor   /   Sample preview", { x: 44, y: 710, size: 13 });
+      sheet.drawText("TECHNICAL & OPERATIONS COMPETENCIES", { x: 44, y: 656, size: 14 });
+      sheet.drawText("HVAC diagnostics   /   Preventive maintenance   /   Crew scheduling", { x: 44, y: 628, size: 12 });
+      sheet.drawText("CERTIFICATIONS", { x: 44, y: 584, size: 14 });
+      sheet.drawText("HVAC Excellence", { x: 44, y: 558, size: 12 });
+      response = new Response(await pdf.save(), { headers: { "Content-Type": "application/pdf" } });
+    }
     // The review browser can test guest reads and telemetry locally. All other
     // writes are blocked so even an accidental real email cannot leave here.
     if (!response && url.pathname.startsWith("/api/") && incoming.method !== "GET" && url.pathname !== "/api/resume-builder/funnel-events") {

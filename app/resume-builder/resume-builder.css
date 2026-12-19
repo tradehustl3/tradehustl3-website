@@ -991,14 +991,14 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 
   /* What you get: sample full width on top, numbered steps under it. */
   .rb-start-page .rb-start-value {
-    padding: 18px 16px 16px;
+    padding: 12px 8px 16px;
     border: 1px solid #d6e2ee;
     border-radius: 14px;
     background: linear-gradient(180deg, #f8fbff, #eef4fa);
     box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4;
   }
   .rb-start-page .rb-start-value-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .rb-start-page .rb-start-sample { width: min(100%, 300px); justify-self: center; }
+  .rb-start-page .rb-start-sample { width: min(100%, 480px); justify-self: center; }
   .rb-start-page .rb-start-sample img {
     border-color: #c9d6e3;
     border-radius: 6px;
@@ -1203,4 +1203,261 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-intake-page .rb-trade-card,
   .rb-intake-page .rb-level-card,
   .rb-intake-page .rb-chip { transform: none; }
+}
+
+/* Keep the paper square to the reader. Put depth behind it and the actions. */
+.rb-start-page .rb-start-sample {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rb-start-page .rb-start-sample figcaption {
+  order: -1;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #163659;
+}
+.rb-start-page .rb-sample-open { display: flex; flex-direction: column; align-items: center; }
+.rb-start-page .rb-sample-open > span {
+  order: -1;
+  margin: 0 auto 16px;
+  padding: 8px 20px;
+  border-radius: 12px;
+  color: white;
+  background: #123763;
+  box-shadow: inset 0 2px #335782, 0 4px #051d3c, 0 7px 12px #112d5026;
+  text-decoration: none;
+}
+@media (min-width: 721px) {
+  .rb-start-page .rb-centered-stage { padding: 24px clamp(16px, 3vw, 48px) 96px; }
+  .rb-start-page .rb-start-card {
+    width: min(100%, 1136px);
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-rows: repeat(7, max-content) 1fr;
+    column-gap: clamp(18px, 3vw, 42px);
+    align-items: start;
+    padding: clamp(18px, 2.5vw, 34px);
+    border-radius: 20px;
+    box-shadow: 0 3px #dce8f4, 0 7px #a3bad2, 0 20px 36px -12px #133a6052;
+  }
+  .rb-start-page .rb-start-card > * { min-width: 0; }
+  .rb-start-page .rb-start-value, .rb-start-page .rb-start-value-row { display: contents; }
+  .rb-start-page .rb-start-value-row > div { margin-top: 24px; }
+  .rb-start-page .rb-start-sample {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding: 16px clamp(12px, 1.5vw, 24px) 26px;
+    background: linear-gradient(145deg, #f1f7ff, #d6e6f6);
+    border: 1px solid #c4d7ea;
+    border-radius: 16px;
+    box-shadow: inset 0 2px 5px #173b6021, 0 2px white;
+  }
+  .rb-start-page .rb-start-sample img {
+    box-shadow: 2px 3px #bccfe2, 4px 6px white, 6px 9px #a6bdd6, 10px 17px 24px -8px #173b6066;
+  }
+  .rb-start-page .rb-guest-start .rb-button-primary,
+  .rb-start-page .rb-account-ready .rb-button-primary {
+    min-height: 54px;
+    white-space: normal;
+    box-shadow: inset 0 2px 1px #ff7676, 0 5px #850819, 0 10px 16px #17070b33;
+  }
+  .rb-start-page .rb-guest-start .rb-form-note { margin-top: 14px; }
+  .rb-start-page .rb-start-next-title { font-size: 18px; }
+  .rb-start-page .rb-start-next { font-size: 15px; line-height: 1.5; }
+  .rb-start-page .rb-start-next li + li { margin-top: 10px; }
+}
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .rb-start-page .rb-sample-open:hover img { transform: translateY(-2px); }
+  .rb-start-page .rb-sample-open:active > span,
+  .rb-start-page .rb-guest-start .rb-button-primary:active,
+  .rb-start-page .rb-account-ready .rb-button-primary:active { transform: translateY(3px); }
+}
+
+/* Intake only. Blueprint lines stay behind the opaque work surfaces. */
+.rb-page.rb-intake-page {
+  background:
+    linear-gradient(90deg, #2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(135deg, #c3daf1, #f2f8ff 48%, #c8def4) top / 100% 960px no-repeat,
+    #e1edf9;
+}
+.rb-intake-page .rb-wiz-intro {
+  position: relative;
+  margin-top: clamp(16px, 2vw, 28px);
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  border-left: 6px solid var(--rb-red);
+  background:
+    linear-gradient(101deg, #f8fcff 54%, #e2f1ffed 76%, transparent 76%),
+    repeating-linear-gradient(135deg, #ffffff0d 0 2px, transparent 2px 12px),
+    linear-gradient(145deg, #214d7d, #071d39);
+  box-shadow: inset 0 2px #fff8, 0 4px #92adcb, 0 12px 22px -10px #12385d66;
+}
+.rb-intake-page .rb-wiz-intro > p { margin-top: 8px; }
+.rb-intake-page .rb-start-grid { margin-top: 18px; }
+.rb-intake-page .rb-start-upload .rb-button { white-space: normal; max-width: 100%; }
+.rb-intake-page .rb-start-sample {
+  margin-top: 22px;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #bfd4e9;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f1f7ff, #d6e6f6);
+  box-shadow: inset 0 2px 5px #173b6021, 0 3px #aec6df;
+}
+.rb-intake-page .rb-start-sample figcaption {
+  order: -1;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rb-navy);
+}
+.rb-intake-page .rb-sample-open { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.rb-intake-page .rb-sample-open img {
+  max-width: 500px;
+  box-shadow: 2px 3px #bccfe2, 4px 6px white, 6px 9px #a6bdd6, 10px 17px 24px -8px #173b6066;
+}
+.rb-intake-page .rb-sample-open > span {
+  order: -1;
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: white;
+  background: #123763;
+  box-shadow: inset 0 2px #335782, 0 4px #051d3c, 0 7px 12px #112d5026;
+  font-size: 15px;
+  text-decoration: none;
+}
+.rb-intake-page .rb-sample-dialog-heading { flex-wrap: wrap; }
+.rb-intake-page .rb-sample-readable { overflow-wrap: anywhere; }
+@media (min-width: 901px) {
+  .rb-intake-page .rb-wiz-intro { padding-right: 29%; }
+  .rb-intake-page .rb-wiz-intro::after {
+    content: "";
+    position: absolute;
+    inset: 10% 2% 10% auto;
+    width: 18%;
+    background: url("/optimized/th3-logo-header.webp") center / contain no-repeat;
+    filter: drop-shadow(0 6px 3px #020f2480);
+  }
+}
+@media (max-width: 900px) {
+  .rb-intake-page .rb-wiz-intro {
+    background: linear-gradient(96deg, #f8fcff 55%, #e4f1ff 88%, #b8d3ed 88%, #d2e7fb 94%, #15395c 94%);
+    padding-right: 16%;
+  }
+  .rb-intake-page .rb-wiz-intro h1 { font-size: clamp(24px, 5vw, 32px); }
+  .rb-intake-page .rb-wiz-intro h1 span { display: inline; }
+  /* Keep the trade choices close to the start controls on narrow screens. */
+  .rb-intake-page .rb-start-sample { padding: 12px 8px 18px; }
+  .rb-intake-page .rb-sample-open { flex-direction: row; justify-content: center; gap: 16px; }
+  .rb-intake-page .rb-sample-open img { width: clamp(56px, 20%, 90px); }
+  .rb-intake-page .rb-sample-open > span { order: 0; padding-inline: 10px; }
+}
+@media (min-width: 721px) {
+  .rb-intake-page .rb-wiz-progress { box-shadow: 0 4px #b0c7df, 0 10px 18px -10px #15395c55; }
+  .rb-intake-page .rb-wiz-main {
+    border-radius: 18px;
+    box-shadow: 0 3px #dce8f4, 0 7px #a3bad2, 0 20px 36px -12px #133a6052;
+  }
+  .rb-intake-page .rb-start-upload > .rb-button { min-height: 54px; box-shadow: 0 4px #123763; }
+  .rb-intake-page .rb-start-upload > .rb-button-primary { box-shadow: inset 0 2px #ff7676, 0 5px #850819; }
+  .rb-intake-page :is(.rb-trade-card, .rb-level-card) { box-shadow: 0 3px #c3d3e4; }
+  .rb-intake-page :is(.rb-trade-card-on, .rb-level-card-on) { box-shadow: 0 0 0 1px var(--rb-red), 0 4px #b3141b; }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .rb-intake-page .rb-sample-open:active > span { transform: translateY(3px); }
+}
+
+/* Review workspace: raised shell, flat protected document. */
+.rb-page.rb-review-page {
+  background:
+    linear-gradient(90deg, #2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(#2454860b 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at top, #f7fbff, #dceaf9 75%) top / 100% 1100px no-repeat,
+    #dceaf9;
+}
+.rb-review-page :is(.rb-review-topbar, .rb-preview-panel, .rb-review-sidebar > *, .rb-quality-card, .rb-bullet-editor, .rb-first-build) {
+  border-color: #bdd0e3;
+  border-radius: 16px;
+  box-shadow: inset 0 2px #ffffffad, 0 3px #c5d8eb, 0 6px #91abc5, 0 16px 24px -10px #15395c47;
+}
+.rb-review-page .rb-review-topbar {
+  align-items: center;
+  padding: 14px 22px;
+  border-left: 5px solid var(--rb-red);
+  background: linear-gradient(108deg, #fff 48%, #edf6ff 48%, #d6eaff);
+}
+.rb-review-topbar h1 { overflow-wrap: anywhere; text-shadow: 0 2px #dae7f4; }
+.rb-review-page .rb-review-sidebar { gap: 22px; }
+.rb-review-page .rb-preview-panel { background: linear-gradient(#fff, #e3eef9 270px, #c9dbed); }
+.rb-review-page .rb-preview-tabs {
+  margin: 0;
+  padding: 8px;
+  border-radius: 0;
+  background: linear-gradient(112deg, #061827, #103b61);
+}
+.rb-review-page .rb-preview-tabs .rb-button { min-height: 44px; color: #fff; }
+.rb-review-page .rb-preview-tabs .rb-button[aria-selected="true"],
+.rb-review-page .rb-preview-tabs .rb-button:hover:not(:disabled) {
+  background: white;
+  color: var(--rb-navy);
+  box-shadow: inset 0 -3px var(--rb-red), 0 3px 0 #03182c;
+}
+.rb-review-page .rb-preview-toolbar { flex-wrap: wrap; gap: 0 12px; min-height: 44px; }
+.rb-review-jumps { display: flex; gap: 14px; margin-left: auto; }
+.rb-review-jumps a, .rb-preview-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #103f70;
+  text-underline-offset: 4px;
+}
+.rb-review-page :is(#review-preview, #review-settings, #review-quality) { scroll-margin-top: 14px; }
+.rb-review-page .rb-adjust > summary { justify-content: space-between; gap: 8px; background: #edf6ff; }
+.rb-review-page .rb-adjust > summary::after { content: "+"; font-size: 20px; }
+.rb-review-page .rb-adjust[open] > summary::after { content: "−"; }
+.rb-review-page .rb-pdf-controls { justify-content: center; padding: 6px 4px 12px; background: transparent; font-variant-numeric: tabular-nums; }
+.rb-review-page .rb-pdf-pages { min-width: 0; box-shadow: 0 2px #afc4d9, 0 5px white, 0 7px #96b2cc, 0 12px 16px -6px #10355b55; }
+.rb-review-page :is(.rb-carousel-arrow, .rb-pdf-controls button, .rb-adjust > summary):not(:disabled):not(:focus-visible) {
+  box-shadow: inset 0 2px #ffffff40, 0 3px #8faac4, 0 6px 9px -4px #14375c40;
+}
+.rb-review-page .rb-button-primary:not(:disabled):not(:focus-visible):not([role="tab"]) {
+  box-shadow: inset 0 2px #ffffff38, 0 4px #97121b, 0 9px 14px -6px #95142166;
+}
+.rb-review-page :is(.rb-button-primary, .rb-carousel-arrow, .rb-adjust > summary, .rb-pdf-controls button):active:not(:disabled) { transform: translateY(2px); }
+@media (min-width: 1041px) {
+  .rb-review-page .rb-review-grid { grid-template-columns: minmax(0, 1fr) clamp(360px, 32vw, 420px); gap: 24px; }
+  .rb-review-page .rb-preview-panel .rb-carousel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .rb-review-page .rb-preview-panel .rb-carousel-stage { grid-column: 1 / -1; }
+  .rb-review-page .rb-preview-panel .rb-carousel-dots { padding-right: 14px; }
+}
+@media (max-width: 720px) {
+  .rb-review-page .rb-review-workspace { width: calc(100% - 20px); margin-top: 12px; }
+  .rb-review-page .rb-review-topbar { flex-direction: row; gap: 8px; margin-bottom: 16px; padding: 12px; }
+  .rb-review-page .rb-review-topbar h1 { font-size: 21px; }
+  .rb-review-page .rb-review-topbar .rb-kicker { margin-bottom: 2px; font-size: 10px; }
+  .rb-review-page .rb-review-topbar > div:first-child > span { font-size: 13px; }
+  .rb-review-page .rb-run-meter { width: 94px; }
+  .rb-review-page .rb-run-meter small, .rb-review-page .rb-preview-panel .rb-carousel-title span { display: none; }
+  .rb-review-page .rb-preview-tabs { padding: 6px; }
+  .rb-review-page .rb-preview-tabs .rb-button { min-width: 0; padding-inline: 4px; }
+  .rb-review-page .rb-preview-toolbar { justify-content: center; padding-inline: 8px; font-size: 12px; }
+  .rb-review-page .rb-preview-toolbar:has(.rb-review-jumps) > div { padding-top: 6px; }
+  .rb-review-jumps { justify-content: space-around; width: 100%; }
+  .rb-review-page .rb-carousel-bar { padding: 4px 8px 0; gap: 4px; }
+  .rb-review-page .rb-carousel-title small { font-size: 12px; }
+  .rb-review-page .rb-carousel-dot { width: 44px; }
+  .rb-review-page .rb-carousel-status { justify-content: center; padding-bottom: 0; }
+  .rb-review-page .rb-pdf-controls { gap: 6px; font-size: 14px; }
+  .rb-review-page .rb-pdf-controls button { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rb-review-page :is(.rb-button-primary, .rb-carousel-arrow, .rb-adjust > summary, .rb-pdf-controls button):active:not(:disabled) { transform: none; }
 }

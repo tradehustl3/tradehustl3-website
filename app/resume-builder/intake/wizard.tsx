@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleResume } from "../sample-resume";
 import { brandText } from "../../brand-text";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Hustl3Bot } from "../hustl3-bot";
@@ -944,18 +945,13 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           onClick={startFromScratch} disabled={importBusy}>
           Start from scratch
         </button>
-        <p className="rb-section-hint">Answer a few guided questions about your trade and field experience.</p>
+        <p className="rb-section-hint">Choose your trade, then tell us about your experience.</p>
       </>
     );
 
     return (
       <>
         <h1 ref={headingRef} tabIndex={-1}>How do you want to start?</h1>
-        <p className="rb-wiz-lead">
-          {guest
-            ? "Start from scratch with the guided intake, no email needed yet. Or save with your email and upload the resume you already have."
-            : "Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake."}
-        </p>
         <div className="rb-start-grid">
           <section className="rb-start-upload" aria-labelledby="upload-title">
             {/* Guests start from scratch first: it needs no email, while upload does. */}
@@ -965,8 +961,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               <div className="rb-upload-zone rb-guest-upload">
                 <strong id="upload-title">Upload your existing resume</strong>
                 <p>
-                  Save your progress with your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
-                  history, dates, trade direction, skills, certifications, and education, and shows only what needs fixing.
+                  Verify your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT fills in your details for you to review.
                 </p>
                 <button type="button" className="rb-button rb-button-secondary" onClick={() => openSavePrompt("upload")}>
                   Save and upload resume
@@ -1032,6 +1027,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             )}
             {guest ? null : <p className="rb-or-divider"><span>OR</span></p>}
             {guest ? null : scratchChoice}
+            <SampleResume />
           </section>
 
           <section className="rb-start-trades" aria-labelledby="trade-select-title">

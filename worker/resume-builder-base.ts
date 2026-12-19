@@ -1,3 +1,4 @@
+import type { CriticalResumeGateResult } from "./resume-quality-hard-gate";
 import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
@@ -29,6 +30,7 @@ import {
   sendGa4Event,
 } from "./ga4-measurement-protocol";
 import { groundResumePrefill } from "./resume-extraction-grounding";
+import { careerStage, scrubResumeFiller, stageGuidance, tradeEmphasis } from "./resume-writing-guidance";
 import { serverUploadReview } from "./resume-upload-requirements";
 import { INTAKE_SCHEMA_VERSION, intakeSchemaVersion } from "../app/resume-builder/intake/wizard-data";
 import { createResumeDocx, createResumePdf, GeneratedResume, ResumeTheme } from "./resume-documents";
@@ -45,6 +47,7 @@ import {
   groundingAuditFromSource,
   mapResumeHeaderAndSkills,
   repairResumeFromSource,
+  sourceCredentialList,
   scoreResume,
   sourceFactCatalog,
   type ModelClaimSource,
@@ -97,6 +100,7 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv {
 }
 
 export interface ResumeBuilderDependencies {
+  finalResumeGate?: (draft: GeneratedResume, intake: unknown, title: string) => CriticalResumeGateResult;
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
   /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
@@ -2879,7 +2883,9 @@ Evidence rules:
 - Never invent or infer employers, dates, historical titles, certifications, licenses, tools, metrics, education, duties, leadership, results, scope, or years of experience.
 - A desired target title does not prove the candidate previously held that title.
 - Do not attach overall years of experience to a specific employer, role, or duty unless the intake dates prove it.
-- Preserve official credential names. Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
+- Preserve official credential names. Never add a level, class, type, endorsement, or hour count the customer did not give (EPA 608 is not EPA 608 Universal; CDL is not CDL Class A; OSHA 10 is not OSHA 30). A credential the customer is working toward or pursuing is not held: never list it in certifications; mention it only as in progress in additionalInformation, using their wording.
+- Never add a job, employer, or work history entry the customer did not give. Never add a welding process, control system, or other trade term (TIG, MIG, PLC, RTU) they did not mention.
+- Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
 - Do not add classifications to named software or equipment. For example, write "managed work orders in Salesforce" unless the intake explicitly calls it a CMMS.
 - Every number in the resume must appear in the structured intake, sourceResumeText, or customer correction.
 
@@ -2889,6 +2895,10 @@ Writing rules:
 - Improve organization and wording without adding facts.
 - Do not use first-person pronouns.
 - Use concise, specific trade language and strong action verbs. Avoid "offers," "background includes," "responsible for," filler, and keyword stuffing.
+- Banned words and phrases: results-driven, results-oriented, synergy, team player, go-getter, self-starter, passionate, hard-working, highly motivated, dynamic, proven track record, leverage, utilize. Write like a respected lead tech describing a coworker: plain, specific, and proud of the work.
+- Experience bullets: start with a strong past-tense verb (present tense for a current job), then the task or system, then the technical detail, then verified scope or result when the customer gave one. Without a number, use honest scope words from their facts (residential, commercial, multi-site, solo, on call), never invented figures. Don't start two bullets in the same role with the same verb.
+- Weave the posting's keywords in only where they truthfully describe the customer's facts. Never repeat a keyword just to match.
+- CAREER STAGE and TRADE EMPHASIS in the request change emphasis and order only. They never add a fact, title, skill, or credential.
 - Avoid repeating the same wording in the summary and experience bullets.
 - Build the strongest truthful version possible; never manufacture impact to make sparse intake sound stronger.
 - Keep the finished content suitable for a one-to-two-page resume.
@@ -3049,10 +3059,12 @@ function resumeUserPrompt(
   const compactIntake = JSON.stringify(compactModelValue(intake));
   const verifiedFacts = JSON.stringify(sourceFactCatalog(canonicalSourceRecord(intake, resume.title, resume.trade), correctionRequest));
   const systemProfile = resumeSystemProfile(resumeTrack(resume));
+  const source = canonicalSourceRecord(intake, resume.title, resume.trade);
+  const guidance = `CAREER STAGE:\n${stageGuidance(careerStage(intake, source.roles.length))}\n\nTRADE EMPHASIS:\n${tradeEmphasis(resume.trade)}`;
   if (correctionRequest) {
-    return `Revise the current resume using only the requested correction and original intake. Preserve accurate content not affected by the correction.\n\nRESUME SYSTEM:\n${systemProfile}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}\n\nCURRENT RESUME:\n${JSON.stringify(compactModelValue(prior))}\n\nCUSTOMER CORRECTION:\n${correctionRequest}`;
+    return `Revise the current resume using only the requested correction and original intake. Preserve accurate content not affected by the correction.\n\nRESUME SYSTEM:\n${systemProfile}\n\n${guidance}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}\n\nCURRENT RESUME:\n${JSON.stringify(compactModelValue(prior))}\n\nCUSTOMER CORRECTION:\n${correctionRequest}`;
   }
-  return `Create the resume from this verified intake.\n\nTRADE TRACK:\n${resume.trade}\n\nRESUME SYSTEM:\n${systemProfile}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}`;
+  return `Create the resume from this verified intake.\n\nTRADE TRACK:\n${resume.trade}\n\nRESUME SYSTEM:\n${systemProfile}\n\n${guidance}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}`;
 }
 
 function parseModelResume(raw: string): unknown {
@@ -3344,7 +3356,8 @@ function validateModelResume(
     );
   }
   const source = canonicalSourceRecord(intake, resume.title, resume.trade);
-  let generated = mapResumeHeaderAndSkills(validation.resume, source, resume.trade, !correctionRequest);
+  // Filler words are removed before any check, so a clean draft is what gets validated and stored.
+  let generated = scrubResumeFiller(mapResumeHeaderAndSkills(validation.resume, source, resume.trade, !correctionRequest));
   let guardFlags = unsupportedNumbers(generated, intake, resume.title, correctionRequest);
   const initialGuardFlags = guardFlags;
   const firstIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest));
@@ -3581,7 +3594,7 @@ function recoverUploadedResume(resume: ResumeRecord): ResumeModelResult | null {
     },
     summary: source.narrativeFacts[0] || `${source.roles[0].jobTitle} with documented skilled trades experience.`,
     skills,
-    certifications: Array.from(new Set([...source.certifications, ...source.licenses]))
+    certifications: sourceCredentialList([...source.certifications, ...source.licenses])
       .map((name) => ({ name })),
     experience: source.roles.map((role) => ({
       jobTitle: role.jobTitle,
@@ -3888,6 +3901,7 @@ async function generateResume(
   const generationId = crypto.randomUUID();
   const newObjectKeys = generationObjectKeys(user.userId, resumeId, generationId);
   const configuredModel = resumeAiModel(env);
+  let gate: CriticalResumeGateResult | undefined;
   try {
     let generated: ResumeModelResult;
     try {
@@ -3905,6 +3919,15 @@ async function generateResume(
       }
       generated = recovered;
     }
+
+    // A rejected draft must never become a paid correction on retry. Validate
+    // before rendering or committing generated_json, inside the refund path.
+    gate = dependencies.finalResumeGate?.(generated.resume, JSON.parse(resume.intake_json), resume.title);
+    if (gate && !gate.ready) {
+      throw new ResumeGenerationError("QUALITY_GATE_FAILED", "Final resume check failed.", gate.issues);
+    }
+    const hardened = gate && JSON.stringify(gate.resume) !== JSON.stringify(generated.resume);
+    if (gate) generated.resume = { ...generated.resume, ...gate.resume };
 
     let docx: Uint8Array;
     let pdf: Uint8Array;
@@ -3973,6 +3996,7 @@ async function generateResume(
       runsTotal: RESUME_TOTAL_AI_RUNS,
       correctionsRemaining: entitlement ? Math.max(0, RESUME_TOTAL_AI_RUNS - runsUsed) : 0,
       previewUrl: `/api/resume-builder/resumes/${resumeId}/files/preview`,
+      ...(hardened && gate ? { qualityHardened: true, qualityScore: gate.score } : {}),
       sourceRecovery: generated.model === "verified-source-recovery",
       downloads: entitlement ? {
         pdf: `/api/resume-builder/resumes/${resumeId}/files/pdf`,
@@ -4009,6 +4033,15 @@ async function generateResume(
       ).bind(entitlement.entitlement_id));
     }
     await env.DB.batch(failureStatements);
+    if (gate && !gate.ready) {
+      return json({
+        ok: false, code: "QUALITY_GATE_FAILED", retryable: false, action: "return_to_intake",
+        paymentSafe: true, runConsumed: false, qualityScore: gate.score,
+        issues: gate.issues, missing: gate.issues,
+        intakeUrl: `${INTAKE_PATH}?resume_id=${encodeURIComponent(resumeId)}`,
+        message: "HUSTL3 BOT stopped this draft because it is not complete enough to show as a paid-quality preview. Review the intake and rebuild.",
+      }, 422);
+    }
     return json({
       ok: false,
       code: failure.code,

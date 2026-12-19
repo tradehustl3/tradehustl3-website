@@ -258,6 +258,19 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     source: "/educators",
   },
 
+  {
+    id: "book-or-builder",
+    topic: "start",
+    question: "Book or Resume Builder: which one do I need?",
+    answer:
+      "The book is the plan: 21 chapters on getting into a trade and moving up, a directory of 200 trades and a 90-Day Action Plan. " +
+      `Paperback $${AMAZON_PAPERBACK.price}, hardcover $${AMAZON_HARDCOVER.price}, and the Kindle, Google Play and direct PDF eBooks are $${DIRECT_EBOOK.price} each. The first 7 pages are a free sample. ` +
+      `The Resume Builder is the document: a resume and matching cover letter for a job you want now. The preview is free, and unlocking is ${RESUME_PRICE} one time.`,
+    keywords: ["book or builder", "book or resume", "book or the resume", "builder or book", "resume or book", "which one", "which do i need", "difference", "book vs", "vs resume", "both"],
+    links: [LINK.sample, LINK.startResume],
+    source: "/book",
+  },
+
   // Resume Builder
   {
     id: "what-is-resume-builder",
@@ -265,7 +278,7 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     question: "What is the Resume Builder?",
     answer:
       "A resume builder made for skilled trades. You answer guided questions or upload your old resume, see a free protected preview, and only pay if you like it.",
-    keywords: ["resume", "resume builder", "cv", "build a resume", "make a resume", "what is the resume"],
+    keywords: ["resume", "resume builder", "cv", "build a resume", "build my resume", "make a resume", "make my resume", "what is the resume"],
     links: [LINK.startResume, LINK.resumeExamples],
     source: "/resume-builder/start",
   },
@@ -335,7 +348,7 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
     question: "Will it make things up on my resume?",
     answer:
       "No. It works only from what you give it. It matches your real experience to the job you want, but it doesn't add jobs, certifications or skills you didn't enter. Check every fact on your preview before you pay.",
-    keywords: ["make up", "fake", "lie", "invent", "accurate", "true", "honest", "exaggerate"],
+    keywords: ["make up", "make things up", "fake", "lie", "invent", "invent experience", "add experience", "add certifications", "accurate", "true", "honest", "exaggerate", "inflate"],
     links: [LINK.aiDisclosure],
     source: "/resume-builder/ai-disclosure",
   },
@@ -496,20 +509,26 @@ export const HELP_ENTRIES: readonly HelpEntry[] = [
   },
 ];
 
-/** The quick picks the bot opens with, in order. */
-export const HELP_QUICK_PICKS: readonly { label: string; entryId: string }[] = [
-  { label: "Read the free book sample", entryId: "book-sample" },
-  { label: "Build my resume", entryId: "what-is-resume-builder" },
-  { label: "Book formats and prices", entryId: "book-formats-and-prices" },
-  { label: `What does ${RESUME_PRICE} get me?`, entryId: "resume-what-you-get" },
-  { label: "I'm a school or program", entryId: "schools-and-programs" },
-  { label: "Help with an order", entryId: "contact-support" },
+/**
+ * Chip set shown when the bot opens, in order. `id` is the stable analytics id:
+ * keep it when a label is reworded; change it (and bump HELP_CHIP_SET_VERSION)
+ * when a chip is swapped. Review rule: docs/help-bot-chips.md.
+ */
+export const HELP_CHIP_SET_VERSION = "v1";
+
+export const HELP_QUICK_PICKS: readonly { id: string; label: string; entryId: string }[] = [
+  { id: "build_resume", label: "Build my resume", entryId: "what-is-resume-builder" },
+  { id: "price", label: `What does ${RESUME_PRICE} get me?`, entryId: "resume-what-you-get" },
+  { id: "trust", label: "Will it invent experience?", entryId: "resume-no-made-up-facts" },
+  { id: "book_vs_builder", label: "Book or builder: which do I need?", entryId: "book-or-builder" },
+  { id: "new_start", label: "I'm new. Where do I start?", entryId: "new-to-the-trades" },
+  { id: "order_help", label: "Help with an order", entryId: "contact-support" },
 ];
 
 /** What the bot says when nothing in the knowledge base matches. */
 export const HELP_FALLBACK = {
   answer:
-    "I don't have an answer for that yet. Email support and a real person will reply, usually within two business days. Or pick one of these:",
+    "Let's get you to the right place. Email support and a real person will reply, usually within two business days. Or start with one of these:",
   links: [LINK.emailSupport, LINK.sample, LINK.startResume] as readonly HelpLink[],
 } as const;
 
