@@ -991,14 +991,14 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
 
   /* What you get: sample full width on top, numbered steps under it. */
   .rb-start-page .rb-start-value {
-    padding: 18px 16px 16px;
+    padding: 12px 8px 16px;
     border: 1px solid #d6e2ee;
     border-radius: 14px;
     background: linear-gradient(180deg, #f8fbff, #eef4fa);
     box-shadow: inset 0 2px #fff, 0 4px 0 #c3d3e4;
   }
   .rb-start-page .rb-start-value-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .rb-start-page .rb-start-sample { width: min(100%, 300px); justify-self: center; }
+  .rb-start-page .rb-start-sample { width: min(100%, 480px); justify-self: center; }
   .rb-start-page .rb-start-sample img {
     border-color: #c9d6e3;
     border-radius: 6px;
@@ -1203,4 +1203,75 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-intake-page .rb-trade-card,
   .rb-intake-page .rb-level-card,
   .rb-intake-page .rb-chip { transform: none; }
+}
+
+/* Keep the paper square to the reader. Put depth behind it and the actions. */
+.rb-start-page .rb-start-sample {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rb-start-page .rb-start-sample figcaption {
+  order: -1;
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #163659;
+}
+.rb-start-page .rb-sample-open { display: flex; flex-direction: column; align-items: center; }
+.rb-start-page .rb-sample-open > span {
+  order: -1;
+  margin: 0 auto 16px;
+  padding: 8px 20px;
+  border-radius: 12px;
+  color: white;
+  background: #123763;
+  box-shadow: inset 0 2px #335782, 0 4px #051d3c, 0 7px 12px #112d5026;
+  text-decoration: none;
+}
+@media (min-width: 721px) {
+  .rb-start-page .rb-centered-stage { padding: 24px clamp(16px, 3vw, 48px) 96px; }
+  .rb-start-page .rb-start-card {
+    width: min(100%, 1136px);
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+    grid-template-rows: repeat(7, max-content) 1fr;
+    column-gap: clamp(18px, 3vw, 42px);
+    align-items: start;
+    padding: clamp(18px, 2.5vw, 34px);
+    border-radius: 20px;
+    box-shadow: 0 3px #dce8f4, 0 7px #a3bad2, 0 20px 36px -12px #133a6052;
+  }
+  .rb-start-page .rb-start-card > * { min-width: 0; }
+  .rb-start-page .rb-start-value, .rb-start-page .rb-start-value-row { display: contents; }
+  .rb-start-page .rb-start-value-row > div { margin-top: 24px; }
+  .rb-start-page .rb-start-sample {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    padding: 16px clamp(12px, 1.5vw, 24px) 26px;
+    background: linear-gradient(145deg, #f1f7ff, #d6e6f6);
+    border: 1px solid #c4d7ea;
+    border-radius: 16px;
+    box-shadow: inset 0 2px 5px #173b6021, 0 2px white;
+  }
+  .rb-start-page .rb-start-sample img {
+    box-shadow: 2px 3px #bccfe2, 4px 6px white, 6px 9px #a6bdd6, 10px 17px 24px -8px #173b6066;
+  }
+  .rb-start-page .rb-guest-start .rb-button-primary,
+  .rb-start-page .rb-account-ready .rb-button-primary {
+    min-height: 54px;
+    white-space: normal;
+    box-shadow: inset 0 2px 1px #ff7676, 0 5px #850819, 0 10px 16px #17070b33;
+  }
+  .rb-start-page .rb-guest-start .rb-form-note { margin-top: 14px; }
+  .rb-start-page .rb-start-next-title { font-size: 18px; }
+  .rb-start-page .rb-start-next { font-size: 15px; line-height: 1.5; }
+  .rb-start-page .rb-start-next li + li { margin-top: 10px; }
+}
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .rb-start-page .rb-sample-open:hover img { transform: translateY(-2px); }
+  .rb-start-page .rb-sample-open:active > span,
+  .rb-start-page .rb-guest-start .rb-button-primary:active,
+  .rb-start-page .rb-account-ready .rb-button-primary:active { transform: translateY(3px); }
 }
