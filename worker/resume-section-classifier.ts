@@ -85,7 +85,7 @@ export function isCredentialEntity(value: string): boolean {
   const cleaned = cleanLine(value);
   if (!cleaned || headingSection(cleaned) || PROMPT_LIKE_RE.test(cleaned)) return false;
   if (splitCredentialLine(cleaned).length > 1) return false;
-  if (!CREDENTIAL_SIGNAL_RE.test(cleaned)) return false;
+  if (!/^hvac excellence$/i.test(cleaned) && !CREDENTIAL_SIGNAL_RE.test(cleaned)) return false;
   if (wordCount(cleaned) > 12) return false;
   if (/[.!?]$/.test(cleaned) && wordCount(cleaned) > 7) return false;
   if (CREDENTIAL_NARRATIVE_RE.test(cleaned)) return false;
