@@ -20,7 +20,8 @@ export default function IntakePage() {
                 email. Upload needs a saved account, so it is offered after the save. */}
             <h1>Build your trade resume <span>step by step.</span></h1>
             <p>
-              Start without an email. Verify your email to upload a resume or add work history before your free preview.
+              Start with your trade, skills and the job you want. No email needed yet. Save with your email to add work history
+              or upload a resume you already have, then see your free preview.
             </p>
           </section>
         )}
