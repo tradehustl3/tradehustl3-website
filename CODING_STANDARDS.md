@@ -17,8 +17,10 @@ Code that decides whether a resume fact is supported (the Suggestion check, cred
 - **Test data is labelled TEST-ONLY.** Synthetic answers, model replies and customer details appear only in tests, and say so in a comment.
 - **Do not change an expected value to make a test pass without saying why.** If reusing an existing rule changes what a test should expect, note the reason in the commit message and in the PR, so the reviewer can decide whether the rule or the test is wrong.
 - **Write the failing test first** for every behaviour change and every bug found in review (`/tdd`).
+- **Run `npm run typecheck` before trusting a test run.** Tests run through `tsx`, which does not type-check, so a missing name shows up only as wrong behaviour.
 
 ## Interview state
 
 - The Interview state is plain JSON and plain functions (`app/resume-builder/interview/`). No screen code, no model calls, no clock reads: pass `today` in.
 - Only Customer-stated and Customer-confirmed facts are evidence. To-confirm items and contact details never are.
+- **One code path writes a fact.** Every action that creates or changes a fact goes through the same check of its value and provenance. Two paths drift apart: that is how an edit once turned a To-confirm item into evidence.
