@@ -66,9 +66,11 @@ export function coachRequestBody(
   state: InterviewState,
   input: { sessionId: string; step: CoachStep; answer: string },
 ): CoachRequestBody {
-  const facts = state.facts
+  const sendable = state.facts
     .filter((fact) => fact.provenance !== "to_confirm" && !fact.roleId && COACH_FACT_KINDS.includes(fact.kind))
-    .filter((fact) => fact.value.length <= MAX_FACT_VALUE)
+    .filter((fact) => fact.value.length <= MAX_FACT_VALUE);
+  // The Coach needs the trade; it goes first so the cap never cuts it.
+  const facts = [...sendable.filter((fact) => fact.kind === "trade"), ...sendable.filter((fact) => fact.kind !== "trade")]
     .slice(0, MAX_FACTS)
     .map(({ kind, value, provenance }) => ({ kind, value, provenance: provenance as "customer_stated" | "customer_confirmed" }));
   return {

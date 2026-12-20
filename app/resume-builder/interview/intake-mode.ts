@@ -27,3 +27,13 @@ export function chooseIntakeMode(input: {
   if (trade && !interviewSupportsTrade(trade)) return "wizard";
   return "interview";
 }
+
+/**
+ * The trade a new interview starts with already picked: the one the customer chose
+ * on a trade page (link or remembered from the sign-in link), when it is the
+ * interview's trade. It is their own earlier choice, and they can change it.
+ */
+export function interviewStartTrade(input: { search: string; recalledTrade: TradeTrack | null }): TradeTrack | null {
+  const trade = resolveTradeParam(new URLSearchParams(input.search).get("trade")) ?? input.recalledTrade;
+  return trade && interviewSupportsTrade(trade) ? trade : null;
+}

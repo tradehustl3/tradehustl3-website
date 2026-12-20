@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { chooseIntakeMode } from "../app/resume-builder/interview/intake-mode";
+import { chooseIntakeMode, interviewStartTrade } from "../app/resume-builder/interview/intake-mode";
 
 const NEW_START = { search: "", hasGuestWizardDraft: false, recalledTrade: null, interviewEnabled: true } as const;
 
@@ -42,4 +42,12 @@ test("only HVAC & Refrigeration starts in the interview; other trades keep the w
 
 test("an unreadable trade in the link is ignored, as the wizard ignores it", () => {
   assert.equal(chooseIntakeMode({ ...NEW_START, search: "?trade=not-a-trade" }), "interview");
+});
+
+test("the trade the customer already chose on a trade page starts picked (they can change it)", () => {
+  assert.equal(interviewStartTrade({ search: "?trade=hvac", recalledTrade: null }), "HVAC & Refrigeration");
+  assert.equal(interviewStartTrade({ search: "", recalledTrade: "HVAC & Refrigeration" }), "HVAC & Refrigeration");
+  assert.equal(interviewStartTrade({ search: "", recalledTrade: null }), null);
+  assert.equal(interviewStartTrade({ search: "?trade=not-a-trade", recalledTrade: null }), null);
+  assert.equal(interviewStartTrade({ search: "?trade=electrical", recalledTrade: null }), null);
 });

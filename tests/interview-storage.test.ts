@@ -15,6 +15,7 @@ import {
   clearInterviewRecord,
   loadInterviewRecord,
   newInterviewRecord,
+  reusableRecord,
   saveInterviewRecord,
   type InterviewRecord,
 } from "../app/resume-builder/interview/interview-storage";
@@ -158,4 +159,46 @@ test("clearing removes the record", () => {
   saveInterviewRecord(answered(), store, NOW);
   clearInterviewRecord(store);
   assert.equal(store.data.has(INTERVIEW_RECORD_KEY), false);
+});
+
+test("a loaded fact goes through the same rules as a typed one: an unreadable stated date is dropped", () => {
+  const record = answered();
+  let state = interviewReducer(record.state, { type: "addRole" });
+  const roleId = state.roles[0];
+  state = { ...state, facts: [
+    ...state.facts,
+    { id: "f40", kind: "startDate", value: "sometime 2019", provenance: "customer_stated", roleId },
+    { id: "f41", kind: "startDate", value: "2019", provenance: "customer_stated", roleId },
+    { id: "f42", kind: "endDate", value: "sometime 2019", provenance: "to_confirm", roleId },
+  ] };
+  const store = memoryStore({ [INTERVIEW_RECORD_KEY]: JSON.stringify({ ...record, state, savedAt: NOW }) });
+  const loaded = loadInterviewRecord(store, NOW);
+  assert.deepEqual(loaded?.state.facts.filter((fact) => fact.roleId).map((fact) => fact.id), ["f41", "f42"]);
+});
+
+test("a repeated fact ID keeps only the first fact, so one tap never removes two answers", () => {
+  const record = answered();
+  const first = record.state.facts[0];
+  const store = memoryStore({ [INTERVIEW_RECORD_KEY]: JSON.stringify({ ...record, savedAt: NOW, state: { ...record.state, facts: [
+    ...record.state.facts,
+    { ...first, kind: "tool", value: "TEST-ONLY duplicate" },
+  ] } }) });
+  const loaded = loadInterviewRecord(store, NOW);
+  assert.deepEqual(loaded?.state.facts, record.state.facts);
+});
+
+test("who may reuse a kept interview: a guest their guest answers; a signed-in visitor only their own open draft", () => {
+  const guestRecord = answered();
+  const withDraft = { ...answered(), resumeId: "00000000-0000-4000-8000-000000000000" };
+  // Guest answers on this browser: kept for a guest, as the wizard's guest draft is.
+  assert.equal(reusableRecord(guestRecord, { signedIn: false, draftOpen: false }), true);
+  // Someone signing in on a shared computer never inherits another visitor's unsaved answers.
+  assert.equal(reusableRecord(guestRecord, { signedIn: true, draftOpen: false }), false);
+  // A draft is reused only by the account that owns it, while it is still an unpaid draft.
+  assert.equal(reusableRecord(withDraft, { signedIn: true, draftOpen: true }), true);
+  assert.equal(reusableRecord(withDraft, { signedIn: true, draftOpen: false }), false);
+  assert.equal(reusableRecord(withDraft, { signedIn: false, draftOpen: false }), false);
+  // Handed off: a new interview starts fresh.
+  assert.equal(reusableRecord({ ...guestRecord, handedOff: true }, { signedIn: false, draftOpen: false }), false);
+  assert.equal(reusableRecord(null, { signedIn: false, draftOpen: false }), false);
 });

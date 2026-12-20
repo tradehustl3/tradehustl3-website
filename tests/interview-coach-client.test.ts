@@ -154,3 +154,12 @@ test("the interview runs only when the worker says the session flag is on", asyn
   assert.equal(probe.calls[0].url, INTERVIEW_COACH_PATH);
   assert.equal(probe.calls[0].init?.method ?? "GET", "GET");
 });
+
+test("the trade always reaches the Coach, even after many taps and a changed trade", () => {
+  let state = interviewReducer(STATE, { type: "dropFact", id: STATE.facts[0].id });
+  for (let i = 0; i < 70; i += 1) state = interviewReducer(state, { type: "state", fact: { kind: "tool", value: `TEST-ONLY tool ${i}` } });
+  state = interviewReducer(state, { type: "state", fact: { kind: "trade", value: "HVAC & Refrigeration" } });
+  const body = coachRequestBody(state, { sessionId: SESSION, step: "skills", answer: "" });
+  assert.equal(body.facts.length, 60);
+  assert.deepEqual(body.facts[0], { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" });
+});

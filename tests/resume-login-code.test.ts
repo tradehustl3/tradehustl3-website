@@ -352,6 +352,7 @@ test("each guest step view is stored first-party with only a known guest step, a
 });
 
 // Interview session analytics (ticket #462)
+// TEST-ONLY DATA: the address below is synthetic and must be dropped, not stored.
 
 test("interview events carry intake_mode=interview; any other intake_mode value is not kept", async (t) => {
   const { sqlite, route } = setup(t);

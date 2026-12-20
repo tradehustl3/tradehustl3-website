@@ -26,6 +26,8 @@ import {
   trackResumeIntakeStarted,
 } from "../funnel-analytics";
 import { EXPERIENCE_LEVELS, STEP, TRADE_TRACKS, WIZARD_STEPS } from "../trade-content";
+import { recallIntakeTrade } from "../trade-preselect";
+import { interviewStartTrade } from "./intake-mode";
 import {
   COACH_STEPS,
   COACH_SUGGESTION_KINDS,
@@ -62,6 +64,7 @@ import {
 import {
   loadInterviewRecord,
   newInterviewRecord,
+  reusableRecord,
   saveInterviewRecord,
   type InterviewRecord,
 } from "./interview-storage";
@@ -74,7 +77,7 @@ const CARD: Record<CoachStep, { title: string; question: string; why: string }> 
   trade: {
     title: "Trade",
     question: "What trade is this resume for?",
-    why: "Employers and ATS software sort resumes by trade first, so this shapes everything else.",
+    why: "Employers and their hiring software (ATS) sort resumes by trade first, so this shapes everything else.",
   },
   experience: {
     title: "Experience",
@@ -84,7 +87,7 @@ const CARD: Record<CoachStep, { title: string; question: string; why: string }> 
   skills: {
     title: "Skills",
     question: "What have you actually worked with?",
-    why: "ATS software looks for the exact names of tools, equipment and certifications, so tap the ones you have used.",
+    why: "Hiring software (ATS) looks for the exact names of tools, equipment and certifications, so tap the ones you have used.",
   },
   "target-job": {
     title: "Target job",
@@ -171,7 +174,6 @@ export function InterviewSession({
     let active = true;
     (async () => {
       const stored = loadInterviewRecord();
-      let base = stored && !stored.handedOff ? stored : newInterviewRecord(new Date());
       let account: User | null = null;
       try {
         const response = await fetch("/api/resume-builder/me", { credentials: "same-origin", cache: "no-store" });
@@ -179,9 +181,16 @@ export function InterviewSession({
       } catch {
         // Treated as a guest: answers stay in this browser until the email save.
       }
-      // Another account's draft, a signed-out visitor, or a draft that is no longer
-      // an unpaid draft: start fresh instead of showing or editing it.
-      if (base.resumeId && !(account && await draftStillOpen(base.resumeId))) base = newInterviewRecord(new Date());
+      // Never show or edit another visitor's answers, or a draft that is no longer an unpaid draft.
+      const draftOpen = Boolean(account && stored?.resumeId && await draftStillOpen(stored.resumeId));
+      let base: InterviewRecord;
+      if (stored && reusableRecord(stored, { signedIn: Boolean(account), draftOpen })) base = stored;
+      else {
+        base = newInterviewRecord(new Date());
+        // The trade they already chose on a trade page starts picked; they can change it.
+        const startTrade = interviewStartTrade({ search: window.location.search, recalledTrade: recallIntakeTrade() });
+        if (startTrade) base = { ...base, state: chooseOneActions(base.state, "trade", startTrade).reduce(interviewReducer, base.state) };
+      }
       // Later steps belong to later tickets; this slice reopens at the last guest card.
       if (!isCoachStep(base.state.step)) base = { ...base, state: { ...base.state, step: "target-job" } };
       base = { ...base, state: interviewReducer(base.state, { type: "setToday", today: new Date() }) };
@@ -199,7 +208,13 @@ export function InterviewSession({
   useEffect(() => { if (record) onGuestChange?.(!user); }, [record, user, onGuestChange]);
 
   // Keep the interview in this browser after every change.
-  useEffect(() => { if (record) saveInterviewRecord(record); }, [record]);
+  const latestRecord = useRef<InterviewRecord | null>(null);
+  useEffect(() => {
+    latestRecord.current = record;
+    if (record) saveInterviewRecord(record);
+  }, [record]);
+  // One Continue at a time: a double tap must not skip a card.
+  const advancing = useRef(false);
 
   const step = record && isCoachStep(record.state.step) ? record.state.step : "trade";
   const ready = Boolean(record);
@@ -298,14 +313,15 @@ export function InterviewSession({
 
   /** Hand the answers to the Guided wizard. The record is kept for the To-confirm checklist (#464). */
   function handOff(next: InterviewState, wizardStep: number, openSavePrompt: boolean, resumeId: string) {
-    if (!record) return;
-    saveInterviewRecord({ ...record, state: next, resumeId, handedOff: true });
-    const data = toWizardData(next, { posting: record.posting });
+    const current = latestRecord.current ?? record;
+    if (!current) return;
+    saveInterviewRecord({ ...current, state: next, resumeId, handedOff: true });
+    const data = toWizardData(next, { posting: current.posting });
     onHandoff({ data, step: wizardStep, openSavePrompt, resumeId });
   }
 
   async function goNext() {
-    if (!record || saving) return;
+    if (!record || saving || advancing.current) return;
     if (missing.length) {
       setAttempted(true);
       return;
@@ -315,17 +331,26 @@ export function InterviewSession({
       handOff(state, STEP.experience, false, record.resumeId);
       return;
     }
-    const next = interviewReducer(state, { type: "advance" });
-    const resumeId = await saveForAccount(next);
-    if (resumeId === null) return;
-    if (step === "target-job") {
-      if (user) handOff(next, STEP["work-history"], false, resumeId);
-      else handOff(state, STEP["target-job"], true, "");
-      return;
+    advancing.current = true;
+    try {
+      const resumeId = await saveForAccount(interviewReducer(state, { type: "advance" }));
+      if (resumeId === null) return;
+      // Taps made while the save was running are in the latest record, not in `state`.
+      const latest = latestRecord.current?.state ?? state;
+      if (latest.step !== step || missingForStep(latest).length) return;
+      if (step === "target-job") {
+        if (user) handOff(interviewReducer(latest, { type: "advance" }), STEP["work-history"], false, resumeId);
+        else handOff(latest, STEP["target-job"], true, "");
+        return;
+      }
+      setRecord((current) => current && current.state.step === step
+        ? { ...current, state: interviewReducer(current.state, { type: "advance" }), resumeId }
+        : current);
+      setAnswer("");
+      setAttempted(false);
+    } finally {
+      advancing.current = false;
     }
-    setRecord((current) => current && { ...current, state: interviewReducer(current.state, { type: "advance" }), resumeId });
-    setAnswer("");
-    setAttempted(false);
   }
 
   function goBack() {
@@ -339,6 +364,11 @@ export function InterviewSession({
     handOff(state, wizardStepFor(state.step), false, record.resumeId);
   }
 
+  function uploadInstead() {
+    if (!record) return;
+    handOff(state, STEP.trade, false, record.resumeId);
+  }
+
   // ---- 18+ and AI notice, before anything goes to the Coach (ADR-0005) -----
   if (!record.consent) {
     return (
@@ -349,7 +379,7 @@ export function InterviewSession({
           <p>
             We&apos;ll ask a few short questions, one card at a time. An AI coach can give you tips along the way. When you ask it
             for help, your answers to these questions go to our AI provider so it can write tips and suggested wording. Your name,
-            phone, email and address are never sent to it.
+            phone number, email address and city are never sent to the coach, and answers you mark as unsure are not sent.
           </p>
           <p>Nothing goes on your resume unless you type it, tap it or choose it.</p>
           <p>The Resume Builder is for people 18 and older.</p>
@@ -362,6 +392,7 @@ export function InterviewSession({
             <a href="/resume-builder/ai-disclosure#resume-interview-coach">How the AI coach works</a>
           </p>
         </article>
+        <UploadInstead onClick={uploadInstead} />
         <SwitchToForm onClick={switchToForm} />
       </section>
     );
@@ -494,7 +525,7 @@ export function InterviewSession({
           );
         })}
         <div className="rb-field rb-iv-answer">
-          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. The coach uses it to suggest wording.</span></label>
+          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. Only the coach reads this, to suggest wording. It is not added to your resume unless you choose a suggestion.</span></label>
           <textarea id={ids.answer} rows={3} maxLength={600} value={answer} onChange={(event) => setAnswer(event.target.value)} />
         </div>
       </>
@@ -537,7 +568,7 @@ export function InterviewSession({
 
   return (
     <section className="rb-iv" aria-label="Resume interview" data-step={step}>
-      <ol className="rb-iv-dots">
+      <ol className="rb-iv-dots" aria-label="Interview progress">
         {COACH_STEPS.map((item, index) => (
           <li key={item} className={index <= stepIndex ? "rb-iv-dot rb-iv-dot-on" : "rb-iv-dot"} aria-current={index === stepIndex ? "step" : undefined}>
             <span className="rb-sr-only">{CARD[item].title}{index < stepIndex ? ", done" : index === stepIndex ? ", current" : ""}</span>
@@ -583,7 +614,7 @@ export function InterviewSession({
 
         {stepSuggestions.length ? (
           <section className="rb-iv-suggest" aria-label="Suggested wording">
-            <p>Suggested wording, built from your own answers. Tap to use it, or × to skip it.</p>
+            <p>{step === "target-job" ? "Recommended title wording. It is your choice: tap to use it, or × to skip it." : "Suggested wording, built from your own answers. Tap to use it, or × to skip it."}</p>
             <ul>
               {stepSuggestions.map((suggestion) => (
                 <li key={suggestion.id}>
@@ -625,8 +656,18 @@ export function InterviewSession({
         </div>
       </article>
 
+      {step === "trade" ? <UploadInstead onClick={uploadInstead} /> : null}
       <SwitchToForm onClick={switchToForm} />
     </section>
+  );
+}
+
+/** The upload start lives on the wizard's first screen; answers so far come along. */
+function UploadInstead({ onClick }: { onClick: () => void }) {
+  return (
+    <p className="rb-iv-switch">
+      <button type="button" className="rb-text-button" onClick={onClick}>Already have a resume? Upload it instead</button>
+    </p>
   );
 }
 

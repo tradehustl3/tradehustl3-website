@@ -14,6 +14,7 @@ import {
   INTERVIEW_STEPS,
   ROLE_FACT_KINDS,
   SKILL_FACT_KINDS,
+  acceptsFact,
   newInterview,
   type FactKind,
   type InterviewState,
@@ -129,13 +130,21 @@ function cleanState(value: unknown): InterviewState | null {
   const roles = (Array.isArray(source.roles) ? source.roles : [])
     .filter((role): role is string => typeof role === "string" && /^r\d+$/.test(role))
     .slice(0, MAX_ROLES);
+  const today = source.today;
+  // Rules a loaded fact must pass are the reducer's own (dates must be readable, and so on).
+  const ruleState: InterviewState = { ...newInterview(new Date(`${today}T00:00:00Z`)), roles };
+  const seen = new Set<string>();
+  const firstOfId = <T extends { id: string }>(item: T) => (seen.has(item.id) ? false : (seen.add(item.id), true));
   const facts = (Array.isArray(source.facts) ? source.facts : [])
     .map((fact) => cleanFact(fact, roles))
-    .filter((fact): fact is ResumeFact => fact !== null)
+    .filter((fact): fact is ResumeFact => fact !== null && acceptsFact(ruleState, fact))
+    // A repeated ID would let one tap remove two answers.
+    .filter(firstOfId)
     .slice(0, MAX_FACTS);
   const suggestions = (Array.isArray(source.suggestions) ? source.suggestions : [])
     .map((suggestion) => cleanSuggestion(suggestion, roles))
     .filter((suggestion): suggestion is Suggestion => suggestion !== null)
+    .filter(firstOfId)
     .slice(0, MAX_SUGGESTIONS);
   // IDs must never repeat, whatever the stored counter says.
   const used = [...facts.map((f) => f.id), ...suggestions.map((s) => s.id), ...roles].map((id) => Number(id.slice(1)));
@@ -149,7 +158,7 @@ function cleanState(value: unknown): InterviewState | null {
     roles,
     contact: {},
     nextId,
-    today: source.today,
+    today,
   };
 }
 
@@ -167,6 +176,22 @@ export function sanitizeInterviewRecord(value: unknown): InterviewRecord | null 
     resumeId: typeof source.resumeId === "string" && RESUME_ID.test(source.resumeId) ? source.resumeId : "",
     handedOff: source.handedOff === true,
   };
+}
+
+/**
+ * Whether a kept interview may be shown to this visitor. A guest gets their guest
+ * answers back, as the wizard's guest draft does. A signed-in visitor gets one
+ * back only when it is their own draft and still an unpaid draft, so someone
+ * signing in on a shared computer never inherits another visitor's answers.
+ * A handed-off interview is never reused: a new interview starts fresh.
+ */
+export function reusableRecord(
+  stored: InterviewRecord | null,
+  visitor: { signedIn: boolean; draftOpen: boolean },
+): stored is InterviewRecord {
+  if (!stored || stored.handedOff) return false;
+  if (stored.resumeId) return visitor.signedIn && visitor.draftOpen;
+  return !visitor.signedIn;
 }
 
 export function saveInterviewRecord(value: InterviewRecord, store: StorageLike | null = storage(), now = Date.now()): void {
