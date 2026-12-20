@@ -126,10 +126,13 @@ With your live settings in `.dev.vars` (git-ignored), from the repo root:
 set -a; . ./.dev.vars; set +a; npm run eval:coach -- --runs 3
 ```
 
-`--runs` is 1 to 10 per case (8 cases, so `--runs 3` is 24 model calls). `--case <id>` runs one case. It refuses to start without `RESUME_AI_BRIDGE_URL` and `RESUME_AI_BRIDGE_SECRET`, or `ANTHROPIC_API_KEY`.
+`--runs` is 1 to 10 per case. There are 8 cases, so `--runs 3` is 24 runs: 24 model calls, or up to 48 if Gemini fails and Claude is called too (the most `--runs 10` can make is 160). `--case <id>` runs one case. A flag given without a value is refused. It refuses to start without `RESUME_AI_BRIDGE_URL` and `RESUME_AI_BRIDGE_SECRET`, or `ANTHROPIC_API_KEY`.
 
 Reading the report:
 
-- **Proposed added facts** by type (`added_number`, `added_employer`, `added_credential`, `unsupported_word`, …): how often the model tried to add something. These were all caught; a high rate means the prompt needs work, not that customers saw them.
-- **Reached the response** must be **0**. Anything else is a bug in the check: the command exits 1 and prints `RESULT: FAIL`.
+- **Answered by**: how many runs Gemini answered and how many fell back to Claude. Proposals from every provider called are counted.
+- **Proposed added facts** by type (`added_number`, `added_employer`, `added_credential`, `unsupported_word`, …): how often the model tried to add something, counted once per distinct Suggestion under its first failing reason. These were caught by the Suggestion check; a high rate means the prompt needs work, not that customers saw them.
+- **Reached the response** must be **0**. It checks the route only returns Suggestions its own check accepted (the wiring). Anything else is a bug: the command exits 1 and prints `RESULT: FAIL`.
+- **Suspect in the response** is a separate, cruder check that does not use the Suggestion check: a number or credential phrase in a returned Suggestion that the case never gave. Look into anything above 0: it may mean the Suggestion check is missing a pattern. It can over-flag, so it does not fail the run.
+- **Not shown**: when Gemini's reply is refused (for example `coaching_claim`) and Claude then answers, only Claude's outcome appears under the reasons; Gemini's proposals are still counted.
 - **Coach unavailable reasons** (`coaching_claim`, `bad_output`, …) count replies the route refused entirely.

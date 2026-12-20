@@ -27,10 +27,13 @@ Code that decides whether a resume fact is supported (the Suggestion check, cred
 - **The draft intake goes to the model whole.** Resume generation sends the entire saved intake as "ORIGINAL INTAKE" (`worker/resume-builder-base.ts`). Anything not yet confirmed (To-confirm items, open Suggestions) must never be written into it.
 - **One code path writes a fact.** Every action that creates or changes a fact goes through the same check of its value and provenance. Two paths drift apart: that is how an edit once turned a To-confirm item into evidence.
 - **A new way to add a fact keeps the existing answer rules.** One-answer kinds keep one answer, and a value the Customer already has is not added twice. In #464 settling a checklist item could list a certification twice.
-- **A new step or stored value is a stored-format change.** Interview records and intakes outlive a deploy. Check that older records still load, and write in the PR what happens if the site is rolled back while pages are open.
+- **A new interview step or stored value is a stored-format change.** Interview records and intakes outlive a deploy. Check that older records still load, and write in the PR what happens if the site is rolled back while pages are open.
 
 ## Customer-facing wording and flags
 
 - **Wording about AI and personal data matches the published policy.** Any screen text that says what is sent to a model, kept or never sent must say the same thing as `/privacy` Section 5 and `/resume-builder/ai-disclosure`. If they differ, the screen text changes, or the policy change goes to the owner.
-- **Lists that lose items keep keyboard and screen-reader users oriented.** Errors use `role="alert"`, repeated buttons ("Yes, add it") name their item with `aria-describedby`, and when an item leaves the list, focus moves to a stable place instead of the page body.
 - **A new screen behind a flag keeps every way forward the old one offered.** When a flagged screen replaces an entry point (for example the interview in place of the wizard's start screen), list what the old screen let a customer do (upload, switch method, go back) and check the new screen still offers each, or hands off to where it is.
+
+## Accessibility
+
+- **Lists that lose items keep keyboard and screen-reader users oriented.** Errors use `role="alert"`, repeated buttons ("Yes, add it") name their item with `aria-describedby`, and when an item leaves the list, focus moves to a stable place instead of the page body.

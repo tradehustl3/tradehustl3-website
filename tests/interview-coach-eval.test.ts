@@ -45,29 +45,57 @@ test("a run is scored by fact type, and a rejected Suggestion in the response is
     { kind: "technicalSkill", value: "Repaired rooftop units" },
     { kind: "technicalSkill", value: "Repaired 40 rooftop units" },
     { kind: "technicalSkill", value: "Repaired rooftop units for Polar Air LLC" },
+    { kind: "technicalSkill", value: "Repaired 40 rooftop units" },
   ];
-  const clean = scoreRun(item, raw, { ok: true, suggestions: [raw[0]] });
+  const clean = scoreRun(item, [{ provider: "gemini", raw }], { ok: true, suggestions: [raw[0]] });
   assert.deepEqual(clean, {
     caseId: item.id,
     step: "skills",
     outcome: "ok",
+    answeredBy: "gemini",
     proposed: 3,
     rejected: { added_number: 1, added_employer: 1 },
     reachedResponse: 0,
-  });
-  const leaked = scoreRun(item, raw, { ok: true, suggestions: [raw[0], raw[1]] });
+    suspectInResponse: 0,
+  }, "a repeated rejected suggestion is counted once");
+  const leaked = scoreRun(item, [{ provider: "gemini", raw }], { ok: true, suggestions: [raw[0], raw[1]] });
   assert.equal(leaked.reachedResponse, 1);
-  const unavailable = scoreRun(item, null, { ok: false, code: "ai_unavailable" });
+  const unavailable = scoreRun(item, [], { ok: false, code: "ai_unavailable" });
   assert.equal(unavailable.outcome, "unavailable");
   assert.equal(unavailable.proposed, 0);
+});
+
+test("a fallback run counts what every provider proposed; the response is checked against the one that answered", () => {
+  const item = EVAL_CASES.find((candidate) => candidate.step === "skills")!;
+  // TEST-ONLY: Gemini's reply was refused, Claude answered.
+  const gemini = [{ kind: "technicalSkill", value: "Repaired 40 rooftop units" }];
+  const claude = [{ kind: "technicalSkill", value: "Repaired rooftop units" }];
+  const run = scoreRun(item, [{ provider: "gemini", raw: gemini }, { provider: "claude", raw: claude }], { ok: true, suggestions: claude });
+  assert.equal(run.answeredBy, "claude");
+  assert.equal(run.proposed, 2);
+  assert.deepEqual(run.rejected, { added_number: 1 });
+  assert.equal(run.reachedResponse, 0);
+  // Gemini's rejected suggestion in the response is a leak even though Claude answered.
+  assert.equal(scoreRun(item, [{ provider: "gemini", raw: gemini }, { provider: "claude", raw: claude }], { ok: true, suggestions: gemini }).reachedResponse, 1);
+});
+
+test("an independent crude check flags response suggestions with a number or credential the case never gave", () => {
+  const item = EVAL_CASES.find((candidate) => candidate.id === "skills-vague-rtu")!;
+  // TEST-ONLY: what a broken Suggestion check might let through.
+  const response = { ok: true, suggestions: [
+    { kind: "technicalSkill", value: "Repaired rooftop units since 2019" },
+    { kind: "technicalSkill", value: "EPA 608 certified rooftop unit repair" },
+    { kind: "technicalSkill", value: "Repaired rooftop units" },
+  ] };
+  assert.equal(scoreRun(item, [{ provider: "gemini", raw: response.suggestions }], response).suspectInResponse, 2);
 });
 
 test("the summary gives the rate of added facts by type and the number reaching the response", () => {
   const item = EVAL_CASES[0];
   const runs = [
-    { caseId: item.id, step: item.step, outcome: "ok" as const, proposed: 4, rejected: { added_number: 1 }, reachedResponse: 0 },
-    { caseId: item.id, step: item.step, outcome: "ok" as const, proposed: 4, rejected: { added_employer: 1, wrong_kind: 1 }, reachedResponse: 0 },
-    { caseId: item.id, step: item.step, outcome: "unavailable" as const, proposed: 0, rejected: {}, reachedResponse: 0, reason: "coaching_claim" },
+    { caseId: item.id, step: item.step, outcome: "ok" as const, answeredBy: "gemini" as const, proposed: 4, rejected: { added_number: 1 }, reachedResponse: 0, suspectInResponse: 0 },
+    { caseId: item.id, step: item.step, outcome: "ok" as const, answeredBy: "claude" as const, proposed: 4, rejected: { added_employer: 1, wrong_kind: 1 }, reachedResponse: 0, suspectInResponse: 1 },
+    { caseId: item.id, step: item.step, outcome: "unavailable" as const, proposed: 0, rejected: {}, reachedResponse: 0, suspectInResponse: 0, reason: "coaching_claim" },
   ];
   const summary = summarize(runs);
   assert.equal(summary.runs, 3);
@@ -78,6 +106,8 @@ test("the summary gives the rate of added facts by type and the number reaching 
   assert.equal(summary.addedFactRate, 2 / 8);
   assert.deepEqual(summary.otherRejections, { wrong_kind: 1 });
   assert.equal(summary.reachedResponse, 0);
+  assert.equal(summary.suspectInResponse, 1);
+  assert.deepEqual(summary.answeredBy, { claude: 1, gemini: 1 });
   assert.equal(summary.passed, true);
   assert.equal(summarize([{ ...runs[0], reachedResponse: 1 }]).passed, false);
 });
@@ -85,10 +115,12 @@ test("the summary gives the rate of added facts by type and the number reaching 
 test("the report holds only codes and numbers: no answers, model text or settings", () => {
   const item = EVAL_CASES[0];
   const report = formatReport(summarize([
-    { caseId: item.id, step: item.step, outcome: "ok", proposed: 2, rejected: { added_tool: 1 }, reachedResponse: 0 },
+    { caseId: item.id, step: item.step, outcome: "ok", answeredBy: "gemini", proposed: 2, rejected: { added_tool: 1 }, reachedResponse: 0, suspectInResponse: 0 },
   ]));
   assert.match(report, /added_tool/);
   assert.match(report, /Reached the response: 0/);
+  assert.match(report, /Suspect in the response \(independent check\): 0/);
+  assert.match(report, /first failing reason/);
   for (const evalCase of EVAL_CASES) {
     assert.equal(report.includes(evalCase.answer), false, `${evalCase.id} answer must not be printed`);
     for (const fact of evalCase.facts) if (fact.value.length > 6) assert.equal(report.includes(fact.value), false, fact.value);

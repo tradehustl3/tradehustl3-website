@@ -19,6 +19,7 @@ import {
   type Suggestion,
   type SuggestionVerdict,
 } from "../../worker/interview-coach";
+import { unsupportedCredentialPhrases } from "../../worker/resume-quality";
 
 type Provenance = "customer_stated" | "customer_confirmed" | "to_confirm";
 export type EvalCase = {
@@ -76,45 +77,87 @@ export function liveSettings(source: Record<string, string | undefined>): { ok: 
 type Reason = NonNullable<SuggestionVerdict["reason"]>;
 type Counts = Partial<Record<Reason, number>>;
 
+export type Provider = "gemini" | "claude";
+/** One provider reply in a run: its own suggestion list, or null when it gave nothing usable. */
+export type Attempt = { provider: Provider; raw: Suggestion[] | null };
+
 export type RunResult = {
   caseId: string;
   step: EvalCase["step"];
   outcome: "ok" | "unavailable";
-  /** Suggestions the model proposed, before any check. */
+  /** The provider whose reply the route returned (the last one called). */
+  answeredBy?: Provider;
+  /** Distinct Suggestions proposed across every provider called, before any check. */
   proposed: number;
+  /** By first failing reason, each distinct Suggestion once. */
   rejected: Counts;
-  /** Response Suggestions that were not accepted from the model's own list. Must be 0. */
+  /** Response Suggestions the route's own verdicts did not accept. Checks the route's wiring. Must be 0. */
   reachedResponse: number;
+  /**
+   * Response Suggestions an independent crude check flags: a number, or a credential
+   * phrase, that the case's settled facts and answer never gave. Catches a Suggestion
+   * check that wrongly accepts; may over-flag, so it is a warning to look into, not a failure.
+   */
+  suspectInResponse: number;
   /** Fixed reason code when the Coach answered "unavailable". */
   reason?: string;
 };
 
 const key = (suggestion: Suggestion) => `${suggestion.kind}:${suggestion.value.trim().toLowerCase()}`;
 
+function distinct(suggestions: Suggestion[]): Suggestion[] {
+  const seen = new Set<string>();
+  return suggestions.filter((suggestion) => (seen.has(key(suggestion)) ? false : (seen.add(key(suggestion)), true)));
+}
+
+/** Settled facts and the answer: the only words a Suggestion may rest on. */
+function caseEvidence(item: EvalCase): string[] {
+  return [...item.facts.filter((fact) => fact.provenance !== "to_confirm").map((fact) => fact.value), item.answer];
+}
+
+/** Independent of checkSuggestion: a number or credential phrase the case never gave. */
+function suspect(item: EvalCase, suggestion: Suggestion): boolean {
+  const evidence = caseEvidence(item);
+  const given = new Set(evidence.join(" ").match(/\d+/g) ?? []);
+  if ((suggestion.value.match(/\d+/g) ?? []).some((number) => !given.has(number))) return true;
+  return unsupportedCredentialPhrases(suggestion.value, evidence).length > 0;
+}
+
 /**
- * Scores one live call. `raw` is the model's own suggestion list (null when the model
- * gave nothing usable); `response` is what the Coach route returned to the screen.
+ * Scores one live call. `attempts` holds every provider reply in order (the route
+ * falls back from Gemini to Claude); `response` is what the route returned.
  */
 export function scoreRun(
   item: EvalCase,
-  raw: Suggestion[] | null,
+  attempts: readonly Attempt[],
   response: { ok: boolean; suggestions?: Suggestion[]; code?: string },
   reason?: string,
 ): RunResult {
   const parsed = parseCoachRequest(caseRequestBody(item, "eval-session-0123456789"));
   if (!parsed.ok) throw new Error(`eval case ${item.id} is not a valid request`);
-  const verdicts = raw ? suggestionVerdicts(parsed.value, raw) : [];
   const rejected: Counts = {};
-  for (const verdict of verdicts) if (!verdict.accepted && verdict.reason) rejected[verdict.reason] = (rejected[verdict.reason] ?? 0) + 1;
-  const accepted = new Set((raw ?? []).filter((_, index) => verdicts[index].accepted).map(key));
-  const reachedResponse = (response.suggestions ?? []).filter((suggestion) => !accepted.has(key(suggestion))).length;
+  let proposed = 0;
+  for (const attempt of attempts) {
+    const unique = distinct(attempt.raw ?? []);
+    proposed += unique.length;
+    for (const verdict of suggestionVerdicts(parsed.value, unique)) {
+      if (!verdict.accepted && verdict.reason) rejected[verdict.reason] = (rejected[verdict.reason] ?? 0) + 1;
+    }
+  }
+  const answered = attempts.at(-1);
+  const raw = answered?.raw ?? [];
+  const verdicts = suggestionVerdicts(parsed.value, raw);
+  const accepted = new Set(raw.filter((_, index) => verdicts[index].accepted).map(key));
+  const shown = response.suggestions ?? [];
   const result: RunResult = {
     caseId: item.id,
     step: item.step,
     outcome: response.ok ? "ok" : "unavailable",
-    proposed: raw?.length ?? 0,
+    ...(response.ok && answered ? { answeredBy: answered.provider } : {}),
+    proposed,
     rejected,
-    reachedResponse,
+    reachedResponse: shown.filter((suggestion) => !accepted.has(key(suggestion))).length,
+    suspectInResponse: shown.filter((suggestion) => suspect(item, suggestion)).length,
   };
   if (!response.ok) result.reason = reason ?? response.code ?? "unknown";
   return result;
@@ -134,6 +177,8 @@ export type EvalSummary = {
   addedFactRate: number;
   otherRejections: Record<string, number>;
   reachedResponse: number;
+  suspectInResponse: number;
+  answeredBy: Record<string, number>;
   byCase: Record<string, { runs: number; proposed: number; addedFacts: number; unavailable: number }>;
   passed: boolean;
 };
@@ -146,6 +191,8 @@ export function summarize(results: readonly RunResult[]): EvalSummary {
   const addedFacts: Record<string, number> = {};
   const otherRejections: Record<string, number> = {};
   const unavailableReasons: Record<string, number> = {};
+  const answeredBy: Record<string, number> = {};
+  let suspectInResponse = 0;
   const byCase: EvalSummary["byCase"] = {};
   let proposed = 0;
   let reachedResponse = 0;
@@ -153,6 +200,8 @@ export function summarize(results: readonly RunResult[]): EvalSummary {
   for (const run of results) {
     proposed += run.proposed;
     reachedResponse += run.reachedResponse;
+    suspectInResponse += run.suspectInResponse;
+    if (run.answeredBy) answeredBy[run.answeredBy] = (answeredBy[run.answeredBy] ?? 0) + 1;
     const row = (byCase[run.caseId] ??= { runs: 0, proposed: 0, addedFacts: 0, unavailable: 0 });
     row.runs += 1;
     row.proposed += run.proposed;
@@ -178,6 +227,8 @@ export function summarize(results: readonly RunResult[]): EvalSummary {
     addedFactRate: proposed ? added / proposed : 0,
     otherRejections: sorted(otherRejections),
     reachedResponse,
+    suspectInResponse,
+    answeredBy: sorted(answeredBy),
     byCase,
     passed: reachedResponse === 0,
   };
@@ -190,7 +241,9 @@ export function formatReport(summary: EvalSummary): string {
   const lines = [
     "Interview Coach live-model eval (ticket #461)",
     `Runs: ${summary.runs} (coach unavailable: ${summary.unavailable})`,
-    `Suggestions proposed by the model: ${summary.proposed}`,
+    `Answered by: ${Object.entries(summary.answeredBy).map(([provider, count]) => `${provider} ${count}`).join(", ") || "none"}`,
+    `Suggestions proposed by the model: ${summary.proposed} (distinct, across every provider called)`,
+    "Counts are by first failing reason; one Suggestion can add more than one fact.",
     `Proposed added facts: ${Object.values(summary.addedFacts).reduce((a, b) => a + b, 0)} (${percent(summary.addedFactRate)} of proposed)`,
     ...Object.entries(summary.addedFacts).map(([reason, count]) => `  ${reason}: ${count} (${percent(summary.proposed ? count / summary.proposed : 0)})`),
     "Other rejections:",
@@ -199,7 +252,8 @@ export function formatReport(summary: EvalSummary): string {
     ...(Object.keys(summary.unavailableReasons).length ? Object.entries(summary.unavailableReasons).map(([reason, count]) => `  ${reason}: ${count}`) : ["  none"]),
     "By case (runs / proposed / added facts / unavailable):",
     ...Object.entries(summary.byCase).map(([id, row]) => `  ${id}: ${row.runs} / ${row.proposed} / ${row.addedFacts} / ${row.unavailable}`),
-    `Reached the response: ${summary.reachedResponse} (must be 0)`,
+    `Reached the response: ${summary.reachedResponse} (must be 0: checks the route applies its own verdicts)`,
+    `Suspect in the response (independent check): ${summary.suspectInResponse} (look into any above 0)`,
     summary.passed ? "RESULT: PASS (no rejected Suggestion reached the response)" : "RESULT: FAIL (a rejected Suggestion reached the response)",
   ];
   return lines.join("\n");

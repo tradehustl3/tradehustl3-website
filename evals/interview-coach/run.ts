@@ -13,14 +13,18 @@
  */
 import { randomBytes } from "node:crypto";
 import { INTERVIEW_COACH_ROUTE, handleInterviewCoach, parseCoachOutput, type Suggestion } from "../../worker/interview-coach";
-import { EVAL_CASES, caseRequestBody, formatReport, liveSettings, scoreRun, summarize, type RunResult } from "./eval-core";
+import { EVAL_CASES, caseRequestBody, formatReport, liveSettings, scoreRun, summarize, type Attempt, type RunResult } from "./eval-core";
 
 const ORIGIN = "https://tradehustl3.com";
 const MAX_RUNS = 10;
 
+/** A flag's value; a flag given with no value is refused rather than ignored. */
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
+  if (index < 0) return undefined;
+  const value = process.argv[index + 1];
+  if (!value || value.startsWith("--")) throw new Error(`usage:${name} needs a value.`);
+  return value;
 }
 
 /** The model's own text, read from a copy of the provider's reply. */
@@ -60,17 +64,19 @@ async function main(): Promise<number> {
   const results: RunResult[] = [];
   for (const item of cases) {
     for (let run = 0; run < runs; run += 1) {
-      // The raw suggestion list from the last provider that answered.
-      let raw: Suggestion[] | null = null;
+      // Every provider reply in order: the route falls back from Gemini to Claude.
+      const attempts: Attempt[] = [];
       let reason: string | undefined;
       const capture = (provider: "gemini" | "claude"): typeof fetch => async (input, init) => {
         const response = await fetch(input, init);
         const text = await modelText(response, provider);
+        let raw: Suggestion[] | null = null;
         try {
           raw = text === null ? null : parseCoachOutput(text).suggestions;
         } catch {
           raw = null;
         }
+        attempts.push({ provider, raw });
         return response;
       };
       const request = new Request(`${ORIGIN}${INTERVIEW_COACH_ROUTE}`, {
@@ -92,7 +98,7 @@ async function main(): Promise<number> {
         anthropicFetch: capture("claude"),
       });
       const body = await response.json() as { ok: boolean; suggestions?: Suggestion[]; code?: string };
-      results.push(scoreRun(item, raw, body, reason));
+      results.push(scoreRun(item, attempts, body, reason));
       process.stderr.write(".");
     }
   }
@@ -102,7 +108,9 @@ async function main(): Promise<number> {
   return summary.passed ? 0 : 1;
 }
 
-main().then((code) => process.exit(code), () => {
-  console.error("The eval stopped with an error.");
+main().then((code) => process.exit(code), (error: unknown) => {
+  // Only our own usage messages are printed; any other error could carry a URL or secret.
+  const message = error instanceof Error && error.message.startsWith("usage:") ? error.message.slice(6) : "The eval stopped with an error.";
+  console.error(message);
   process.exit(2);
 });
