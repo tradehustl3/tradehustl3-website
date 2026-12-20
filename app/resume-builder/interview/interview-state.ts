@@ -137,6 +137,14 @@ const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ] as const;
+/** Full month names and their standard short forms. No other prefix is read as a month. */
+const MONTH_BY_NAME = new Map<string, (typeof MONTHS)[number]>(
+  MONTHS.flatMap((m) => [
+    [m.toLowerCase(), m],
+    [m.slice(0, 3).toLowerCase(), m],
+    ...(m === "September" ? [["sept", m] as [string, (typeof MONTHS)[number]]] : []),
+  ]),
+);
 const PRESENT_RE = /^(?:present|now|current(?:ly)?|still (?:there|here|working there|work there))$/i;
 
 /**
@@ -152,8 +160,7 @@ export function parseStatedDate(raw: string): string | null {
   if (match) return year(match[1]);
   match = /^([a-z]+)\.? (\d{4})$/i.exec(text);
   if (match) {
-    const name = match[1].toLowerCase();
-    const month = name.length >= 3 ? MONTHS.find((m) => m.toLowerCase().startsWith(name)) : undefined;
+    const month = MONTH_BY_NAME.get(match[1].toLowerCase());
     return month && year(match[2]) ? `${month} ${match[2]}` : null;
   }
   match = /^(\d{1,2})\/(\d{4})$/.exec(text);
@@ -168,6 +175,8 @@ const NUMBER_WORDS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12,
 };
+/** Fails closed: any sign the Customer left, or that someone else is the one still there. */
+const LEFT_OR_SOMEONE_ELSE_RE = /\b(?:not|no longer|never|left|quit|fired|laid off)\b|n't\b|\b(?:is|are|he's|she's|they're) still\b/i;
 const STILL_THERE_RE = /\b(?:still (?:there|here|work(?:ing)? there)|currently (?:there|work(?:ing)? there)|current job|to this day)\b/i;
 
 /**
@@ -177,7 +186,7 @@ const STILL_THERE_RE = /\b(?:still (?:there|here|work(?:ing)? there)|currently (
  * ended (its end date is unknown) or the length cannot be read.
  */
 export function durationSuggestions(text: string, today: Date, roleId: string): Omit<Suggestion, "id">[] {
-  if (!STILL_THERE_RE.test(text)) return [];
+  if (!STILL_THERE_RE.test(text) || LEFT_OR_SOMEONE_ELSE_RE.test(text)) return [];
   const match = /\b(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (years?|months?)\b( and a half)?/i.exec(text);
   if (!match) return [];
   const count = /^\d+$/.test(match[1]) ? Number(match[1]) : NUMBER_WORDS[match[1].toLowerCase()];
@@ -193,14 +202,22 @@ export function durationSuggestions(text: string, today: Date, roleId: string): 
 
 const DATE_KINDS: readonly FactKind[] = ["startDate", "endDate"];
 
-function cleanInput(state: InterviewState, input: FactInput, provenance?: Provenance): FactInput | null {
-  let value = input.value.trim();
+/**
+ * The one place a typed value becomes a stored value. Dates must be readable, and a
+ * start date cannot be "Present". A To-confirm item keeps whatever the Customer typed:
+ * it never prints and is never evidence.
+ */
+function normalizeValue(kind: FactKind, raw: string, provenance: Provenance): string | null {
+  const value = raw.trim();
   if (!value) return null;
-  if (DATE_KINDS.includes(input.kind) && provenance !== "to_confirm") {
-    const date = parseStatedDate(value);
-    if (!date) return null;
-    value = date;
-  }
+  if (provenance === "to_confirm" || !DATE_KINDS.includes(kind)) return value;
+  const date = parseStatedDate(value);
+  return date && !(kind === "startDate" && date === "Present") ? date : null;
+}
+
+function cleanInput(state: InterviewState, input: FactInput, provenance: Provenance): FactInput | null {
+  const value = normalizeValue(input.kind, input.value, provenance);
+  if (!value) return null;
   const isRoleKind = (ROLE_FACT_KINDS as readonly string[]).includes(input.kind);
   if (isRoleKind !== Boolean(input.roleId)) return null;
   if (input.roleId && !state.roles.includes(input.roleId)) return null;
@@ -215,15 +232,19 @@ function addFact(state: InterviewState, input: FactInput, provenance: Provenance
   return { ...state, facts: [...state.facts, fact], nextId: state.nextId + 1 };
 }
 
-function updateFact(state: InterviewState, id: string, value: string): InterviewState {
+/**
+ * Editing keeps a To-confirm item To-confirm; only settleToConfirm (provenance
+ * "customer_stated") turns it into a fact.
+ */
+function updateFact(state: InterviewState, id: string, value: string, provenance?: Provenance): InterviewState {
   const fact = state.facts.find((f) => f.id === id);
   if (!fact) return state;
-  const raw = value.trim();
-  const clean = DATE_KINDS.includes(fact.kind) ? parseStatedDate(raw) : raw;
+  const next = provenance ?? (fact.provenance === "to_confirm" ? "to_confirm" : "customer_stated");
+  const clean = normalizeValue(fact.kind, value, next);
   if (!clean) return state;
   return {
     ...state,
-    facts: state.facts.map((f) => (f.id === id ? { ...f, value: clean, provenance: "customer_stated" } : f)),
+    facts: state.facts.map((f) => (f.id === id ? { ...f, value: clean, provenance: next } : f)),
   };
 }
 
@@ -247,7 +268,7 @@ export function interviewReducer(state: InterviewState, action: InterviewAction)
       let nextId = state.nextId;
       const incoming: Suggestion[] = [];
       for (const raw of action.suggestions) {
-        const clean = cleanInput(state, raw);
+        const clean = cleanInput(state, raw, "customer_confirmed");
         if (!clean) continue;
         incoming.push({ ...clean, id: `s${nextId++}` });
       }
@@ -262,7 +283,7 @@ export function interviewReducer(state: InterviewState, action: InterviewAction)
     case "dismissSuggestion":
       return { ...state, suggestions: state.suggestions.filter((s) => s.id !== action.id) };
     case "settleToConfirm":
-      return state.facts.some((f) => f.id === action.id && !settled(f)) ? updateFact(state, action.id, action.value) : state;
+      return state.facts.some((f) => f.id === action.id && !settled(f)) ? updateFact(state, action.id, action.value, "customer_stated") : state;
     case "editFact":
       return updateFact(state, action.id, action.value);
     case "dropFact":

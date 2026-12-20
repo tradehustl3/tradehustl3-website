@@ -169,9 +169,7 @@ test("a role fact for a role that does not exist is ignored", () => {
 });
 
 test("contact details are kept apart from Resume facts and are never evidence", () => {
-  let state = newInterview();
-  for (const step of INTERVIEW_STEPS.slice(0, -1)) state = { ...state, step };
-  state = { ...state, step: "contact" };
+  let state: InterviewState = { ...newInterview(), step: "contact" };
   assert.deepEqual(missingForStep(state), ["fullName", "phone", "cityState"]);
   state = run(
     [
@@ -276,4 +274,48 @@ test("settling or editing a date needs a date that can be read", () => {
   assert.deepEqual([next.facts[0].value, next.facts[0].provenance], ["June 2022", "customer_stated"]);
   next = interviewReducer(next, { type: "editFact", id, value: "sometime" });
   assert.equal(next.facts[0].value, "June 2022");
+});
+
+// Regression tests from the #457 code review.
+
+test("editing a To-confirm item keeps it To-confirm: only settling makes it a fact", () => {
+  let state = run([...throughExperience, { type: "markUnsure", fact: { kind: "certification", value: "EPA 608 I think" } }]);
+  const id = state.facts.at(-1)!.id;
+  state = interviewReducer(state, { type: "editFact", id, value: "EPA 608 maybe" });
+  assert.deepEqual(toConfirmItems(state).map((f) => f.value), ["EPA 608 maybe"]);
+  assert.deepEqual(evidence(state).filter((v) => v.includes("EPA")), []);
+});
+
+test("no 'Present' is offered when the Customer says they left, or someone else is still there", () => {
+  for (const text of [
+    "about 2 years, not still there",
+    "3 years, I'm no longer there",
+    "2 years, I don't work there now but my brother is still there",
+    "2 years; my brother is still there",
+  ]) {
+    assert.deepEqual(durationSuggestions(text, TODAY, "r1"), [], text);
+  }
+  assert.equal(durationSuggestions("2 years and I'm still there", TODAY, "r1").length, 2);
+});
+
+test("a start date cannot be 'Present'", () => {
+  const { state, roleId } = withRole();
+  const next = interviewReducer(state, { type: "state", fact: { kind: "startDate", value: "currently", roleId } });
+  assert.deepEqual(roleFacts(next, roleId), []);
+});
+
+test("month names are read only in full or as a standard short form, never as any prefix", () => {
+  assert.equal(parseStatedDate("Sept 2021"), "September 2021");
+  assert.equal(parseStatedDate("Dec. 2021"), "December 2021");
+  for (const near of ["dece 2021", "ju 2021", "marc 2021", "jul y 2021", "mayo 2021"]) assert.equal(parseStatedDate(near), null, near);
+});
+
+test("Present is read only from the listed words", () => {
+  for (const near of ["presently gone", "not now", "currently unemployed", "still"]) assert.equal(parseStatedDate(near), null, near);
+});
+
+test("number words outside the list give no Suggestion", () => {
+  for (const text of ["several years, still there", "twenty years, still there", "few months, still there"]) {
+    assert.deepEqual(durationSuggestions(text, TODAY, "r1"), [], text);
+  }
 });
