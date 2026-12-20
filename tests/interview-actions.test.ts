@@ -1,0 +1,121 @@
+/**
+ * What each tap on the interview screen records (ticket #462, ADR-0002).
+ * Nothing becomes a fact until the Customer types, taps or confirms it, and a
+ * Suggestion changes nothing until they tap it.
+ *
+ * TEST-ONLY DATA: every answer below is synthetic, written for these tests.
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  chooseOneActions,
+  confirmSuggestionActions,
+  cycleCredentialActions,
+  freshSuggestions,
+  setListActions,
+  typeTitleActions,
+} from "../app/resume-builder/interview/interview-actions";
+import { interviewReducer, newInterview, type InterviewAction, type InterviewState } from "../app/resume-builder/interview/interview-state";
+
+const TODAY = new Date(Date.UTC(2026, 11, 20));
+
+function apply(state: InterviewState, actions: InterviewAction[]): InterviewState {
+  return actions.reduce(interviewReducer, state);
+}
+
+function facts(state: InterviewState) {
+  return state.facts.map(({ kind, value, provenance }) => ({ kind, value, provenance }));
+}
+
+const SKILLS = apply(newInterview(TODAY), [
+  { type: "state", fact: { kind: "trade", value: "HVAC & Refrigeration" } },
+  { type: "advance" },
+  { type: "state", fact: { kind: "experienceLevel", value: "1–2 years" } },
+  { type: "advance" },
+]);
+
+test("choosing a one-choice answer replaces the earlier one", () => {
+  let state = apply(newInterview(TODAY), chooseOneActions(newInterview(TODAY), "trade", "Electrical"));
+  state = apply(state, chooseOneActions(state, "trade", "HVAC & Refrigeration"));
+  assert.deepEqual(facts(state), [{ kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" }]);
+});
+
+test("a chip list change records exactly the taps: added values stated, removed values dropped", () => {
+  let state = apply(SKILLS, setListActions(SKILLS, "tool", ["Multimeter", "Vacuum pump"]));
+  state = apply(state, setListActions(state, "tool", ["Vacuum pump", "Clamp meter"]));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "tool"), [
+    { kind: "tool", value: "Vacuum pump", provenance: "customer_stated" },
+    { kind: "tool", value: "Clamp meter", provenance: "customer_stated" },
+  ]);
+});
+
+test("a chip list ignores a change of letter case only", () => {
+  const state = apply(SKILLS, setListActions(SKILLS, "tool", ["Multimeter"]));
+  assert.deepEqual(setListActions(state, "tool", ["multimeter"]), []);
+});
+
+test("a certification cycles: I hold it, then not sure (To-confirm), then off", () => {
+  let state = apply(SKILLS, cycleCredentialActions(SKILLS, "certification", "EPA 608 Universal"));
+  assert.deepEqual(facts(state).at(-1), { kind: "certification", value: "EPA 608 Universal", provenance: "customer_stated" });
+  state = apply(state, cycleCredentialActions(state, "certification", "EPA 608 Universal"));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "certification"), [
+    { kind: "certification", value: "EPA 608 Universal", provenance: "to_confirm" },
+  ]);
+  state = apply(state, cycleCredentialActions(state, "certification", "EPA 608 Universal"));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "certification"), []);
+});
+
+test("a license cycles the same way and stays a license", () => {
+  let state = apply(SKILLS, cycleCredentialActions(SKILLS, "license", "TEST-ONLY State HVAC license"));
+  state = apply(state, cycleCredentialActions(state, "license", "TEST-ONLY State HVAC license"));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "license"), [
+    { kind: "license", value: "TEST-ONLY State HVAC license", provenance: "to_confirm" },
+  ]);
+});
+
+test("the typed job title is the one Customer-stated title; clearing the box removes it", () => {
+  let state = apply(SKILLS, typeTitleActions(SKILLS, "HVAC"));
+  state = apply(state, typeTitleActions(state, "HVAC Service Tech"));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "targetTitle"), [
+    { kind: "targetTitle", value: "HVAC Service Tech", provenance: "customer_stated" },
+  ]);
+  state = apply(state, typeTitleActions(state, "   "));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "targetTitle"), []);
+});
+
+test("an open Suggestion is not a fact until tapped; then it is Customer-confirmed", () => {
+  let state = apply(SKILLS, [{ type: "receiveSuggestions", suggestions: [{ kind: "technicalSkill", value: "Rooftop unit repair" }] }]);
+  assert.deepEqual(facts(state).filter((f) => f.kind === "technicalSkill"), []);
+  state = apply(state, confirmSuggestionActions(state, state.suggestions[0].id));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "technicalSkill"), [
+    { kind: "technicalSkill", value: "Rooftop unit repair", provenance: "customer_confirmed" },
+  ]);
+  assert.deepEqual(state.suggestions, []);
+});
+
+test("choosing a suggested job title replaces the typed one, so there is one target title", () => {
+  let state = apply(SKILLS, typeTitleActions(SKILLS, "hvac tech"));
+  state = apply(state, [{ type: "receiveSuggestions", suggestions: [{ kind: "targetTitle", value: "HVAC Service Technician" }] }]);
+  state = apply(state, confirmSuggestionActions(state, state.suggestions[0].id));
+  assert.deepEqual(facts(state).filter((f) => f.kind === "targetTitle"), [
+    { kind: "targetTitle", value: "HVAC Service Technician", provenance: "customer_confirmed" },
+  ]);
+});
+
+test("an unknown suggestion ID records nothing", () => {
+  assert.deepEqual(apply(SKILLS, confirmSuggestionActions(SKILLS, "s999")).facts, SKILLS.facts);
+});
+
+test("the Coach is not offered again what the Customer already has or already sees", () => {
+  let state = apply(SKILLS, [{ type: "state", fact: { kind: "tool", value: "Multimeter" } }]);
+  state = apply(state, [{ type: "receiveSuggestions", suggestions: [{ kind: "tool", value: "Clamp meter" }] }]);
+  assert.deepEqual(freshSuggestions(state, [
+    { kind: "tool", value: "multimeter" },
+    { kind: "tool", value: "Clamp Meter" },
+    { kind: "tool", value: "Vacuum pump" },
+    { kind: "technicalSkill", value: "Multimeter" },
+  ]), [
+    { kind: "tool", value: "Vacuum pump" },
+    { kind: "technicalSkill", value: "Multimeter" },
+  ]);
+});

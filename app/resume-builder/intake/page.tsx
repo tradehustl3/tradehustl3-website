@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ResumeIntakeAnalytics } from "../funnel-analytics";
 import { ResumeBuilderHeader } from "../resume-builder-header";
 import { IntakeShell } from "./intake-shell";
+import "../interview/interview-session.css";
 
 export const metadata: Metadata = {
   title: "Guided intake",

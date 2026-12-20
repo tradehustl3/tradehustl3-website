@@ -1,0 +1,73 @@
+/*
+ * Interview session (ticket #462), layout B: one card per round.
+ * Every rule is scoped to .rb-iv. Buttons, chips, fields and the Back/Continue bar
+ * reuse the Guided intake's own classes, so they keep its phone treatment.
+ * Everything the Customer taps here is at least 44px tall.
+ */
+/* Same top gap as .rb-wiz, so the dots clear the intro card's shadow. */
+.rb-iv { max-width: 720px; margin: 24px auto 0; padding: 0 16px 32px; }
+
+.rb-iv-dots { display: flex; gap: 8px; justify-content: center; margin: 0 0 16px; padding: 0; list-style: none; }
+.rb-iv-dot { width: 36px; height: 6px; border-radius: 999px; background: var(--rb-border-strong); }
+.rb-iv-dot-on { background: var(--rb-red); }
+
+.rb-iv-card {
+  padding: 24px;
+  border: 1px solid var(--rb-border);
+  border-radius: 16px;
+  background: var(--rb-surface);
+  box-shadow: var(--rb-shadow);
+}
+.rb-iv-card h2 { margin: 4px 0 8px; font-size: 26px; line-height: 1.2; color: var(--rb-text); scroll-margin-top: 80px; }
+.rb-iv-card h2:focus { outline: none; }
+.rb-iv-card h2:focus-visible { box-shadow: var(--rb-focus-ring); border-radius: 6px; }
+.rb-iv-card p { font-size: 16px; line-height: 1.5; }
+.rb-iv-why { margin: 0 0 20px; padding: 10px 12px; border-left: 4px solid var(--rb-navy); background: var(--rb-soft); color: var(--rb-text); }
+.rb-iv-note { margin-top: 12px; color: var(--rb-text); }
+.rb-iv-label { margin: 0 0 4px; font-weight: 700; color: var(--rb-text); }
+.rb-iv .rb-chipfield + .rb-chipfield { margin-top: 18px; }
+.rb-iv-unsure { border-style: dashed; }
+.rb-iv-unsure-tag, .rb-iv-kind { font-weight: 500; }
+.rb-iv-own select { min-height: 44px; padding: 0 10px; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm); background: var(--rb-surface); font: inherit; }
+.rb-iv-answer { margin-top: 20px; }
+
+.rb-iv-coach { margin-top: 24px; padding: 16px; border: 1px solid var(--rb-border); border-radius: 12px; background: var(--rb-soft); }
+.rb-iv-coach h3 { margin: 0 0 6px; font-size: 16px; color: var(--rb-navy); }
+.rb-iv-coach p { margin: 0 0 10px; }
+.rb-iv-coach .rb-button { min-height: 44px; }
+.rb-iv-muted { color: var(--rb-text-2); }
+.rb-iv-unavailable { color: var(--rb-error); font-weight: 700; }
+.rb-iv-example { padding: 8px 10px; border: 1px dashed var(--rb-border-strong); border-radius: 8px; background: var(--rb-surface); }
+.rb-iv-follow strong, .rb-iv-example strong { color: var(--rb-navy); }
+
+.rb-iv-suggest { margin-top: 16px; }
+.rb-iv-suggest ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rb-iv-suggest li { display: inline-flex; align-items: center; gap: 2px; }
+.rb-iv-suggest .rb-chip { min-height: 44px; }
+.rb-iv-dismiss {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px; padding: 0;
+  border: 0; background: transparent; color: var(--rb-text-2); font-size: 22px; cursor: pointer;
+}
+.rb-iv-dismiss:hover { color: var(--rb-error); }
+.rb-iv-dismiss:focus-visible { box-shadow: var(--rb-focus-ring); border-radius: 8px; outline: none; }
+
+.rb-iv-consent .rb-button-primary { min-height: 52px; margin-top: 8px; }
+.rb-iv-fineprint { margin-top: 12px; }
+.rb-iv-fineprint a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rb-navy); }
+
+.rb-iv-switch { margin: 16px 0 0; text-align: center; color: var(--rb-text-2); font-size: 14px; }
+.rb-iv-switch .rb-text-button { display: inline-flex; align-items: center; min-height: 44px; }
+.rb-iv-switch span { display: block; }
+
+@media (max-width: 720px) {
+  .rb-iv { margin-top: 16px; padding: 0 0 24px; }
+  /* As in the wizard: the intro explains the builder once, then steps aside on phones. */
+  .rb-wiz-page:has(.rb-iv:not([data-step="trade"])) .rb-wiz-intro { display: none; }
+  .rb-iv-card { padding: 18px 16px 0; border-radius: 16px; }
+  .rb-iv-card h2 { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-iv * { transition: none; }
+}
