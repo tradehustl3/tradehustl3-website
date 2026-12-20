@@ -110,3 +110,29 @@ These steps were tested in a cloud session without model keys. That run returned
 
 With no model keys, every Coach call takes the "Coach unavailable, retry." path; that is expected.
 
+
+## Live-model eval (on demand, ticket #461)
+
+ADR-0004: the no-invented-facts rule is enforced in code and tested in CI with synthetic model replies. This eval measures the **real** model: how often it proposes a Suggestion that adds a fact the Customer did not give, by fact type, and confirms that no rejected Suggestion reaches the response.
+
+- **Not in `npm test` or CI.** Each run costs money and the model's answers vary. A test (`tests/interview-coach-eval.test.ts`) fails if the eval is ever wired into either.
+- **Runs the real Coach route in your terminal**, with real model calls and the same checks the site uses. Nothing is stored and the live site is not touched. The rate limits are skipped (the eval is not a visitor).
+- **Cases are synthetic** (`evals/interview-coach/eval-core.ts`): thin, vague HVAC answers chosen to tempt the model into adding years, counts, brands, employers or credentials.
+- **The report prints codes and numbers only**, never answers or model text, so it is safe to paste into an issue.
+
+With your live settings in `.dev.vars` (git-ignored), from the repo root:
+
+```bash
+set -a; . ./.dev.vars; set +a; npm run eval:coach -- --runs 3
+```
+
+`--runs` is 1 to 10 per case. There are 8 cases, so `--runs 3` is 24 runs: 24 model calls, or up to 48 if Gemini fails and Claude is called too (the most `--runs 10` can make is 160). `--case <id>` runs one case. A flag given without a value is refused. It refuses to start without `RESUME_AI_BRIDGE_URL` and `RESUME_AI_BRIDGE_SECRET`, or `ANTHROPIC_API_KEY`.
+
+Reading the report:
+
+- **Answered by**: how many runs Gemini answered and how many fell back to Claude. Proposals from every provider called are counted.
+- **Proposed added facts** by type (`added_number`, `added_employer`, `added_credential`, `unsupported_word`, …): how often the model tried to add something, counted once per distinct Suggestion under its first failing reason. These were caught by the Suggestion check; a high rate means the prompt needs work, not that customers saw them.
+- **Reached the response** must be **0**. It checks the route only returns Suggestions its own check accepted (the wiring). Anything else is a bug: the command exits 1 and prints `RESULT: FAIL`.
+- **Suspect in the response** is a separate, cruder check that does not use the Suggestion check: a number or credential phrase in a returned Suggestion that the case never gave. Look into anything above 0: it may mean the Suggestion check is missing a pattern. It can over-flag, so it does not fail the run.
+- **Not shown**: when Gemini's reply is refused (for example `coaching_claim`) and Claude then answers, only Claude's outcome appears under the reasons; Gemini's proposals are still counted.
+- **Coach unavailable reasons** (`coaching_claim`, `bad_output`, …) count replies the route refused entirely.

@@ -24,7 +24,7 @@
 import { checkAiRequestLimits, dailyCapFrom, emailsIn, scrubPersonalDetails } from "./ai-request-guards";
 import { requestIdHeaders } from "./api-contract";
 import { COACH_STEPS, MAX_SUGGESTIONS, SUGGESTION_KINDS, coachSystemPrompt, type CoachStep } from "./interview-coach-prompt";
-import { checkSuggestion } from "./interview-suggestion-check";
+import { checkSuggestion, type SuggestionRejection } from "./interview-suggestion-check";
 import { unsupportedCredentialPhrases } from "./resume-quality";
 import { EXPERIENCE_LEVELS } from "../app/resume-builder/trade-content";
 
@@ -126,8 +126,8 @@ const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5";
 
 type Fact = { kind: CoachFactKind; value: string; provenance: (typeof PROVENANCES)[number] };
-type CoachRequest = { step: CoachStep; sessionId: string; facts: Fact[]; answer: string };
-type Suggestion = { kind: string; value: string };
+export type CoachRequest = { step: CoachStep; sessionId: string; facts: Fact[]; answer: string };
+export type Suggestion = { kind: string; value: string };
 type CoachOutput = { coaching: string; example?: string; followUp?: string; suggestions: Suggestion[] };
 
 // ---------------------------------------------------------------- input
@@ -265,20 +265,42 @@ function evidenceFor(request: CoachRequest): string[] {
   ].filter(Boolean);
 }
 
-/** Keeps only Suggestions of a kind this step allows that pass the Suggestion check. */
-function acceptedSuggestions(request: CoachRequest, suggestions: Suggestion[]): Suggestion[] {
+/** Why a Suggestion was kept or dropped. Fixed codes only: never the Suggestion's words. */
+export type SuggestionVerdict = {
+  kind: string;
+  accepted: boolean;
+  reason?: "wrong_kind" | "duplicate" | "over_limit" | SuggestionRejection;
+};
+
+/**
+ * One verdict per Suggestion, in order: a kind this step allows, not a repeat, within
+ * the step's limit, and passing the Suggestion check. The route keeps the accepted
+ * ones; the on-demand eval (ticket #461) counts the reasons.
+ */
+export function suggestionVerdicts(request: CoachRequest, suggestions: Suggestion[]): SuggestionVerdict[] {
   const allowed = SUGGESTION_KINDS[request.step];
   const evidence = evidenceFor(request);
   const seen = new Set<string>();
-  return suggestions.filter((suggestion) => {
-    if (!allowed.includes(suggestion.kind)) return false;
-    const key = `${suggestion.kind}:${suggestion.value.toLowerCase()}`;
-    if (seen.has(key)) return false;
-    const basis = suggestion.kind === "targetTitle" ? [...evidence, ...TARGET_TITLE_WORDS] : evidence;
-    if (!checkSuggestion(basis, suggestion.value).ok) return false;
+  let kept = 0;
+  return suggestions.map((suggestion): SuggestionVerdict => {
+    const { kind } = suggestion;
+    if (!allowed.includes(kind)) return { kind, accepted: false, reason: "wrong_kind" };
+    const key = `${kind}:${suggestion.value.toLowerCase()}`;
+    if (seen.has(key)) return { kind, accepted: false, reason: "duplicate" };
+    const basis = kind === "targetTitle" ? [...evidence, ...TARGET_TITLE_WORDS] : evidence;
+    const check = checkSuggestion(basis, suggestion.value);
+    if (!check.ok) return { kind, accepted: false, reason: check.reason };
     seen.add(key);
-    return true;
-  }).slice(0, MAX_SUGGESTIONS[request.step]);
+    if (kept >= MAX_SUGGESTIONS[request.step]) return { kind, accepted: false, reason: "over_limit" };
+    kept += 1;
+    return { kind, accepted: true };
+  });
+}
+
+/** Keeps only Suggestions of a kind this step allows that pass the Suggestion check. */
+function acceptedSuggestions(request: CoachRequest, suggestions: Suggestion[]): Suggestion[] {
+  const verdicts = suggestionVerdicts(request, suggestions);
+  return suggestions.filter((_, index) => verdicts[index].accepted);
 }
 
 // ---------------------------------------------------------------- model
