@@ -174,7 +174,7 @@ async function uploadAndSeedFlow(browser) {
 }
 
 async function signedInFlow(browser) {
-  const { context, page, errors } = await newPhone(browser);
+  const { context, page, errors, coachBodies } = await newPhone(browser);
   const login = await context.request.post(`${BASE}/api/resume-builder/internal/smoke/session`, { headers: { Authorization: `Bearer ${SECRET}` } });
   check("signed in: local test sign-in", login.ok(), String(login.status()));
   const saves = [];
@@ -200,13 +200,60 @@ async function signedInFlow(browser) {
   check("signed in: the not-sure certification is never saved to the draft", saves.every((save) => !save.body.includes("NATE")));
   await page.getByLabel("Job title you want").fill("Lead HVAC Technician");
   await page.getByRole("button", { name: /Continue/ }).click();
-  await page.getByRole("heading", { name: /work history|Work History|Where have you worked/i }).first().waitFor({ timeout: 20000 }).catch(() => {});
-  await page.waitForFunction(() => new URLSearchParams(location.search).has("resume_id"), null, { timeout: 20000 }).catch(() => {});
-  const url = new URL(page.url());
+
+  // Work history (#463): stays in the interview for a signed-in Customer.
+  await page.getByRole("heading", { name: "Where have you worked?" }).waitFor({ timeout: 20000 });
+  const job1 = page.getByRole("group", { name: /^Job 1/ });
+  await job1.getByLabel(/^Company/).fill("TEST-ONLY Cool Air LLC");
+  await job1.getByLabel(/^Your job title there/).fill("HVAC Helper");
+  await job1.getByLabel(/How long were you there/).fill("about 2 years, still there");
+  await job1.getByRole("button", { name: "Work out the years" }).click();
+  await job1.getByRole("button", { name: /Started: \d{4}/ }).click();
+  await job1.getByRole("button", { name: "Left: Present" }).click();
+  check("work history: years from a length of time are confirmed with a tap", await job1.getByText("I still work here").isVisible());
+  await job1.getByRole("group", { name: "What did you do at this job?" }).getByRole("button", { name: "Diagnostics", exact: true }).click();
+  await job1.getByLabel(/Tell the coach what you did/).fill("I fixed stuff on rooftop units");
+  const before = coachBodies.length;
+  await job1.getByRole("button", { name: "Help me say it better" }).click();
+  await job1.getByText("Coach unavailable, retry.").waitFor();
+  const dutyBody = coachBodies.slice(before).at(-1) || "";
+  check("work history: the Coach gets this job's duties and the typed words", dutyBody.includes('"step":"work-history"') && dutyBody.includes("Diagnostics") && dutyBody.includes("rooftop units"), dutyBody.slice(0, 300));
+  // Only the facts and the answer carry the Customer's words (the session ID is random hex).
+  const sent = (() => { try { const b = JSON.parse(dutyBody); return JSON.stringify([b.facts, b.answer]); } catch { return dutyBody; } })();
+  check("work history: the Coach never gets the employer, job title or dates", !/Cool Air|HVAC Helper|Present|\b(19|20)\d\d\b/.test(sent), sent.slice(0, 300));
+  await job1.getByRole("button", { name: "Add it as I wrote it" }).click();
+  await page.getByRole("button", { name: "+ Add another job" }).click();
+  const job2 = page.getByRole("group", { name: /^Job 2/ });
+  await job2.getByLabel(/^Your job title there/).fill("Installer");
+  await job2.getByLabel(/^Started/).fill("spring 2019");
+  await job2.getByLabel(/^Your job title there/).click();
+  check("work history: an unreadable date is not guessed; the Customer is asked again", await job2.getByText("We could not read that date.").isVisible());
+  // Fields in order: company, job title, started, left.
+  await job2.locator(".rb-iv-job-field").nth(2).getByLabel("Not sure yet (stays off your resume)").check();
   await page.screenshot({ path: path.join(OUT, "06-signed-in-work-history.png"), fullPage: true });
-  check("signed in: hand-off continues to work history on the same draft", url.searchParams.has("resume_id"), url.search);
+  await page.getByRole("button", { name: /Continue/ }).click();
+
+  // Contact: a plain form, never sent to the Coach.
+  await page.getByRole("heading", { name: "How can employers reach you?" }).waitFor({ timeout: 20000 });
+  check("contact: the account name starts filled in", (await page.getByLabel("Full name").inputValue()) === "Smoke Test");
+  await page.getByRole("button", { name: /Continue/ }).click();
+  check("contact: phone and city are asked for", await page.getByRole("alert").filter({ hasText: "Add a phone number" }).isVisible());
+  await page.getByLabel("Phone").fill("555-0100");
+  await page.getByLabel(/^City and state/).fill("Austin, TX");
+  check("contact: spaces can be typed", (await page.getByLabel(/^City and state/).inputValue()) === "Austin, TX");
+  await page.screenshot({ path: path.join(OUT, "07-signed-in-contact.png"), fullPage: true });
+  const coachCount = coachBodies.length;
+  await page.getByRole("button", { name: /Continue/ }).click();
+  await page.waitForFunction(() => new URLSearchParams(location.search).has("resume_id"), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForSelector(".rb-wiz", { timeout: 20000 }).catch(() => {});
+  const url = new URL(page.url());
+  await page.screenshot({ path: path.join(OUT, "08-signed-in-review.png"), fullPage: true });
+  check("hand-off: the finished interview opens the wizard on the same draft", url.searchParams.has("resume_id") && (await page.locator(".rb-iv").count()) === 0, url.search);
+  check("privacy: no contact detail was ever sent to the Coach", coachBodies.length === coachCount && coachBodies.every((b) => !/555-0100|Austin|Smoke Test|smoke-test@/.test(b)));
   const last = saves.at(-1)?.body || "";
   check("signed in: the saved draft holds the answers", /"yearsExperience":"3–5 years"/.test(last) && last.includes("Diagnostics") && last.includes("Lead HVAC Technician"), last.slice(0, 200));
+  check("signed in: the saved draft holds the job and contact", last.includes("TEST-ONLY Cool Air LLC") && last.includes("I fixed stuff on rooftop units") && last.includes("555-0100") && last.includes("Austin, TX"), last.slice(0, 300));
+  check("signed in: unsure dates and certifications are never saved", saves.every((save) => !save.body.includes("NATE") && !save.body.includes("spring 2019")));
   check("signed in: no page errors", errors.length === 0, errors.join(" | "));
   await context.close();
 }

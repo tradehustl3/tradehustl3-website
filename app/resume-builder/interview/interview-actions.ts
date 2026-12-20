@@ -28,11 +28,14 @@ export function chooseOneActions(state: InterviewState, kind: FactKind, value: s
 
 /** A chip list reports its whole new list; record only what was added or removed. */
 export function setListActions(state: InterviewState, kind: FactKind, next: string[]): InterviewAction[] {
-  const current = factsOf(state, kind);
+  return listChanges(factsOf(state, kind), next, kind);
+}
+
+function listChanges(current: ResumeFact[], next: string[], kind: FactKind, roleId?: string): InterviewAction[] {
   const removed = current.filter((fact) => !next.some((value) => sameValue(value, fact.value)));
   const added = next.filter((value, index) =>
     !current.some((fact) => sameValue(fact.value, value)) && next.findIndex((other) => sameValue(other, value)) === index);
-  return [...drop(removed), ...added.map((value): InterviewAction => ({ type: "state", fact: { kind, value } }))];
+  return [...drop(removed), ...added.map((value): InterviewAction => ({ type: "state", fact: roleId ? { kind, value, roleId } : { kind, value } }))];
 }
 
 /** Certifications and licenses cycle: off → I hold it → not sure (To-confirm) → off. */
@@ -51,12 +54,53 @@ export function typeTitleActions(state: InterviewState, value: string): Intervie
   return [...drop(factsOf(state, "targetTitle")), ...typed];
 }
 
-/** Tapping a Suggestion confirms it. A chosen job title replaces the earlier one. */
+/**
+ * Tapping a Suggestion confirms it. A chosen job title replaces the earlier one, and
+ * a date worked out from a length of time replaces that job's earlier date.
+ */
 export function confirmSuggestionActions(state: InterviewState, id: string): InterviewAction[] {
   const suggestion = state.suggestions.find((item) => item.id === id);
   if (!suggestion) return [];
-  const replaced = suggestion.kind === "targetTitle" ? drop(factsOf(state, "targetTitle")) : [];
+  const replaced = suggestion.kind === "targetTitle"
+    ? drop(factsOf(state, "targetTitle"))
+    : suggestion.roleId && ONE_PER_ROLE.includes(suggestion.kind)
+      ? drop(roleFactsOf(state, suggestion.roleId, suggestion.kind))
+      : [];
   return [...replaced, { type: "confirmSuggestion", id }];
+}
+
+// ---- jobs (ticket #463) ------------------------------------------------------
+
+/** A job has one employer, title, start and end; it can have many duties. */
+const ONE_PER_ROLE: readonly FactKind[] = ["employer", "jobTitle", "startDate", "endDate"];
+
+/** One job's facts of one kind, To-confirm items included. */
+export function roleFactsOf(state: InterviewState, roleId: string, kind: FactKind): ResumeFact[] {
+  return state.facts.filter((fact) => fact.roleId === roleId && fact.kind === kind);
+}
+
+/**
+ * The Customer typed a job's employer, title or date. Their words replace the
+ * earlier answer. A date the reducer cannot read is simply not recorded (no month
+ * is ever guessed); marked unsure, the words are kept as a To-confirm item.
+ */
+export function roleFieldActions(state: InterviewState, roleId: string, kind: FactKind, value: string, unsure: boolean): InterviewAction[] {
+  const typed: InterviewAction[] = value.trim()
+    ? [{ type: unsure ? "markUnsure" : "state", fact: { kind, value, roleId } }]
+    : [];
+  return [...drop(roleFactsOf(state, roleId, kind)), ...typed];
+}
+
+/** Duty types tapped on and off for one job. */
+export function roleListActions(state: InterviewState, roleId: string, kind: FactKind, next: string[]): InterviewAction[] {
+  return listChanges(roleFactsOf(state, roleId, kind), next, kind, roleId);
+}
+
+/** A duty in the Customer's own words, added once. */
+export function addDutyActions(state: InterviewState, roleId: string, value: string): InterviewAction[] {
+  const duty = value.trim();
+  if (!duty || roleFactsOf(state, roleId, "duty").some((fact) => sameValue(fact.value, duty))) return [];
+  return [{ type: "state", fact: { kind: "duty", value: duty, roleId } }];
 }
 
 /** Coach wording the Customer does not already have and is not already being offered. */

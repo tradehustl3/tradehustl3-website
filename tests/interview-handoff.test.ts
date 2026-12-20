@@ -12,13 +12,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  INTERVIEW_DONE_WIZARD_STEP,
   INTERVIEW_TRADE,
   interviewSupportsTrade,
   toWizardData,
   wizardStepFor,
 } from "../app/resume-builder/interview/interview-handoff";
 import { interviewReducer, newInterview, type InterviewAction, type InterviewState } from "../app/resume-builder/interview/interview-state";
-import { emptyWizardData } from "../app/resume-builder/intake/wizard-data";
+import { emptyRole, emptyWizardData } from "../app/resume-builder/intake/wizard-data";
 import { STEP } from "../app/resume-builder/trade-content";
 
 const TODAY = new Date(Date.UTC(2026, 11, 20));
@@ -148,4 +149,62 @@ test("each interview step opens the matching wizard step", () => {
   assert.equal(wizardStepFor("skills"), STEP["field-value"]);
   assert.equal(wizardStepFor("target-job"), STEP["target-job"]);
   assert.equal(wizardStepFor("work-history"), STEP["work-history"]);
+});
+
+// ---- Work history and contact (ticket #463) -------------------------------
+
+function withJobs(): InterviewState {
+  let state = run([...HVAC_ANSWERS, { type: "advance" }, { type: "addRole" }, { type: "addRole" }]);
+  const [first, second] = state.roles;
+  const actions: InterviewAction[] = [
+    { type: "state", fact: { kind: "employer", value: "TEST-ONLY Cool Air LLC", roleId: first } },
+    { type: "state", fact: { kind: "jobTitle", value: "HVAC Helper", roleId: first } },
+    { type: "receiveSuggestions", suggestions: [{ kind: "startDate", value: "2024", roleId: first }, { kind: "endDate", value: "Present", roleId: first }] },
+    { type: "state", fact: { kind: "duty", value: "Refrigerant recovery", roleId: first } },
+    { type: "state", fact: { kind: "duty", value: "Fixed rooftop units", roleId: first } },
+    { type: "markUnsure", fact: { kind: "duty", value: "Brazing maybe", roleId: first } },
+    { type: "markUnsure", fact: { kind: "employer", value: "TEST-ONLY Polar something", roleId: second } },
+    { type: "state", fact: { kind: "jobTitle", value: "Installer", roleId: second } },
+    { type: "state", fact: { kind: "startDate", value: "2021", roleId: second } },
+    { type: "markUnsure", fact: { kind: "endDate", value: "2023?", roleId: second } },
+  ];
+  state = run(actions, state);
+  for (const suggestion of [...state.suggestions]) state = interviewReducer(state, { type: "confirmSuggestion", id: suggestion.id });
+  state = run([{ type: "advance" }], state);
+  for (const [field, value] of [["fullName", "TEST-ONLY Pat Example"], ["phone", "555-0100"], ["cityState", "Austin, TX"]] as const) {
+    state = interviewReducer(state, { type: "setContact", field, value });
+  }
+  return state;
+}
+
+test("jobs cross to the wizard with settled facts only; duties become the job's responsibilities", () => {
+  const data = toWizardData(withJobs(), { posting: "" });
+  assert.equal(data.roles.length, 2);
+  assert.deepEqual(data.roles[0], {
+    ...emptyRole(),
+    employer: "TEST-ONLY Cool Air LLC",
+    jobTitle: "HVAC Helper",
+    startDate: "2024",
+    endDate: "",
+    current: true,
+    responsibilities: "Refrigerant recovery\nFixed rooftop units",
+  });
+  assert.deepEqual(data.roles[1], { ...emptyRole(), jobTitle: "Installer", startDate: "2021" });
+  assert.doesNotMatch(JSON.stringify(data), /Brazing maybe|Polar something|2023\?/);
+});
+
+test("contact details cross to the wizard's contact fields", () => {
+  const data = toWizardData(withJobs(), { posting: "" });
+  assert.deepEqual(data.contact, { fullName: "TEST-ONLY Pat Example", email: "", phone: "555-0100", cityState: "Austin, TX" });
+});
+
+test("a job with nothing settled, or no jobs at all, leaves the wizard its one empty job", () => {
+  let state = run([...HVAC_ANSWERS, { type: "advance" }, { type: "addRole" }]);
+  state = interviewReducer(state, { type: "markUnsure", fact: { kind: "employer", value: "TEST-ONLY maybe", roleId: state.roles[0] } });
+  assert.deepEqual(toWizardData(state, { posting: "" }).roles, [emptyRole()]);
+  assert.deepEqual(toWizardData(run(HVAC_ANSWERS), { posting: "" }).roles, [emptyRole()]);
+});
+
+test("a finished interview opens the wizard's review", () => {
+  assert.equal(INTERVIEW_DONE_WIZARD_STEP, STEP.review);
 });

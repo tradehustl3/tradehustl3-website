@@ -159,7 +159,8 @@ test("other refusals: cross-site, wrong step, a trade outside the first slice, a
   assert.equal(cross.status, 403);
   for (const [extra, code] of [
     [{ step: "contact" }, "bad_step"],
-    [{ step: "work-history" }, "bad_step"],
+    // Work history has a Coach since #463 (duty coaching); contact never does.
+    [{ step: "review" }, "bad_step"],
     [{ facts: [{ kind: "trade", value: "Electrical", provenance: "customer_stated" }] }, "trade_not_supported"],
     [{ facts: [] }, "trade_not_supported"],
     [{ sessionId: "short" }, "bad_session"],
@@ -446,4 +447,116 @@ test("the prompt follows ADR-0005 (18+) and lists only the kinds the code keeps"
   assert.equal(/16|under 18/.test(coachSystemPrompt("skills")), false);
   assert.ok(coachSystemPrompt("skills").includes('"tool", "equipment", "technicalSkill", "software", "safety"'));
   assert.ok(coachSystemPrompt("target-job").includes('"targetTitle"'));
+});
+
+// ---- Work history: duty coaching (ticket #463) ----------------------------
+
+/** TEST-ONLY: a Customer at the work-history step describing one job's duties. */
+function dutyBody(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return body({
+    step: "work-history",
+    facts: [
+      { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+      { kind: "experienceLevel", value: "1–2 years", provenance: "customer_stated" },
+      { kind: "duty", value: "Refrigerant recovery", provenance: "customer_stated" },
+    ],
+    answer: "I fixed stuff on rooftop units",
+    ...extra,
+  });
+}
+
+function dutyReply(suggestions: Array<{ kind: string; value: string }>, followUp: string | null = "TEST-ONLY: what was wrong with them?"): typeof fetch {
+  return geminiReply(JSON.stringify({ coaching: "TEST-ONLY: say what you fixed.", ...(followUp ? { followUp } : {}), suggestions }));
+}
+
+test("work history: a vague duty gets one follow-up and at most three rewordings, each passing the Suggestion check", async () => {
+  const { checkSuggestion } = await import("../worker/interview-suggestion-check");
+  const h = harness({
+    geminiFetch: dutyReply([
+      { kind: "duty", value: "Fixed rooftop units" },
+      { kind: "duty", value: "Repaired rooftop units for 3 years" },
+      { kind: "duty", value: "Repaired rooftop units at Polar Air LLC" },
+      { kind: "duty", value: "Fixed stuff on rooftop units" },
+      { kind: "duty", value: "Refrigerant recovery on rooftop units" },
+      { kind: "duty", value: "Repaired rooftop units" },
+    ]),
+  });
+  const { status, json } = await call(dutyBody(), ON, h);
+  assert.equal(status, 200);
+  assert.equal(json.followUp, "TEST-ONLY: what was wrong with them?");
+  const kept = json.suggestions as Array<{ kind: string; value: string }>;
+  assert.equal(kept.length, 3);
+  const evidence = ["Refrigerant recovery", "I fixed stuff on rooftop units"];
+  for (const suggestion of kept) {
+    assert.equal(suggestion.kind, "duty");
+    assert.ok(checkSuggestion(evidence, suggestion.value).ok, suggestion.value);
+  }
+  assert.equal(kept.some((s) => /3|Polar/.test(s.value)), false);
+});
+
+test("work history: a reply without exactly one follow-up question counts as a model failure", async () => {
+  const both = harness({
+    geminiFetch: dutyReply([{ kind: "duty", value: "Fixed rooftop units" }], null),
+    anthropicFetch: claudeReply(JSON.stringify({ coaching: "TEST-ONLY coaching.", suggestions: [] })),
+  });
+  const { json } = await call(dutyBody(), ON, both);
+  assert.equal(json.ok, false);
+  assert.equal(json.message, "Coach unavailable, retry.");
+});
+
+test("work history: only duty rewordings are kept; tools, titles and certifications are dropped", async () => {
+  const h = harness({
+    geminiFetch: dutyReply([
+      { kind: "tool", value: "Rooftop units" },
+      { kind: "targetTitle", value: "Rooftop Technician" },
+      { kind: "certification", value: "EPA 608" },
+      { kind: "duty", value: "Fixed rooftop units" },
+    ]),
+  });
+  const { json } = await call(dutyBody(), ON, h);
+  assert.deepEqual(json.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
+});
+
+test("work history: a To-confirm duty is not evidence", async () => {
+  const h = harness({ geminiFetch: dutyReply([{ kind: "duty", value: "Refrigerant recovery on rooftop units" }]) });
+  const { json } = await call(dutyBody({
+    facts: [
+      { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+      { kind: "duty", value: "Refrigerant recovery", provenance: "to_confirm" },
+    ],
+    answer: "rooftop units",
+  }), ON, h);
+  assert.deepEqual(json.suggestions, []);
+});
+
+test("work history: employers, job titles and dates are never accepted, so they never reach the model", async () => {
+  for (const kind of ["employer", "jobTitle", "startDate", "endDate", "education"]) {
+    const { status, h } = await call(dutyBody({
+      facts: [
+        { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+        { kind, value: "TEST-ONLY value", provenance: "customer_stated" },
+      ],
+    }));
+    assert.equal(status, 400, kind);
+    assert.deepEqual(h.modelCalls, [], kind);
+  }
+});
+
+test("a duty is evidence only at the work-history step", async () => {
+  const h = harness({ geminiFetch: geminiReply(coachJson("TEST-ONLY.", [{ kind: "technicalSkill", value: "Refrigerant recovery" }])) });
+  const { json } = await call(body({
+    facts: [
+      { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+      { kind: "duty", value: "Refrigerant recovery", provenance: "customer_stated" },
+    ],
+    answer: "",
+  }), ON, h);
+  assert.deepEqual(json.suggestions, []);
+});
+
+test("the work-history prompt asks for duty rewordings only", async () => {
+  const { coachSystemPrompt } = await import("../worker/interview-coach-prompt");
+  const prompt = coachSystemPrompt("work-history");
+  assert.ok(prompt.includes('"duty"'));
+  assert.ok(/up to 3/.test(prompt));
 });

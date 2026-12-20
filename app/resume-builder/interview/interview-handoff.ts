@@ -8,7 +8,7 @@
  * Customer-confirmed facts cross here. A To-confirm item or an open Suggestion
  * never does: To-confirm items stay with the interview record in the browser.
  */
-import { emptyWizardData, type WizardData } from "../intake/wizard-data";
+import { emptyRole, emptyWizardData, type RoleEntry, type WizardData } from "../intake/wizard-data";
 import { EXPERIENCE_LEVELS, STEP, isTradeTrack, type ExperienceLevel, type TradeTrack } from "../trade-content";
 import type { FactKind, InterviewState, InterviewStep, ResumeFact } from "./interview-state";
 
@@ -43,6 +43,9 @@ const WIZARD_STEP: Record<InterviewStep, number> = {
 export function wizardStepFor(step: InterviewStep): number {
   return WIZARD_STEP[step];
 }
+
+/** Where the wizard opens once the whole interview is answered (ticket #463). */
+export const INTERVIEW_DONE_WIZARD_STEP = STEP.review;
 
 /** Facts the Customer gave or confirmed for the resume as a whole (no role facts). */
 function settledResumeFacts(state: InterviewState): ResumeFact[] {
@@ -88,8 +91,36 @@ export function toWizardData(state: InterviewState, extra: { posting: string }):
   }
   data.fieldValue.licenses = valuesOf(facts, "license").join("\n");
   data.targetJob = { ...data.targetJob, title: latest(facts, "targetTitle"), posting: extra.posting.trim() };
+  const roles = state.roles.map((roleId) => toRole(state, roleId)).filter((role): role is RoleEntry => role !== null);
+  data.roles = roles.length ? roles : [emptyRole()];
+  data.contact = {
+    fullName: state.contact.fullName ?? "",
+    email: "",
+    phone: state.contact.phone ?? "",
+    cityState: state.contact.cityState ?? "",
+  };
   data.lastStep = wizardStepFor(state.step);
   return data;
+}
+
+/**
+ * One job in the wizard's shape, from its settled facts. A job with nothing settled
+ * is left out. Duties become the job's responsibilities, one per line, in the
+ * Customer's (or their confirmed) words.
+ */
+function toRole(state: InterviewState, roleId: string): RoleEntry | null {
+  const facts = state.facts.filter((fact) => fact.roleId === roleId && fact.provenance !== "to_confirm" && fact.value.trim() !== "");
+  if (!facts.length) return null;
+  const end = latest(facts, "endDate");
+  return {
+    ...emptyRole(),
+    employer: latest(facts, "employer"),
+    jobTitle: latest(facts, "jobTitle"),
+    startDate: latest(facts, "startDate"),
+    endDate: end === "Present" ? "" : end,
+    current: end === "Present",
+    responsibilities: valuesOf(facts, "duty").join("\n"),
+  };
 }
 
 /** What the wizard opens with after the interview. */

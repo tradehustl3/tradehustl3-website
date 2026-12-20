@@ -30,7 +30,8 @@ test("the intake reports guest state to the progress bar", () => {
   const shell = read("app/resume-builder/intake/intake-shell.tsx");
   assert.match(shell, /<FlowSteps current=\{2\} accountPending=\{guest\} \/>/);
   // #462: the wizard also receives the Interview session's answers (handoff); both intakes report guest state.
-  assert.match(shell, /<ResumeWizard onGuestChange=\{setGuest\} handoff=\{handoff\} \/>/);
+  // #463: and hands a guest back to the interview after the email save (onGuestSaved).
+  assert.match(shell, /<ResumeWizard onGuestChange=\{setGuest\} handoff=\{handoff\} onGuestSaved=\{returnToInterview\} \/>/);
   assert.match(shell, /<InterviewSession\s+onGuestChange=\{setGuest\}/);
   const wizard = read("app/resume-builder/intake/wizard.tsx");
   assert.match(wizard, /useEffect\(\(\) => \{ onGuestChange\?\.\(guest\); \}, \[guest, onGuestChange\]\);/);

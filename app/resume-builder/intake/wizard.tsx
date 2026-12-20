@@ -87,10 +87,15 @@ function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function ResumeWizard({ onGuestChange, handoff }: {
+export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
   onGuestChange?: (guest: boolean) => void;
   /** Answers from the Interview session (#462). Read once, when the wizard first loads. */
   handoff?: WizardHandoff;
+  /**
+   * A guest who came from the Interview session saved with their email. Returns
+   * true when the interview takes over again (work history and contact, #463).
+   */
+  onGuestSaved?: (resumeId: string) => boolean;
 } = {}) {
   const [handoffAtMount] = useState(handoff);
   const [user, setUser] = useState<User | null>(null);
@@ -381,7 +386,9 @@ export function ResumeWizard({ onGuestChange, handoff }: {
       setSavePrompt(null);
       if (reason === "continue") {
         const target = Math.min(GUEST_STEP_LIMIT, LAST_STEP);
-        if (!await persistLatest(target)) return;
+        const savedId = await persistLatest(target);
+        if (!savedId) return;
+        if (handoffAtMount && onGuestSaved?.(savedId)) return;
         resetStepUi();
         setStep(target);
         return;

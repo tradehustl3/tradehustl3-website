@@ -15,6 +15,7 @@ import {
   clearInterviewRecord,
   loadInterviewRecord,
   newInterviewRecord,
+  resumeAfterSave,
   reusableRecord,
   saveInterviewRecord,
   type InterviewRecord,
@@ -201,4 +202,29 @@ test("who may reuse a kept interview: a guest their guest answers; a signed-in v
   // Handed off: a new interview starts fresh.
   assert.equal(reusableRecord({ ...guestRecord, handedOff: true }, { signedIn: false, draftOpen: false }), false);
   assert.equal(reusableRecord(null, { signedIn: false, draftOpen: false }), false);
+});
+
+test("after a guest saves with their email, the interview picks up at work history on the new draft", () => {
+  let state = answered().state;
+  state = interviewReducer(state, { type: "state", fact: { kind: "experienceLevel", value: "1–2 years" } });
+  state = interviewReducer(state, { type: "advance" });
+  state = interviewReducer(state, { type: "state", fact: { kind: "tool", value: "Multimeter" } });
+  state = interviewReducer(state, { type: "advance" });
+  state = interviewReducer(state, { type: "state", fact: { kind: "targetTitle", value: "HVAC Technician" } });
+  const handedOff: InterviewRecord = { ...answered(), state, handedOff: true };
+  assert.equal(handedOff.state.step, "target-job");
+  const next = resumeAfterSave(handedOff, "00000000-0000-4000-8000-000000000000");
+  assert.ok(next);
+  assert.equal(next.state.step, "work-history");
+  assert.equal(next.handedOff, false);
+  assert.equal(next.resumeId, "00000000-0000-4000-8000-000000000000");
+  assert.deepEqual(next.state.facts, state.facts, "To-confirm items stay with the interview");
+});
+
+test("only a guest interview handed off at the target job picks up again, and only with a real draft ID", () => {
+  const atSkills: InterviewRecord = { ...answered(), handedOff: true };
+  assert.equal(resumeAfterSave(atSkills, "00000000-0000-4000-8000-000000000000"), null);
+  assert.equal(resumeAfterSave(null, "00000000-0000-4000-8000-000000000000"), null);
+  const notHandedOff = answered();
+  assert.equal(resumeAfterSave(notHandedOff, "00000000-0000-4000-8000-000000000000"), null);
 });

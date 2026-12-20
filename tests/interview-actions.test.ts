@@ -8,10 +8,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addDutyActions,
   chooseOneActions,
   confirmSuggestionActions,
   cycleCredentialActions,
   freshSuggestions,
+  roleFieldActions,
+  roleListActions,
   setListActions,
   typeTitleActions,
 } from "../app/resume-builder/interview/interview-actions";
@@ -118,4 +121,75 @@ test("the Coach is not offered again what the Customer already has or already se
     { kind: "tool", value: "Vacuum pump" },
     { kind: "technicalSkill", value: "Multimeter" },
   ]);
+});
+
+// ---- Jobs (ticket #463) ----------------------------------------------------
+
+function withJob(): { state: InterviewState; job: string } {
+  const state = apply(SKILLS, [{ type: "addRole" }]);
+  return { state, job: state.roles[0] };
+}
+
+function roleValues(state: InterviewState, job: string) {
+  return state.facts.filter((f) => f.roleId === job).map(({ kind, value, provenance }) => ({ kind, value, provenance }));
+}
+
+test("typing a job's employer, title or date records the Customer's words; retyping replaces them", () => {
+  const start = withJob();
+  const job = start.job;
+  let state = start.state;
+  state = apply(state, roleFieldActions(state, job, "employer", "TEST-ONLY Cool Air", false));
+  state = apply(state, roleFieldActions(state, job, "employer", "TEST-ONLY Cool Air LLC", false));
+  state = apply(state, roleFieldActions(state, job, "startDate", "May 2022", false));
+  assert.deepEqual(roleValues(state, job), [
+    { kind: "employer", value: "TEST-ONLY Cool Air LLC", provenance: "customer_stated" },
+    { kind: "startDate", value: "May 2022", provenance: "customer_stated" },
+  ]);
+  state = apply(state, roleFieldActions(state, job, "employer", "", false));
+  assert.deepEqual(roleValues(state, job).map((f) => f.kind), ["startDate"]);
+});
+
+test("a date that cannot be read is not recorded and no month is guessed; marked unsure it becomes a To-confirm item", () => {
+  const start = withJob();
+  const job = start.job;
+  let state = start.state;
+  state = apply(state, roleFieldActions(state, job, "startDate", "around spring 2021", false));
+  assert.deepEqual(roleValues(state, job), []);
+  state = apply(state, roleFieldActions(state, job, "startDate", "2021", false));
+  assert.deepEqual(roleValues(state, job), [{ kind: "startDate", value: "2021", provenance: "customer_stated" }]);
+  state = apply(state, roleFieldActions(state, job, "startDate", "2021 or 2022", true));
+  assert.deepEqual(roleValues(state, job), [{ kind: "startDate", value: "2021 or 2022", provenance: "to_confirm" }]);
+});
+
+test("one job's answers never touch another job's", () => {
+  let state = apply(SKILLS, [{ type: "addRole" }, { type: "addRole" }]);
+  const [first, second] = state.roles;
+  state = apply(state, roleFieldActions(state, first, "jobTitle", "Helper", false));
+  state = apply(state, roleFieldActions(state, second, "jobTitle", "Installer", false));
+  state = apply(state, roleFieldActions(state, first, "jobTitle", "HVAC Helper", false));
+  assert.deepEqual(roleValues(state, second), [{ kind: "jobTitle", value: "Installer", provenance: "customer_stated" }]);
+});
+
+test("duty types tap on and off for one job; a typed duty is added once", () => {
+  const start = withJob();
+  const job = start.job;
+  let state = start.state;
+  state = apply(state, roleListActions(state, job, "duty", ["Refrigerant recovery", "Brazing"]));
+  state = apply(state, roleListActions(state, job, "duty", ["Brazing"]));
+  state = apply(state, addDutyActions(state, job, "  I fixed stuff on rooftop units "));
+  state = apply(state, addDutyActions(state, job, "i fixed stuff on rooftop units"));
+  assert.deepEqual(roleValues(state, job), [
+    { kind: "duty", value: "Brazing", provenance: "customer_stated" },
+    { kind: "duty", value: "I fixed stuff on rooftop units", provenance: "customer_stated" },
+  ]);
+});
+
+test("a confirmed date from a length of time replaces the job's earlier date of that kind", () => {
+  const start = withJob();
+  const job = start.job;
+  let state = start.state;
+  state = apply(state, roleFieldActions(state, job, "startDate", "2019", false));
+  state = apply(state, [{ type: "receiveSuggestions", suggestions: [{ kind: "startDate", value: "2024", roleId: job }] }]);
+  state = apply(state, confirmSuggestionActions(state, state.suggestions[0].id));
+  assert.deepEqual(roleValues(state, job), [{ kind: "startDate", value: "2024", provenance: "customer_confirmed" }]);
 });

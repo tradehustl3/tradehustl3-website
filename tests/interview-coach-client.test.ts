@@ -163,3 +163,41 @@ test("the trade always reaches the Coach, even after many taps and a changed tra
   assert.equal(body.facts.length, 60);
   assert.deepEqual(body.facts[0], { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" });
 });
+
+test("work history: the Coach gets this job's settled duties and the typed answer, never its employer, title, dates, other jobs or contact", () => {
+  let state = interviewReducer(interviewReducer(STATE, { type: "addRole" }), { type: "addRole" });
+  const [job, other] = state.roles;
+  const actions: InterviewAction[] = [
+    { type: "state", fact: { kind: "employer", value: "TEST-ONLY Cool Air LLC", roleId: job } },
+    { type: "state", fact: { kind: "jobTitle", value: "TEST-ONLY HVAC Helper", roleId: job } },
+    { type: "state", fact: { kind: "startDate", value: "2023", roleId: job } },
+    { type: "state", fact: { kind: "duty", value: "Refrigerant recovery", roleId: job } },
+    { type: "markUnsure", fact: { kind: "duty", value: "TEST-ONLY unsure duty", roleId: job } },
+    { type: "state", fact: { kind: "duty", value: "TEST-ONLY other job duty", roleId: other } },
+    { type: "setContact", field: "fullName", value: "TEST-ONLY Pat Example" },
+    { type: "setContact", field: "phone", value: "555-0100" },
+    { type: "setContact", field: "cityState", value: "TEST-ONLY Austin, TX" },
+  ];
+  state = actions.reduce(interviewReducer, state);
+  const body = coachRequestBody(state, { sessionId: SESSION, step: "work-history", answer: "I fixed stuff", roleId: job });
+  assert.deepEqual(body.facts, [
+    { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+    { kind: "experienceLevel", value: "1–2 years", provenance: "customer_stated" },
+    { kind: "equipment", value: "RTUs", provenance: "customer_stated" },
+    { kind: "duty", value: "Refrigerant recovery", provenance: "customer_stated" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(body), /Cool Air|HVAC Helper|2023|unsure duty|other job|Pat Example|555-0100|Austin/);
+});
+
+test("work history: duty rewordings come back; other kinds are dropped", async () => {
+  const { fn } = fakeFetch(200, {
+    ok: true,
+    coaching: "TEST-ONLY coaching.",
+    followUp: "TEST-ONLY what was wrong with them?",
+    suggestions: [{ kind: "duty", value: "Fixed rooftop units" }, { kind: "tool", value: "Gauges" }],
+  });
+  const body = coachRequestBody(STATE, { sessionId: SESSION, step: "work-history", answer: "I fixed stuff", roleId: "r1" });
+  const result = await askCoach(body, fn);
+  assert.equal(result.status, "ok");
+  if (result.status === "ok") assert.deepEqual(result.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
+});

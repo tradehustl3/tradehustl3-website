@@ -23,7 +23,7 @@
  */
 import { checkAiRequestLimits, dailyCapFrom, emailsIn, scrubPersonalDetails } from "./ai-request-guards";
 import { requestIdHeaders } from "./api-contract";
-import { COACH_STEPS, SUGGESTION_KINDS, coachSystemPrompt, type CoachStep } from "./interview-coach-prompt";
+import { COACH_STEPS, MAX_SUGGESTIONS, SUGGESTION_KINDS, coachSystemPrompt, type CoachStep } from "./interview-coach-prompt";
 import { checkSuggestion } from "./interview-suggestion-check";
 import { unsupportedCredentialPhrases } from "./resume-quality";
 import { EXPERIENCE_LEVELS } from "../app/resume-builder/trade-content";
@@ -89,6 +89,8 @@ const FACT_KINDS = [
   "software",
   "safety",
   "targetTitle",
+  /** A duty the Customer typed or tapped for the job they are describing. Never its employer, title or dates. */
+  "duty",
 ] as const;
 type CoachFactKind = (typeof FACT_KINDS)[number];
 
@@ -107,6 +109,8 @@ const EVIDENCE_KINDS: Record<CoachStep, readonly CoachFactKind[]> = {
   experience: [],
   skills: ["certification", "license", "tool", "equipment", "technicalSkill", "software", "safety"],
   "target-job": ["trade", "certification", "license", "tool", "equipment", "technicalSkill", "software", "safety", "targetTitle"],
+  // What they did at this job, plus what they say they have worked with. Never the target job.
+  "work-history": ["duty", "tool", "equipment", "technicalSkill", "software", "safety"],
 };
 
 /**
@@ -273,7 +277,7 @@ function acceptedSuggestions(request: CoachRequest, suggestions: Suggestion[]): 
     if (!checkSuggestion(basis, suggestion.value).ok) return false;
     seen.add(key);
     return true;
-  });
+  }).slice(0, MAX_SUGGESTIONS[request.step]);
 }
 
 // ---------------------------------------------------------------- model
@@ -406,6 +410,8 @@ export async function handleInterviewCoach(request: Request, env: InterviewCoach
       const output = parseCoachOutput(await call(env, coachRequest, deps));
       const claimEvidence = [...settledFacts(coachRequest).map((fact) => fact.value), scrubPersonalDetails(coachRequest.answer)];
       for (const spoken of [output.coaching, output.followUp]) if (spoken) assertNoClaims(spoken, claimEvidence);
+      // Duty coaching is one follow-up question, then rewordings (ticket #463).
+      if (coachRequest.step === "work-history" && !output.followUp) throw new Error("no_follow_up");
       const suggestions = acceptedSuggestions(coachRequest, output.suggestions);
       const dropped = output.suggestions.length - suggestions.length;
       if (dropped > 0) deps.logEvent("interview_coach_suggestions_dropped", "info", { count: dropped, step: coachRequest.step });
