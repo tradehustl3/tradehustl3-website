@@ -7,7 +7,7 @@
  * and logs carry fixed reason codes only. No customer text is logged.
  */
 
-export const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 // Card-like (13-19 digits, spaces or dashes allowed), SSN-like, then phone-like.
 const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
 const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
@@ -22,12 +22,27 @@ export function scrubPersonalDetails(text: string): string {
     .replace(PHONE_RE, "[removed]");
 }
 
+/** Every email address in the text. Shared as functions so no caller touches the global regex's state. */
+export function emailsIn(text: string): string[] {
+  return text.match(EMAIL_RE) ?? [];
+}
+
+export function removeEmails(text: string): string {
+  return text.replace(EMAIL_RE, "");
+}
+
 export type AiRequestLimits = {
-  /** snake_case route name; prefixes the buckets and log events, e.g. "help_chat". */
+  /**
+   * snake_case route name; prefixes the buckets and log events, e.g. "help_chat".
+   * The IP hash input uses it with dashes ("help-chat:<ip>"), so renaming a route
+   * starts its visitors' limits afresh.
+   */
   name: string;
   perVisitorPer10Min: number;
   perVisitorPerDay: number;
   dailyCap: number;
+  /** Optional limit for one browser session; the key is hashed before use and never logged. */
+  perSession?: { key: string; limit: number; windowSeconds: number };
 };
 
 export type AiRequestLimitDependencies = {
@@ -39,14 +54,15 @@ export type AiRequestLimitDependencies = {
 export type AiRequestLimitResult = { ok: true } | { ok: false; code: "rate_limited" | "daily_cap" };
 
 /** A daily-cap setting from the environment, or the default when it is not a positive whole number. */
-export function dailyCapFrom(setting: string | undefined, fallback: number): number {
-  const cap = Number(setting?.trim() || NaN);
+export function dailyCapFrom(setting: string | number | undefined, fallback: number): number {
+  const cap = Number(String(setting ?? "").trim() || NaN);
   return Number.isInteger(cap) && cap > 0 ? cap : fallback;
 }
 
 /**
- * Per-visitor limits (10 minutes, then a day), then one site-wide daily cap. The
- * site-wide cap is only counted once the visitor is within their own limits.
+ * Per-visitor limits (10 minutes, then a day), then the optional per-session limit,
+ * then one site-wide daily cap. The site-wide cap is only counted once the visitor
+ * and session are within their own limits.
  */
 export async function checkAiRequestLimits(
   ip: string,
@@ -60,6 +76,14 @@ export async function checkAiRequestLimits(
   if (!visitorOk) {
     deps.logEvent(`${name}_rate_limited`, "info", { scope: "visitor" });
     return { ok: false, code: "rate_limited" };
+  }
+  if (limits.perSession) {
+    const { key, limit, windowSeconds } = limits.perSession;
+    const sessionKey = await deps.sha256Hex(`${name.replaceAll("_", "-")}-session:${key}`);
+    if (!await deps.checkRateLimit(`${name}_session:${sessionKey}`, limit, windowSeconds)) {
+      deps.logEvent(`${name}_rate_limited`, "info", { scope: "session" });
+      return { ok: false, code: "rate_limited" };
+    }
   }
   if (!await deps.checkRateLimit(`${name}_global_day`, limits.dailyCap, 86_400)) {
     deps.logEvent(`${name}_daily_cap`, "warning", { cap: limits.dailyCap });

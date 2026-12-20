@@ -15,7 +15,7 @@
  * Cost control: per-visitor limits plus one site-wide daily cap
  * (HELP_BOT_DAILY_LIMIT, default 400 replies a day). Short replies only.
  */
-import { EMAIL_RE, checkAiRequestLimits, dailyCapFrom, scrubPersonalDetails } from "./ai-request-guards";
+import { checkAiRequestLimits, dailyCapFrom, emailsIn, removeEmails, scrubPersonalDetails } from "./ai-request-guards";
 import { requestIdHeaders } from "./api-contract";
 import {
   ALLOWED_REPLY_EMAILS,
@@ -159,10 +159,10 @@ export function guardHelpReply(reply: string, userTexts: readonly string[] = [])
   const withoutPrices = text.replace(PRICE_RE, "");
   if (WAGE.test(withoutPrices)) return { ok: false, reason: "wage_figure" };
 
-  for (const email of text.match(EMAIL_RE) ?? []) {
+  for (const email of emailsIn(text)) {
     if (!ALLOWED_REPLY_EMAILS.includes(email.toLowerCase())) return { ok: false, reason: "email" };
   }
-  const withoutEmails = withoutPrices.replace(EMAIL_RE, "");
+  const withoutEmails = removeEmails(withoutPrices);
   if (LONG_DIGITS.test(withoutEmails.replace(URL_RE, ""))) return { ok: false, reason: "long_number" };
 
   const paths = allowedSitePaths();
