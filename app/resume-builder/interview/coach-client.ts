@@ -17,7 +17,7 @@ import type { FactKind, InterviewState } from "./interview-state";
 export const INTERVIEW_COACH_PATH = "/api/resume-builder/interview/coach";
 export const COACH_UNAVAILABLE = "Coach unavailable, retry.";
 
-export const COACH_STEPS = ["trade", "experience", "skills", "target-job"] as const;
+export const COACH_STEPS = ["trade", "experience", "skills", "target-job", "work-history"] as const;
 export type CoachStep = (typeof COACH_STEPS)[number];
 
 /** Kinds the Coach may suggest on each step (worker: SUGGESTION_KINDS). */
@@ -26,9 +26,13 @@ export const COACH_SUGGESTION_KINDS: Record<CoachStep, readonly FactKind[]> = {
   experience: [],
   skills: ["tool", "equipment", "technicalSkill", "software", "safety"],
   "target-job": ["targetTitle"],
+  "work-history": ["duty"],
 };
 
-/** Fact kinds the Coach accepts as context. Never role facts, education or contact. */
+/**
+ * Fact kinds the Coach accepts as context. Never education or contact, and of a job
+ * only its duties (work-history step, that job only): never its employer, title or dates.
+ */
 const COACH_FACT_KINDS: readonly FactKind[] = [
   "trade",
   "experienceLevel",
@@ -64,11 +68,14 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 /** Only call this after the Customer's 18+ and AI-notice tap (ADR-0005). */
 export function coachRequestBody(
   state: InterviewState,
-  input: { sessionId: string; step: CoachStep; answer: string },
+  input: { sessionId: string; step: CoachStep; answer: string; roleId?: string },
 ): CoachRequestBody {
+  const dutyRole = input.step === "work-history" ? input.roleId : undefined;
   const sendable = state.facts
-    .filter((fact) => fact.provenance !== "to_confirm" && !fact.roleId && COACH_FACT_KINDS.includes(fact.kind))
-    .filter((fact) => fact.value.length <= MAX_FACT_VALUE);
+    .filter((fact) => fact.provenance !== "to_confirm" && fact.value.length <= MAX_FACT_VALUE)
+    .filter((fact) => fact.roleId
+      ? fact.kind === "duty" && dutyRole !== undefined && fact.roleId === dutyRole
+      : COACH_FACT_KINDS.includes(fact.kind));
   // The Coach needs the trade; it goes first so the cap never cuts it.
   const facts = [...sendable.filter((fact) => fact.kind === "trade"), ...sendable.filter((fact) => fact.kind !== "trade")]
     .slice(0, MAX_FACTS)

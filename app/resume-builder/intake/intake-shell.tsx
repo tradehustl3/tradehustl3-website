@@ -5,6 +5,7 @@ import { FlowSteps } from "../flow-steps";
 import { interviewSessionEnabled } from "../interview/coach-client";
 import { chooseIntakeMode, type IntakeMode } from "../interview/intake-mode";
 import { InterviewSession } from "../interview/interview-session";
+import { loadInterviewRecord, resumeAfterSave, saveInterviewRecord } from "../interview/interview-storage";
 import type { WizardHandoff } from "../interview/interview-handoff";
 import { recallIntakeTrade } from "../trade-preselect";
 import { loadGuestDraft } from "./guest-draft";
@@ -24,6 +25,16 @@ export function IntakeShell({ intro }: { intro: ReactNode }) {
   const [guest, setGuest] = useState(true);
   const [mode, setMode] = useState<IntakeMode | "pending">("pending");
   const [handoff, setHandoff] = useState<WizardHandoff | undefined>(undefined);
+
+  /** A guest from the interview saved with their email: the interview continues at work history. */
+  function returnToInterview(resumeId: string): boolean {
+    const next = resumeAfterSave(loadInterviewRecord(), resumeId);
+    if (!next) return false;
+    saveInterviewRecord(next);
+    setHandoff(undefined);
+    setMode("interview");
+    return true;
+  }
 
   useEffect(() => {
     let active = true;
@@ -57,7 +68,7 @@ export function IntakeShell({ intro }: { intro: ReactNode }) {
           }}
         />
       ) : null}
-      {mode === "wizard" ? <ResumeWizard onGuestChange={setGuest} handoff={handoff} /> : null}
+      {mode === "wizard" ? <ResumeWizard onGuestChange={setGuest} handoff={handoff} onGuestSaved={returnToInterview} /> : null}
     </>
   );
 }

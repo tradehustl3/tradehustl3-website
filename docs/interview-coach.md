@@ -91,3 +91,22 @@ Every refusal from the Coach itself answers `{ "ok": false, "coachUnavailable": 
 5. Expect `"ok": true` with `coaching`, an `example`, a `followUp` question, and `suggestions` that use only your own words, such as "Repaired rooftop units". `"coachUnavailable": true` with `ai_unavailable` means no model answered: check the bridge URL and secret. Paste the result on #459, then delete `.dev.vars`.
 
 These steps were tested in a cloud session without model keys. That run returned "coach unavailable" after all four limit buckets were written to the local database, which is the expected result with no model configured.
+
+## Local browser check
+
+`tools/visual/interview-check.mjs` drives the interview on a phone-sized local browser (Playwright, already installed in the cloud sessions). Local dev server only, TEST-ONLY data. Extend it with each interview ticket.
+
+1. `npm run build`, then create the local tables as in "Owner live check" above.
+2. Make a 32+ character random secret in a file outside the repo, and put the flags in `.dev.vars` (git-ignored):
+   ```
+   INTERVIEW_SESSION_ENABLED=true
+   INTERVIEW_COACH_ENABLED=true
+   SMOKE_TEST_LOGIN_SECRET=<the secret>
+   ```
+3. `WRANGLER_LOG_PATH=.wrangler/wrangler.log npx vite --port 5199 --strictPort`
+4. `SECRET_FILE=<secret file> node tools/visual/interview-check.mjs` (every check must print PASS).
+5. Remove `.dev.vars`, restart the server, then `node tools/visual/interview-check.mjs --flag-off`.
+6. Stop the server and delete `.dev.vars` and the secret file.
+
+With no model keys, every Coach call takes the "Coach unavailable, retry." path; that is expected.
+

@@ -6,8 +6,8 @@
  * and only shown if it adds nothing the Customer did not give. This prompt keeps
  * the model on that path, but the code check is what enforces it.
  */
-/** The four guest steps of the first slice. Work history and contact have no Coach yet. */
-export const COACH_STEPS = ["trade", "experience", "skills", "target-job"] as const;
+/** Every interview step except contact, which never goes to the Coach. */
+export const COACH_STEPS = ["trade", "experience", "skills", "target-job", "work-history"] as const;
 export type CoachStep = (typeof COACH_STEPS)[number];
 
 /**
@@ -19,6 +19,16 @@ export const SUGGESTION_KINDS: Record<CoachStep, readonly string[]> = {
   experience: [],
   skills: ["tool", "equipment", "technicalSkill", "software", "safety"],
   "target-job": ["targetTitle"],
+  "work-history": ["duty"],
+};
+
+/** Most Suggestions kept per step. A duty gets at most three rewordings (ticket #463). */
+export const MAX_SUGGESTIONS: Record<CoachStep, number> = {
+  trade: 0,
+  experience: 0,
+  skills: 4,
+  "target-job": 4,
+  "work-history": 3,
 };
 
 const STEP_FOCUS: Record<CoachStep, string> = {
@@ -29,6 +39,10 @@ const STEP_FOCUS: Record<CoachStep, string> = {
     + "and level, and coach a vague answer (\"I fixed stuff\") toward something specific they can confirm.",
   "target-job":
     "They are choosing the job they want next. Help them pick clear, plain wording for a target job title that matches what they told you.",
+  "work-history":
+    "They are describing what they did at one job, often vaguely (\"I fixed stuff\"). Ask exactly one follow-up question that helps them say "
+    + "what they worked on and what they did to it. Offer rewordings of their duty as one resume line each, using only their own words "
+    + "and the duty types they tapped. Never add a tool, number, employer, date or result.",
 };
 
 function suggestionRule(step: CoachStep): string {
@@ -55,7 +69,7 @@ export function coachSystemPrompt(step: CoachStep): string {
     "EXAMPLE: one short example of a strong answer from a typical worker in their trade at their level. It is shown labelled as an example, never as their fact.",
     "FOLLOWUP: one short question that helps them say something more specific in their own words.",
     "",
-    `SUGGESTIONS: up to 4, each under 60 characters. ${suggestionRule(step)}`,
+    `SUGGESTIONS: up to ${MAX_SUGGESTIONS[step]}, each under 60 characters. ${suggestionRule(step)}`,
     "",
     'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "followUp": "...", "suggestions": [{"kind": "...", "value": "..."}]}',
   ].join("\n");

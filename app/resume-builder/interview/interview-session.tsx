@@ -29,8 +29,8 @@ import { EXPERIENCE_LEVELS, STEP, TRADE_TRACKS, WIZARD_STEPS } from "../trade-co
 import { recallIntakeTrade } from "../trade-preselect";
 import { interviewStartTrade } from "./intake-mode";
 import {
-  COACH_STEPS,
   COACH_SUGGESTION_KINDS,
+  COACH_UNAVAILABLE,
   askCoach,
   coachRequestBody,
   type CoachResult,
@@ -46,7 +46,9 @@ import {
   setListActions,
   typeTitleActions,
 } from "./interview-actions";
+import { ContactCard, WorkHistoryCard } from "./interview-jobs";
 import {
+  INTERVIEW_DONE_WIZARD_STEP,
   INTERVIEW_TRADE,
   interviewSupportsTrade,
   toWizardData,
@@ -54,11 +56,13 @@ import {
   type WizardHandoff,
 } from "./interview-handoff";
 import {
+  INTERVIEW_STEPS,
   interviewReducer,
   missingForStep,
   type FactKind,
   type InterviewAction,
   type InterviewState,
+  type InterviewStep,
   type ResumeFact,
 } from "./interview-state";
 import {
@@ -73,7 +77,7 @@ type User = { email: string; fullName: string | null };
 type CoachView = { status: "idle" } | { status: "loading" } | CoachResult;
 
 /** Fixed question text (ADR-0003). Plain language; the Coach adds the live part. */
-const CARD: Record<CoachStep, { title: string; question: string; why: string }> = {
+const CARD: Record<InterviewStep, { title: string; question: string; why: string }> = {
   trade: {
     title: "Trade",
     question: "What trade is this resume for?",
@@ -94,6 +98,16 @@ const CARD: Record<CoachStep, { title: string; question: string; why: string }> 
     question: "What job do you want next?",
     why: "A resume aimed at one job title gets read. A general one gets skipped.",
   },
+  "work-history": {
+    title: "Work history",
+    question: "Where have you worked?",
+    why: "Employers want to see where you worked and what you did there, newest job first. Only what you tell us goes on it.",
+  },
+  contact: {
+    title: "Contact",
+    question: "How can employers reach you?",
+    why: "A resume with no phone number gets set aside. Your street address is not needed.",
+  },
 };
 
 const MISSING_MESSAGE: Record<string, string> = {
@@ -101,6 +115,9 @@ const MISSING_MESSAGE: Record<string, string> = {
   experienceLevel: "Pick the experience that matches your real history.",
   skill: "Tap or add at least one certification, tool, skill or system.",
   targetTitle: "Add the job title you want.",
+  fullName: "Add your full name.",
+  phone: "Add a phone number employers can call.",
+  cityState: "Add your city and state.",
 };
 
 /** Chip groups other than certifications, with the wizard's own labels. */
@@ -123,9 +140,16 @@ const KIND_LABEL: Partial<Record<FactKind, string>> = {
 
 const CERT_VISIBLE = 6;
 
-function isCoachStep(step: string): step is CoachStep {
-  return (COACH_STEPS as readonly string[]).includes(step);
+/** Steps with the shared Coach panel. Work history coaches each job's duties in its own card; contact never goes to the Coach. */
+const PANEL_STEPS = ["trade", "experience", "skills", "target-job"] as const satisfies readonly CoachStep[];
+type PanelStep = (typeof PANEL_STEPS)[number];
+
+function isPanelStep(step: InterviewStep): step is PanelStep {
+  return (PANEL_STEPS as readonly string[]).includes(step);
 }
+
+/** The last step a guest reaches before saving with their email. */
+const LAST_GUEST_STEP: InterviewStep = "target-job";
 
 function settled(fact: ResumeFact): boolean {
   return fact.provenance !== "to_confirm";
@@ -156,7 +180,7 @@ export function InterviewSession({
 }) {
   const [record, setRecord] = useState<InterviewRecord | null>(null);
   const [user, setUser] = useState<User | null>(null);
-  const [coach, setCoach] = useState<Partial<Record<CoachStep, CoachView>>>({});
+  const [coach, setCoach] = useState<Partial<Record<PanelStep, CoachView>>>({});
   const [answer, setAnswer] = useState("");
   const [titleDraft, setTitleDraft] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -191,8 +215,14 @@ export function InterviewSession({
         const startTrade = interviewStartTrade({ search: window.location.search, recalledTrade: recallIntakeTrade() });
         if (startTrade) base = { ...base, state: chooseOneActions(base.state, "trade", startTrade).reduce(interviewReducer, base.state) };
       }
-      // Later steps belong to later tickets; this slice reopens at the last guest card.
-      if (!isCoachStep(base.state.step)) base = { ...base, state: { ...base.state, step: "target-job" } };
+      // Work history and contact come after the email save, on the Customer's draft.
+      if (!account && INTERVIEW_STEPS.indexOf(base.state.step) > INTERVIEW_STEPS.indexOf(LAST_GUEST_STEP)) {
+        base = { ...base, state: { ...base.state, step: LAST_GUEST_STEP } };
+      }
+      // Their account name starts the contact card; they can change it.
+      if (account?.fullName && !base.state.contact.fullName) {
+        base = { ...base, state: interviewReducer(base.state, { type: "setContact", field: "fullName", value: account.fullName }) };
+      }
       base = { ...base, state: interviewReducer(base.state, { type: "setToday", today: new Date() }) };
       if (!active) return;
       if (base.resumeId) saver.hydrate(base.resumeId, "");
@@ -216,7 +246,7 @@ export function InterviewSession({
   // One Continue at a time: a double tap must not skip a card.
   const advancing = useRef(false);
 
-  const step = record && isCoachStep(record.state.step) ? record.state.step : "trade";
+  const step: InterviewStep = record ? record.state.step : "trade";
   const ready = Boolean(record);
   const consented = Boolean(record?.consent);
 
@@ -244,8 +274,8 @@ export function InterviewSession({
   const trade = latestSettled(state, "trade")?.value ?? "";
   const otherTrade = Boolean(trade) && !interviewSupportsTrade(trade);
   const missing = missingForStep(state);
-  const stepIndex = COACH_STEPS.indexOf(step);
-  const view: CoachView = coach[step] ?? { status: "idle" };
+  const stepIndex = INTERVIEW_STEPS.indexOf(step);
+  const view: CoachView = (isPanelStep(step) ? coach[step] : undefined) ?? { status: "idle" };
 
   /** Each tap is worked out from the latest answers, so quick taps never act on stale ones. */
   function act(build: (current: InterviewState) => InterviewAction[]) {
@@ -277,7 +307,7 @@ export function InterviewSession({
   }
 
   async function runCoach() {
-    if (!record || !interviewSupportsTrade(trade)) return;
+    if (!record || !interviewSupportsTrade(trade) || !isPanelStep(step)) return;
     const forStep = step;
     setCoach((current) => ({ ...current, [forStep]: { status: "loading" } }));
     const typed = forStep === "target-job" ? titleDraft : forStep === "skills" ? answer : "";
@@ -292,11 +322,18 @@ export function InterviewSession({
     }
   }
 
+  /** One job's duty coaching: only that job's settled duties and the typed text are sent (never employer, title, dates or contact). */
+  async function askDutyCoach(roleId: string, text: string): Promise<CoachResult> {
+    const current = latestRecord.current ?? record;
+    if (!current) return { status: "unavailable", message: COACH_UNAVAILABLE };
+    return askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId }));
+  }
+
   async function saveForAccount(next: InterviewState): Promise<string | null> {
     if (!user || !record) return record?.resumeId ?? "";
     if (!interviewSupportsTrade(latestSettled(next, "trade")?.value ?? "")) return record.resumeId;
     const data = toWizardData(next, { posting: record.posting });
-    data.contact.fullName = user.fullName ?? "";
+    if (!data.contact.fullName) data.contact.fullName = user.fullName ?? "";
     setSaving(true);
     try {
       const resumeId = await saver.save(JSON.stringify(draftBody(data, user.email)));
@@ -338,9 +375,13 @@ export function InterviewSession({
       // Taps made while the save was running are in the latest record, not in `state`.
       const latest = latestRecord.current?.state ?? state;
       if (latest.step !== step || missingForStep(latest).length) return;
-      if (step === "target-job") {
-        if (user) handOff(interviewReducer(latest, { type: "advance" }), STEP["work-history"], false, resumeId);
-        else handOff(latest, STEP["target-job"], true, "");
+      if (step === LAST_GUEST_STEP && !user) {
+        // Guests save with their email in the wizard, then come back for work history (#463).
+        handOff(latest, STEP["target-job"], true, "");
+        return;
+      }
+      if (step === "contact") {
+        handOff(latest, INTERVIEW_DONE_WIZARD_STEP, false, resumeId);
         return;
       }
       setRecord((current) => current && current.state.step === step
@@ -374,7 +415,7 @@ export function InterviewSession({
     return (
       <section className="rb-iv" aria-labelledby={ids.consent}>
         <article className="rb-iv-card rb-iv-consent">
-          <p className="rb-kicker">Quick interview · about 3 minutes</p>
+          <p className="rb-kicker">Quick interview · a few minutes</p>
           <h2 id={ids.consent}>Before we start</h2>
           <p>
             We&apos;ll ask a few short questions, one card at a time. An AI coach can give you tips along the way. When you ask it
@@ -406,7 +447,9 @@ export function InterviewSession({
   const shownCerts = showAllCerts ? certSuggestions : certSuggestions.filter((value, index) =>
     index < CERT_VISIBLE || credentialFacts.some((fact) => sameValue(fact.value, value)));
   const hiddenCerts = certSuggestions.length - shownCerts.length;
-  const stepSuggestions = state.suggestions.filter((suggestion) => COACH_SUGGESTION_KINDS[step].includes(suggestion.kind));
+  const stepSuggestions = isPanelStep(step)
+    ? state.suggestions.filter((suggestion) => !suggestion.roleId && COACH_SUGGESTION_KINDS[step].includes(suggestion.kind))
+    : [];
   const canAskCoach = interviewSupportsTrade(trade);
 
   function credentialChip(kind: "certification" | "license", value: string, key: string) {
@@ -525,11 +568,15 @@ export function InterviewSession({
           );
         })}
         <div className="rb-field rb-iv-answer">
-          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. Only the coach reads this, to suggest wording. It is not added to your resume unless you choose a suggestion.</span></label>
+          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. This goes to the AI coach so it can suggest wording. It is not added to your resume unless you choose a suggestion.</span></label>
           <textarea id={ids.answer} rows={3} maxLength={600} value={answer} onChange={(event) => setAnswer(event.target.value)} />
         </div>
       </>
     );
+  } else if (step === "work-history") {
+    inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
+  } else if (step === "contact") {
+    inputs = <ContactCard state={state} act={act} email={user?.email ?? ""} missing={missing} attempted={attempted} />;
   } else {
     inputs = (
       <>
@@ -569,7 +616,7 @@ export function InterviewSession({
   return (
     <section className="rb-iv" aria-label="Resume interview" data-step={step}>
       <ol className="rb-iv-dots" aria-label="Interview progress">
-        {COACH_STEPS.map((item, index) => (
+        {INTERVIEW_STEPS.map((item, index) => (
           <li key={item} className={index <= stepIndex ? "rb-iv-dot rb-iv-dot-on" : "rb-iv-dot"} aria-current={index === stepIndex ? "step" : undefined}>
             <span className="rb-sr-only">{CARD[item].title}{index < stepIndex ? ", done" : index === stepIndex ? ", current" : ""}</span>
           </li>
@@ -577,13 +624,13 @@ export function InterviewSession({
       </ol>
 
       <article className="rb-iv-card" key={step}>
-        <p className="rb-kicker">{stepIndex + 1} of {COACH_STEPS.length} · {CARD[step].title}</p>
+        <p className="rb-kicker">{stepIndex + 1} of {INTERVIEW_STEPS.length} · {CARD[step].title}</p>
         <h2 ref={headingRef} tabIndex={-1}>{CARD[step].question}</h2>
         <p className="rb-iv-why"><strong>Why this matters:</strong> {CARD[step].why}</p>
 
         {inputs}
 
-        <section className="rb-iv-coach" aria-labelledby={ids.coach}>
+        {isPanelStep(step) ? <section className="rb-iv-coach" aria-labelledby={ids.coach}>
           <h3 id={ids.coach}>Coach</h3>
           <div aria-live="polite">
             {view.status === "idle" ? <p className="rb-iv-muted">{canAskCoach ? "Optional. Ask for a tip on this question." : "Pick your trade first."}</p> : null}
@@ -610,7 +657,7 @@ export function InterviewSession({
           >
             {coachButtonLabel}
           </button>
-        </section>
+        </section> : null}
 
         {stepSuggestions.length ? (
           <section className="rb-iv-suggest" aria-label="Suggested wording">

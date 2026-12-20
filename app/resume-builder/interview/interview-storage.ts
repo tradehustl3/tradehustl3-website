@@ -15,6 +15,7 @@ import {
   ROLE_FACT_KINDS,
   SKILL_FACT_KINDS,
   acceptsFact,
+  interviewReducer,
   newInterview,
   type FactKind,
   type InterviewState,
@@ -192,6 +193,19 @@ export function reusableRecord(
   if (!stored || stored.handedOff) return false;
   if (stored.resumeId) return visitor.signedIn && visitor.draftOpen;
   return !visitor.signedIn;
+}
+
+/**
+ * A guest finished the four guest steps, was handed to the wizard's email save and
+ * has now saved: the same interview picks up at work history on the new draft
+ * (ticket #463). Anything else (another step, a record already on a draft, a bad
+ * draft ID) is null, and the wizard simply carries on.
+ */
+export function resumeAfterSave(stored: InterviewRecord | null, resumeId: string): InterviewRecord | null {
+  if (!stored || !stored.handedOff || stored.resumeId || stored.state.step !== "target-job" || !RESUME_ID.test(resumeId)) return null;
+  const state = interviewReducer(stored.state, { type: "advance" });
+  if (state.step !== "work-history") return null;
+  return { ...stored, state, resumeId, handedOff: false };
 }
 
 export function saveInterviewRecord(value: InterviewRecord, store: StorageLike | null = storage(), now = Date.now()): void {

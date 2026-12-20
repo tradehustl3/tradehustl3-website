@@ -23,4 +23,10 @@ Code that decides whether a resume fact is supported (the Suggestion check, cred
 
 - The Interview state is plain JSON and plain functions (`app/resume-builder/interview/`). No screen code, no model calls, no clock reads: pass `today` in.
 - Only Customer-stated and Customer-confirmed facts are evidence. To-confirm items and contact details never are.
+- **The draft intake goes to the model whole.** Resume generation sends the entire saved intake as "ORIGINAL INTAKE" (`worker/resume-builder-base.ts`). Anything not yet confirmed (To-confirm items, open Suggestions) must never be written into it.
 - **One code path writes a fact.** Every action that creates or changes a fact goes through the same check of its value and provenance. Two paths drift apart: that is how an edit once turned a To-confirm item into evidence.
+
+## Customer-facing wording and flags
+
+- **Wording about AI and personal data matches the published policy.** Any screen text that says what is sent to a model, kept or never sent must say the same thing as `/privacy` Section 5 and `/resume-builder/ai-disclosure`. If they differ, the screen text changes, or the policy change goes to the owner.
+- **A new screen behind a flag keeps every way forward the old one offered.** When a flagged screen replaces an entry point (for example the interview in place of the wizard's start screen), list what the old screen let a customer do (upload, switch method, go back) and check the new screen still offers each, or hands off to where it is.
