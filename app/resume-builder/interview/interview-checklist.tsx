@@ -6,7 +6,7 @@
  * or leave it off. An item left here never reaches the resume: only settled facts
  * cross to the draft (interview-handoff.ts), and nothing on this card goes to the Coach.
  */
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { NOT_KNOWN, sameValue, settleItemActions } from "./interview-actions";
 import { toConfirmItems, type FactKind, type InterviewAction, type InterviewState, type ResumeFact } from "./interview-state";
 
@@ -25,8 +25,8 @@ const ITEM_LABEL: Record<FactKind, string> = {
   targetTitle: "Job title you want",
   employer: "Company name",
   jobTitle: "Your job title",
-  startDate: "Year you started",
-  endDate: "Year you left",
+  startDate: "Start date",
+  endDate: "End date",
   duty: "What you did",
   education: "Education",
 };
@@ -36,6 +36,7 @@ const DATE_KINDS: readonly FactKind[] = ["startDate", "endDate"];
 const SETTLE_ERROR = {
   empty: "Type it the way it should appear on your resume, or leave it off.",
   date: "Type a year like 2021 or a month and year like March 2021. It can't be later than today.",
+  invalid: "That can't be added as written. Check it, or leave it off.",
   not_found: "This item has already been handled.",
 } as const;
 
@@ -47,23 +48,26 @@ function jobLabel(state: InterviewState, roleId: string): string {
 
 export function ConfirmCard({ state, act }: { state: InterviewState; act: Act }) {
   const items = toConfirmItems(state);
+  // A settled or dropped item leaves the list; focus moves here instead of being lost.
+  const introRef = useRef<HTMLParagraphElement>(null);
+  const handled = () => requestAnimationFrame(() => introRef.current?.focus());
   if (!items.length) {
-    return <p className="rb-iv-muted">Nothing left to check. Continue to review your resume details.</p>;
+    return <p ref={introRef} tabIndex={-1} className="rb-iv-muted">Nothing left to check. Continue to review your resume details.</p>;
   }
   return (
     <>
-      <p className="rb-iv-muted">
+      <p ref={introRef} tabIndex={-1} className="rb-iv-muted">
         You weren&apos;t sure about these. Add each one only if it is true, in the words it should appear. Anything you leave here
         stays off your resume.
       </p>
       <ul className="rb-iv-checklist">
-        {items.map((item) => <ConfirmItem key={item.id} state={state} item={item} act={act} />)}
+        {items.map((item) => <ConfirmItem key={item.id} state={state} item={item} act={act} onHandled={handled} />)}
       </ul>
     </>
   );
 }
 
-function ConfirmItem({ state, item, act }: { state: InterviewState; item: ResumeFact; act: Act }) {
+function ConfirmItem({ state, item, act, onHandled }: { state: InterviewState; item: ResumeFact; act: Act; onHandled: () => void }) {
   const baseId = useId();
   const unknown = sameValue(item.value, NOT_KNOWN);
   const [draft, setDraft] = useState(unknown ? "" : item.value);
@@ -78,15 +82,17 @@ function ConfirmItem({ state, item, act }: { state: InterviewState; item: Resume
       return;
     }
     setError(null);
+    // Re-checked against the latest answers; if the item was already handled it is gone from the list.
     act((current) => {
       const fresh = settleItemActions(current, item.id, draft);
       return fresh.ok ? fresh.actions : [];
     });
+    onHandled();
   }
 
   return (
     <li className="rb-iv-checklist-item">
-      <p className="rb-iv-checklist-label"><strong>{context}{label}</strong></p>
+      <p id={`${baseId}-label`} className="rb-iv-checklist-label"><strong>{context}{label}</strong></p>
       <p className="rb-iv-muted">{unknown ? "You weren't sure yet." : <>You said: &ldquo;{item.value}&rdquo;</>}</p>
       <div className="rb-field">
         <label htmlFor={`${baseId}-value`}>
@@ -104,11 +110,19 @@ function ConfirmItem({ state, item, act }: { state: InterviewState; item: Resume
             setError(null);
           }}
         />
-        {error ? <p id={`${baseId}-error`} className="rb-inline-error">{SETTLE_ERROR[error]}</p> : null}
+        {error ? <p id={`${baseId}-error`} className="rb-inline-error" role="alert">{SETTLE_ERROR[error]}</p> : null}
       </div>
       <div className="rb-iv-checklist-actions">
-        <button type="button" className="rb-button rb-button-primary" onClick={settle}>Yes, add it</button>
-        <button type="button" className="rb-button rb-button-ghost" onClick={() => act(() => [{ type: "dropFact", id: item.id }])}>
+        <button type="button" className="rb-button rb-button-primary" aria-describedby={`${baseId}-label`} onClick={settle}>Yes, add it</button>
+        <button
+          type="button"
+          className="rb-button rb-button-ghost"
+          aria-describedby={`${baseId}-label`}
+          onClick={() => {
+            act(() => [{ type: "dropFact", id: item.id }]);
+            onHandled();
+          }}
+        >
           Leave it off
         </button>
       </div>

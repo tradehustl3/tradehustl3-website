@@ -13,6 +13,7 @@ import {
   confirmSuggestionActions,
   cycleCredentialActions,
   dutyRewordingActions,
+  finishesInterview,
   freshSuggestions,
   keepUnreadableDateActions,
   roleFieldActions,
@@ -289,4 +290,40 @@ test("only a To-confirm item can be settled from the checklist", () => {
   const state = apply(SKILLS, [{ type: "state", fact: { kind: "tool", value: "Multimeter" } }]);
   assert.deepEqual(settleItemActions(state, state.facts.at(-1)!.id, "Fluke multimeter"), { ok: false, reason: "not_found" });
   assert.deepEqual(settleItemActions(state, "f999", "x"), { ok: false, reason: "not_found" });
+});
+
+test("settling an item to a value the Customer already has drops the item instead of listing it twice", () => {
+  let state = apply(SKILLS, [
+    { type: "state", fact: { kind: "certification", value: "EPA 608 Universal" } },
+    { type: "markUnsure", fact: { kind: "certification", value: "EPA 608 maybe" } },
+  ]);
+  const item = state.facts.at(-1)!;
+  const result = settleItemActions(state, item.id, "epa 608 universal");
+  assert.ok(result.ok);
+  state = apply(state, result.actions);
+  assert.deepEqual(facts(state).filter((fact) => fact.kind === "certification"), [
+    { kind: "certification", value: "EPA 608 Universal", provenance: "customer_stated" },
+  ]);
+});
+
+test("a one-answer item (like the target job title) settled from the checklist replaces the earlier answer", () => {
+  let state = apply(SKILLS, [
+    { type: "state", fact: { kind: "targetTitle", value: "HVAC Helper" } },
+    { type: "markUnsure", fact: { kind: "targetTitle", value: "Service Tech" } },
+  ]);
+  const result = settleItemActions(state, state.facts.at(-1)!.id, "HVAC Service Technician");
+  assert.ok(result.ok);
+  state = apply(state, result.actions);
+  assert.deepEqual(facts(state).filter((fact) => fact.kind === "targetTitle"), [
+    { kind: "targetTitle", value: "HVAC Service Technician", provenance: "customer_stated" },
+  ]);
+});
+
+test("the interview ends after contact when nothing is left to check, else after the checklist", () => {
+  const clear = { ...SKILLS, step: "contact" as const };
+  assert.equal(finishesInterview(clear), true);
+  const unsure = apply(clear, [{ type: "markUnsure", fact: { kind: "certification", value: "NATE Core" } }]);
+  assert.equal(finishesInterview(unsure), false);
+  assert.equal(finishesInterview({ ...unsure, step: "confirm" }), true);
+  assert.equal(finishesInterview({ ...unsure, step: "work-history" }), false);
 });

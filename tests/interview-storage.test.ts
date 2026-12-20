@@ -228,3 +228,11 @@ test("only a guest interview handed off at the target job picks up again, and on
   const notHandedOff = answered();
   assert.equal(resumeAfterSave(notHandedOff, "00000000-0000-4000-8000-000000000000"), null);
 });
+
+test("a record saved on the To-confirm checklist step comes back on that step (ticket #464)", () => {
+  const store = memoryStore();
+  const record = answered();
+  const onChecklist = { ...record, state: { ...record.state, step: "confirm" as const } };
+  saveInterviewRecord(onChecklist, store, NOW);
+  assert.equal(loadInterviewRecord(store, NOW + 1000)?.state.step, "confirm");
+});

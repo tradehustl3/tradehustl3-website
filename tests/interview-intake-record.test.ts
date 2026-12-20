@@ -9,6 +9,7 @@
  */
 import assert from "node:assert/strict";
 import test from "node:test";
+import JSZip from "jszip";
 import { toWizardData, wizardStepFor } from "../app/resume-builder/interview/interview-handoff";
 import { roleFieldActions } from "../app/resume-builder/interview/interview-actions";
 import { interviewReducer, newInterview, type InterviewAction, type InterviewState } from "../app/resume-builder/interview/interview-state";
@@ -20,7 +21,8 @@ import {
   toIntake,
 } from "../app/resume-builder/intake/wizard-data";
 import { STEP } from "../app/resume-builder/trade-content";
-import type { GeneratedResume } from "../worker/resume-documents";
+import { createResumeDocx, createResumePdf, type GeneratedResume } from "../worker/resume-documents";
+import { TEMPLATE_KEYS, defaultStyle, isCareerTrack } from "../worker/resume-templates";
 import { generateThroughRoute, modelReturns } from "./helpers/resume-generation-harness";
 
 const TODAY = new Date(Date.UTC(2026, 11, 20));
@@ -160,4 +162,32 @@ test("seam S4: generation from an interview sends no To-confirm item to the mode
   }
   assert.deepEqual(generated.certifications.map((c) => c.name), ["EPA 608 Universal"]);
   assert.deepEqual(generated.experience.map((role) => role.employer), ["Test Air Co"]);
+});
+
+test("seam S4: no To-confirm item prints in the PDF or DOCX of any Template", async () => {
+  const intake = savedIntake(finishedInterview());
+  const generated = await generateThroughRoute(intake, TITLE, TRADE, modelReturns(draftTrying()));
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  for (const template of TEMPLATE_KEYS) {
+    const track = isCareerTrack(template) ? template : "plain";
+    for (const style of [undefined, defaultStyle(template)]) {
+      const task = getDocument({ data: Uint8Array.from(await createResumePdf(generated, false, template, track, style)), isEvalSupported: false });
+      let pdfText = "";
+      try {
+        const pdf = await task.promise;
+        for (let n = 1; n <= pdf.numPages; n++) pdfText += (await (await pdf.getPage(n)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ");
+      } finally {
+        await task.destroy();
+      }
+      const zip = await JSZip.loadAsync(await createResumeDocx(generated, template, track, style));
+      const docxText = await zip.file("word/document.xml")!.async("string");
+      const label = `${template}${style ? " v2" : ""}`;
+      assert.match(pdfText.replace(/\s+/g, " "), /EPA 608 Universal/, `${label} PDF prints the stated certification`);
+      assert.match(docxText, /EPA 608 Universal/, `${label} DOCX prints the stated certification`);
+      for (const unsure of [UNSURE_CERT, UNSURE_EMPLOYER, UNSURE_TOOL]) {
+        assert.equal(pdfText.replace(/\s+/g, " ").includes(unsure), false, `${label} PDF must not print ${unsure}`);
+        assert.equal(docxText.includes(unsure), false, `${label} DOCX must not print ${unsure}`);
+      }
+    }
+  }
 });

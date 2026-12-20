@@ -6,7 +6,7 @@
  * confirms it, and a Suggestion changes nothing until they tap it.
  */
 import type { CoachSuggestion } from "./coach-client";
-import { interviewReducer, type FactKind, type InterviewAction, type InterviewState, type ResumeFact } from "./interview-state";
+import { interviewReducer, toConfirmItems, type FactKind, type InterviewAction, type InterviewState, type ResumeFact } from "./interview-state";
 
 export function sameValue(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -143,13 +143,18 @@ export function freshSuggestions(state: InterviewState, suggestions: CoachSugges
 
 export type SettleResult =
   | { ok: true; actions: InterviewAction[] }
-  | { ok: false; reason: "not_found" | "empty" | "date" };
+  | { ok: false; reason: "not_found" | "empty" | "date" | "invalid" };
+
+/** Kinds that hold one answer for the whole interview. */
+const ONE_ANSWER: readonly FactKind[] = ["trade", "experienceLevel", "targetTitle"];
 
 /**
  * The Customer settled a To-confirm item on the checklist, in their own words. The
  * reducer's rules decide what counts (one code path writes a fact): a date has to
- * be one it can read, so no month or year is ever guessed. A job keeps one
- * employer, title, start and end, so a settled one replaces the earlier answer.
+ * be one it can read, so no month or year is ever guessed. One-answer kinds (and a
+ * job's employer, title, start and end) keep one answer, so the settled one
+ * replaces the earlier answer. A value the Customer already has is not added twice:
+ * the item is dropped instead.
  */
 export function settleItemActions(state: InterviewState, id: string, value: string): SettleResult {
   const item = state.facts.find((fact) => fact.id === id && fact.provenance === "to_confirm");
@@ -157,9 +162,21 @@ export function settleItemActions(state: InterviewState, id: string, value: stri
   if (!value.trim() || sameValue(value, NOT_KNOWN)) return { ok: false, reason: "empty" };
   const settle: InterviewAction = { type: "settleToConfirm", id, value };
   const settled = interviewReducer(state, settle).facts.find((fact) => fact.id === id);
-  if (!settled || settled.provenance === "to_confirm") return { ok: false, reason: "date" };
-  const others = item.roleId && ONE_PER_ROLE.includes(item.kind)
-    ? roleFactsOf(state, item.roleId, item.kind).filter((fact) => fact.id !== id)
-    : [];
-  return { ok: true, actions: [...drop(others), settle] };
+  if (!settled || settled.provenance === "to_confirm") {
+    return { ok: false, reason: item.kind === "startDate" || item.kind === "endDate" ? "date" : "invalid" };
+  }
+  const sameScope = state.facts.filter((fact) => fact.id !== id && fact.kind === item.kind && fact.roleId === item.roleId);
+  if (sameScope.some((fact) => fact.provenance !== "to_confirm" && sameValue(fact.value, settled.value))) {
+    return { ok: true, actions: [{ type: "dropFact", id }] };
+  }
+  const replaced = ONE_ANSWER.includes(item.kind) || (item.roleId && ONE_PER_ROLE.includes(item.kind)) ? sameScope : [];
+  return { ok: true, actions: [...drop(replaced), settle] };
+}
+
+/**
+ * True when Continue on this step ends the interview: after the checklist, or after
+ * contact when nothing is left to check (ticket #464).
+ */
+export function finishesInterview(state: InterviewState): boolean {
+  return state.step === "confirm" || (state.step === "contact" && !toConfirmItems(state).length);
 }

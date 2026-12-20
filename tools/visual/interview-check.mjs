@@ -250,10 +250,12 @@ async function signedInFlow(browser) {
   // To-confirm checklist (#464): each "not sure" item is settled or left off.
   await page.getByRole("heading", { name: "Anything you weren't sure about?" }).waitFor({ timeout: 20000 });
   const items = page.locator(".rb-iv-checklist-item");
+  check("checklist: counted as a step only because there is something to check", await page.getByText("7 of 7 · Check").isVisible());
+  check("checklist: the switch link says how many not-sure items stay behind", await page.getByText(/You have 2 items marked "not sure"/).isVisible());
   check("checklist: lists the not-sure certification and the unreadable date", (await items.count()) === 2
     && await items.filter({ hasText: "NATE" }).isVisible() && await items.filter({ hasText: "spring 2019" }).isVisible());
   const dateItem = items.filter({ hasText: "spring 2019" });
-  check("checklist: the date item says which job it belongs to", await dateItem.getByText(/^Job 2 · Year you started/).isVisible());
+  check("checklist: the date item says which job it belongs to", await dateItem.getByText(/^Job 2 · Start date/).isVisible());
   await dateItem.getByRole("button", { name: "Yes, add it" }).click();
   check("checklist: a date it cannot read is refused, not guessed", await dateItem.getByText(/Type a year like 2021/).isVisible());
   await dateItem.getByLabel("Year, or month and year").fill("2019");
