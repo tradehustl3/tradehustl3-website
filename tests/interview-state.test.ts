@@ -21,15 +21,18 @@ import {
   type InterviewState,
 } from "../app/resume-builder/interview/interview-state";
 
+// TEST-ONLY: a fixed "today" so date maths is repeatable.
+const TODAY = new Date(Date.UTC(2026, 11, 20));
+
 test("a new Interview session starts at the trade step and cannot move on without a trade", () => {
-  const state = newInterview();
+  const state = newInterview(TODAY);
   assert.equal(state.step, "trade");
   assert.deepEqual(missingForStep(state), ["trade"]);
   assert.equal(interviewReducer(state, { type: "advance" }).step, "trade");
 });
 
 test("a stated trade is a Customer-stated fact and opens the experience step", () => {
-  let state = interviewReducer(newInterview(), { type: "state", fact: { kind: "trade", value: "HVAC & Refrigeration" } });
+  let state = interviewReducer(newInterview(TODAY), { type: "state", fact: { kind: "trade", value: "HVAC & Refrigeration" } });
   assert.deepEqual(state.facts.map(({ kind, value, provenance }) => ({ kind, value, provenance })), [
     { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
   ]);
@@ -40,12 +43,12 @@ test("a stated trade is a Customer-stated fact and opens the experience step", (
 });
 
 test("a trade outside the trade list does not count", () => {
-  const state = interviewReducer(newInterview(), { type: "state", fact: { kind: "trade", value: "Astronaut" } });
+  const state = interviewReducer(newInterview(TODAY), { type: "state", fact: { kind: "trade", value: "Astronaut" } });
   assert.deepEqual(missingForStep(state), ["trade"]);
 });
 
 // TEST-ONLY helpers: synthetic answers a Customer might give.
-function run(actions: InterviewAction[], start = newInterview()): InterviewState {
+function run(actions: InterviewAction[], start = newInterview(TODAY)): InterviewState {
   return actions.reduce(interviewReducer, start);
 }
 const throughExperience: InterviewAction[] = [
@@ -92,13 +95,15 @@ test("a dismissed Suggestion leaves no trace", () => {
   assert.deepEqual(state.facts.filter((f) => f.kind === "tool"), []);
 });
 
-test("a half-remembered certification is a To-confirm item: it is not evidence and does not fill the skills step", () => {
+test("a half-remembered certification is a To-confirm item: it is not evidence, but it lets the Customer move on", () => {
   let state = run([...throughExperience, { type: "markUnsure", fact: { kind: "certification", value: "EPA 608 I think" } }]);
   const item = state.facts.find((f) => f.kind === "certification");
   assert.equal(item?.provenance, "to_confirm");
   assert.deepEqual(toConfirmItems(state).map((f) => f.value), ["EPA 608 I think"]);
   assert.equal(evidence(state).some((v) => v.includes("EPA")), false);
-  assert.deepEqual(missingForStep(state), ["skill"]);
+  // Owner decision 2026-12-20: an unsure answer is enough to move on (no dead end);
+  // it stays on the To-confirm checklist and never prints.
+  assert.deepEqual(missingForStep(state), []);
   state = interviewReducer(state, { type: "settleToConfirm", id: item!.id, value: "EPA 608 Type II" });
   assert.deepEqual(toConfirmItems(state), []);
   assert.equal(state.facts.find((f) => f.id === item!.id)?.provenance, "customer_stated");
@@ -169,7 +174,7 @@ test("a role fact for a role that does not exist is ignored", () => {
 });
 
 test("contact details are kept apart from Resume facts and are never evidence", () => {
-  let state: InterviewState = { ...newInterview(), step: "contact" };
+  let state: InterviewState = { ...newInterview(TODAY), step: "contact" };
   assert.deepEqual(missingForStep(state), ["fullName", "phone", "cityState"]);
   state = run(
     [
@@ -186,7 +191,7 @@ test("contact details are kept apart from Resume facts and are never evidence", 
 });
 
 test("advance past the last step does nothing", () => {
-  let state: InterviewState = { ...newInterview(), step: "contact" };
+  let state: InterviewState = { ...newInterview(TODAY), step: "contact" };
   state = run(
     [
       { type: "setContact", field: "fullName", value: "Test Person" },
@@ -199,11 +204,9 @@ test("advance past the last step does nothing", () => {
   assert.equal(state.step, "contact");
 });
 
-// TEST-ONLY: a fixed "today" so date maths is repeatable.
-const TODAY = new Date(Date.UTC(2026, 11, 20));
 
 function withRole(): { state: InterviewState; roleId: string } {
-  const state = interviewReducer({ ...newInterview(), step: "work-history" }, { type: "addRole" });
+  const state = interviewReducer({ ...newInterview(TODAY), step: "work-history" }, { type: "addRole" });
   return { state, roleId: state.roles[0] };
 }
 
@@ -318,4 +321,49 @@ test("number words outside the list give no Suggestion", () => {
   for (const text of ["several years, still there", "twenty years, still there", "few months, still there"]) {
     assert.deepEqual(durationSuggestions(text, TODAY, "r1"), [], text);
   }
+});
+
+// Owner decisions of 2026-12-20.
+
+test("the skills step still needs some answer: nothing at all does not move on", () => {
+  assert.deepEqual(missingForStep(run(throughExperience)), ["skill"]);
+});
+
+test("a past job: a length of time plus the year they left becomes a year range to confirm", () => {
+  assert.deepEqual(durationSuggestions("about 2 years, left in 2023", TODAY, "r1"), [
+    { kind: "startDate", value: "2021", roleId: "r1" },
+    { kind: "endDate", value: "2023", roleId: "r1" },
+  ]);
+  assert.equal(durationSuggestions("three years, quit in 2019", TODAY, "r1")[0]?.value, "2016");
+  assert.equal(durationSuggestions("worked there 4 years until 2022", TODAY, "r1")[0]?.value, "2018");
+});
+
+test("a past job gives no range when the start year cannot be known for sure from what was said", () => {
+  for (const text of [
+    "8 months, left in 2023", // could have started in 2022 or 2023
+    "a year and a half, left in 2023",
+    "about 2 years, left", // no year
+    "2 years, left in 2031", // after today
+    "2 years, left in 2023 but my brother is still there",
+  ]) {
+    assert.deepEqual(durationSuggestions(text, TODAY, "r1"), [], text);
+  }
+});
+
+test("dates after today are not accepted", () => {
+  const { state, roleId } = withRole();
+  let next = interviewReducer(state, { type: "state", fact: { kind: "startDate", value: "2099", roleId } });
+  next = interviewReducer(next, { type: "state", fact: { kind: "endDate", value: "January 2027", roleId } });
+  assert.deepEqual(roleFacts(next, roleId), []);
+  next = interviewReducer(next, { type: "state", fact: { kind: "endDate", value: "December 2026", roleId } });
+  assert.deepEqual(roleFacts(next, roleId).map((f) => f.value), ["December 2026"]);
+  assert.equal(parseStatedDate("2027", TODAY), null);
+  assert.equal(parseStatedDate("2026", TODAY), "2026");
+});
+
+test("a later day can be set on an interview kept in the browser, so a new year is accepted", () => {
+  const { state, roleId } = withRole();
+  let next = interviewReducer(state, { type: "setToday", today: new Date(Date.UTC(2027, 0, 5)) });
+  next = interviewReducer(next, { type: "state", fact: { kind: "endDate", value: "January 2027", roleId } });
+  assert.deepEqual(roleFacts(next, roleId).map((f) => f.value), ["January 2027"]);
 });

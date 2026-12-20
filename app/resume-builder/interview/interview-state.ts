@@ -63,6 +63,8 @@ export type InterviewState = {
   roles: string[];
   contact: Contact;
   nextId: number;
+  /** Today's date (YYYY-MM-DD) as the screen last set it. Dates after it are refused. */
+  today: string;
 };
 
 type FactInput = { kind: FactKind; value: string; roleId?: string };
@@ -83,10 +85,26 @@ export type InterviewAction =
   | { type: "dropFact"; id: string }
   | { type: "addRole" }
   | { type: "removeRole"; roleId: string }
-  | { type: "setContact"; field: ContactField; value: string };
+  | { type: "setContact"; field: ContactField; value: string }
+  /** The screen sets this when it loads a kept interview, so a new year is accepted. */
+  | { type: "setToday"; today: Date };
 
-export function newInterview(): InterviewState {
-  return { version: INTERVIEW_STATE_VERSION, step: "trade", facts: [], suggestions: [], roles: [], contact: {}, nextId: 1 };
+function isoDay(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+/** `today` is passed in, never read from the clock here, so the module stays pure. */
+export function newInterview(today: Date): InterviewState {
+  return {
+    version: INTERVIEW_STATE_VERSION,
+    step: "trade",
+    facts: [],
+    suggestions: [],
+    roles: [],
+    contact: {},
+    nextId: 1,
+    today: isoDay(today),
+  };
 }
 
 function settled(fact: ResumeFact): boolean {
@@ -109,7 +127,9 @@ export function missingForStep(state: InterviewState): string[] {
       return level && (EXPERIENCE_LEVELS as readonly string[]).includes(level) ? [] : ["experienceLevel"];
     }
     case "skills":
-      return state.facts.some((f) => settled(f) && (SKILL_FACT_KINDS as readonly string[]).includes(f.kind)) ? [] : ["skill"];
+      // An unsure answer is enough to move on (owner decision, 2026-12-20): it stays a
+      // To-confirm item, never prints and is never evidence, and is settled before checkout.
+      return state.facts.some((f) => (SKILL_FACT_KINDS as readonly string[]).includes(f.kind)) ? [] : ["skill"];
     case "target-job":
       return settledValue(state, "targetTitle") ? [] : ["targetTitle"];
     case "work-history":
@@ -152,22 +172,22 @@ const PRESENT_RE = /^(?:present|now|current(?:ly)?|still (?:there|here|working t
  * month appears only when they gave one. Returns null for anything vague, which the
  * screen asks about again or the Customer marks as unsure.
  */
-export function parseStatedDate(raw: string): string | null {
+export function parseStatedDate(raw: string, today?: Date): string | null {
   const text = raw.trim().replace(/\s+/g, " ");
   if (PRESENT_RE.test(text)) return "Present";
-  const year = (y: string) => (Number(y) >= 1950 && Number(y) <= 2100 ? y : null);
+  const lastYear = today ? today.getUTCFullYear() : 2100;
+  const year = (y: string) => (Number(y) >= 1950 && Number(y) <= lastYear ? y : null);
+  const monthYear = (month: (typeof MONTHS)[number] | undefined, y: string) => {
+    if (!month || !year(y)) return null;
+    const afterToday = today && Number(y) === lastYear && MONTHS.indexOf(month) > today.getUTCMonth();
+    return afterToday ? null : `${month} ${y}`;
+  };
   let match = /^(\d{4})$/.exec(text);
   if (match) return year(match[1]);
   match = /^([a-z]+)\.? (\d{4})$/i.exec(text);
-  if (match) {
-    const month = MONTH_BY_NAME.get(match[1].toLowerCase());
-    return month && year(match[2]) ? `${month} ${match[2]}` : null;
-  }
+  if (match) return monthYear(MONTH_BY_NAME.get(match[1].toLowerCase()), match[2]);
   match = /^(\d{1,2})\/(\d{4})$/.exec(text);
-  if (match) {
-    const month = MONTHS[Number(match[1]) - 1];
-    return month && year(match[2]) ? `${month} ${match[2]}` : null;
-  }
+  if (match) return monthYear(MONTHS[Number(match[1]) - 1], match[2]);
   return null;
 }
 
@@ -175,21 +195,41 @@ const NUMBER_WORDS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12,
 };
-/** Fails closed: any sign the Customer left, or that someone else is the one still there. */
-const LEFT_OR_SOMEONE_ELSE_RE = /\b(?:not|no longer|never|left|quit|fired|laid off)\b|n't\b|\b(?:is|are|he's|she's|they're) still\b/i;
+/** Fails closed: any sign the Customer left. */
+const LEFT_RE = /\b(?:not|no longer|never|left|quit|fired|laid off)\b|n't\b/i;
+/** Fails closed: someone else is the one still there. */
+const SOMEONE_ELSE_RE = /\b(?:is|are|he's|she's|they're) still\b/i;
+/** "left in 2023", "quit in 2019", "until 2022": the year the Customer says the job ended. */
+const ENDED_IN_RE = /\b(?:left|quit|ended|stopped|finished|until|till)(?: (?:in|around|about))? (\d{4})\b/i;
+const LENGTH_RE = /\b(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (years?|months?)\b( and a half)?/i;
 const STILL_THERE_RE = /\b(?:still (?:there|here|work(?:ing)? there)|currently (?:there|work(?:ing)? there)|current job|to this day)\b/i;
 
 /**
- * Turns a length of time in a job the Customer still has ("about 2 years, still
- * there") into a year-only start date and "Present", offered as Suggestions for the
- * Customer to confirm. No month is ever worked out. Offers nothing when the job has
- * ended (its end date is unknown) or the length cannot be read.
+ * Turns a length of time into a year-only range, offered as Suggestions for the
+ * Customer to confirm. No month is ever worked out.
+ * - A job they still have: "about 2 years, still there" gives 2024 – Present.
+ * - A past job with the year they left: "about 2 years, left in 2023" gives
+ *   2021 – 2023. Whole years only, since with months the start year is uncertain.
+ * Offers nothing when the length or the end cannot be read, the end year is after
+ * today, or someone else is the one still there.
  */
 export function durationSuggestions(text: string, today: Date, roleId: string): Omit<Suggestion, "id">[] {
-  if (!STILL_THERE_RE.test(text) || LEFT_OR_SOMEONE_ELSE_RE.test(text)) return [];
-  const match = /\b(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (years?|months?)\b( and a half)?/i.exec(text);
+  if (SOMEONE_ELSE_RE.test(text)) return [];
+  const match = LENGTH_RE.exec(text);
   if (!match) return [];
   const count = /^\d+$/.test(match[1]) ? Number(match[1]) : NUMBER_WORDS[match[1].toLowerCase()];
+  const ended = ENDED_IN_RE.exec(text);
+  if (ended) {
+    // Only whole years: with months or a half year the start could fall in either of two years.
+    const endYear = Number(ended[1]);
+    if (!/^year/i.test(match[2]) || match[3] || !count || count > 50) return [];
+    if (endYear < 1950 || endYear > today.getUTCFullYear()) return [];
+    return [
+      { kind: "startDate", value: String(endYear - count), roleId },
+      { kind: "endDate", value: String(endYear), roleId },
+    ];
+  }
+  if (!STILL_THERE_RE.test(text) || LEFT_RE.test(text)) return [];
   let months = /^year/i.test(match[2]) ? count * 12 : count;
   if (match[3]) months += /^year/i.test(match[2]) ? 6 : 0;
   if (!months || months > 50 * 12) return [];
@@ -207,16 +247,16 @@ const DATE_KINDS: readonly FactKind[] = ["startDate", "endDate"];
  * start date cannot be "Present". A To-confirm item keeps whatever the Customer typed:
  * it never prints and is never evidence.
  */
-function normalizeValue(kind: FactKind, raw: string, provenance: Provenance): string | null {
+function normalizeValue(kind: FactKind, raw: string, provenance: Provenance, today: string): string | null {
   const value = raw.trim();
   if (!value) return null;
   if (provenance === "to_confirm" || !DATE_KINDS.includes(kind)) return value;
-  const date = parseStatedDate(value);
+  const date = parseStatedDate(value, new Date(`${today}T00:00:00Z`));
   return date && !(kind === "startDate" && date === "Present") ? date : null;
 }
 
 function cleanInput(state: InterviewState, input: FactInput, provenance: Provenance): FactInput | null {
-  const value = normalizeValue(input.kind, input.value, provenance);
+  const value = normalizeValue(input.kind, input.value, provenance, state.today);
   if (!value) return null;
   const isRoleKind = (ROLE_FACT_KINDS as readonly string[]).includes(input.kind);
   if (isRoleKind !== Boolean(input.roleId)) return null;
@@ -240,7 +280,7 @@ function updateFact(state: InterviewState, id: string, value: string, provenance
   const fact = state.facts.find((f) => f.id === id);
   if (!fact) return state;
   const next = provenance ?? (fact.provenance === "to_confirm" ? "to_confirm" : "customer_stated");
-  const clean = normalizeValue(fact.kind, value, next);
+  const clean = normalizeValue(fact.kind, value, next, state.today);
   if (!clean) return state;
   return {
     ...state,
@@ -299,5 +339,7 @@ export function interviewReducer(state: InterviewState, action: InterviewAction)
       };
     case "setContact":
       return { ...state, contact: { ...state.contact, [action.field]: action.value.trim() } };
+    case "setToday":
+      return { ...state, today: isoDay(action.today) };
   }
 }
