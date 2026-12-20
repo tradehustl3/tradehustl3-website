@@ -8,7 +8,7 @@ The engineering workflow for this repo follows Matt Pocock's skills. This folder
 
 They are reference files, not installed commands. When a step below says "run `/grilling`", read that skill's `SKILL.md` and follow it.
 
-The aihero.dev articles are not copied here, because this repo is public and the articles are not under the MIT license. Links to the ones that matter are below. A full copy of the site, taken 2026-12-20, is kept in the private `tradehustl3/th3-catalog` repo under `knowledge/aihero/` (on branch `knowledge/aihero-site-copy` until that is merged).
+The aihero.dev articles are not copied here, because this repo is public and the articles are not under the MIT license. Links to the ones that matter are below. A full copy of the site, taken 2026-12-20, is kept in the private `tradehustl3/th3-catalog` repo under `knowledge/aihero/`.
 
 ## How we build Resume Builder features
 

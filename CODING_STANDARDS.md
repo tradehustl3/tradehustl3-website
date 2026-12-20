@@ -1,0 +1,24 @@
+# Coding standards
+
+Read by `/code-review` (Standards axis) and by anyone changing the Resume Builder. The product rules in `AGENTS.md` come first; these are how we keep them in code.
+
+## Checks that guard resume facts
+
+Code that decides whether a resume fact is supported (the Suggestion check, credential grounding, extraction coverage) follows these rules.
+
+- **Fail closed.** When the check cannot tell, it rejects. A rejected Suggestion only means one fewer suggestion; an accepted invented fact goes on a customer's resume.
+- **Compare whole words.** Never match on a prefix or a fixed number of letters. Remove only listed endings (for example -s, -ed, -ing, -ation) and compare what is left as a whole word.
+- **Every loose match needs a near-miss test.** When a rule accepts something other than an exact match (stems, plurals, number words, catalog names), add a test with a word that looks close but must be rejected. Example: "refrigerant" must not match "Refrigeration".
+- **Short catalog fragments are not terms.** When a list is split into terms (for example "A/C" into "A" and "C"), drop fragments too short to mean anything on their own.
+- **Never log the term that was rejected.** It is customer text.
+
+## Tests
+
+- **Test data is labelled TEST-ONLY.** Synthetic answers, model replies and customer details appear only in tests, and say so in a comment.
+- **Do not change an expected value to make a test pass without saying why.** If reusing an existing rule changes what a test should expect, note the reason in the commit message and in the PR, so the reviewer can decide whether the rule or the test is wrong.
+- **Write the failing test first** for every behaviour change and every bug found in review (`/tdd`).
+
+## Interview state
+
+- The Interview state is plain JSON and plain functions (`app/resume-builder/interview/`). No screen code, no model calls, no clock reads: pass `today` in.
+- Only Customer-stated and Customer-confirmed facts are evidence. To-confirm items and contact details never are.
