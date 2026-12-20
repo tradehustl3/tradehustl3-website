@@ -15,6 +15,7 @@
  * Cost control: per-visitor limits plus one site-wide daily cap
  * (HELP_BOT_DAILY_LIMIT, default 400 replies a day). Short replies only.
  */
+import { EMAIL_RE, checkAiRequestLimits, dailyCapFrom, scrubPersonalDetails } from "./ai-request-guards";
 import { requestIdHeaders } from "./api-contract";
 import {
   ALLOWED_REPLY_EMAILS,
@@ -73,20 +74,8 @@ export type ChatMessage = { role: "user" | "assistant"; text: string };
 
 // ---------------------------------------------------------------- input
 
-const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-// Card-like (13-19 digits, spaces or dashes allowed), SSN-like, then phone-like.
-const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
-const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
-const PHONE_RE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
-
-/** Removes personal details a visitor typed before anything reaches the model. */
-export function scrubPersonalDetails(text: string): string {
-  return text
-    .replace(EMAIL_RE, "[removed]")
-    .replace(CARD_RE, "[removed]")
-    .replace(SSN_RE, "[removed]")
-    .replace(PHONE_RE, "[removed]");
-}
+// Personal-detail stripping is shared with the interview Coach (ticket #455).
+export { scrubPersonalDetails };
 
 function cleanText(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
@@ -301,19 +290,13 @@ export async function handleHelpChat(request: Request, env: HelpChatEnv, deps: H
   const parsed = parseHelpChat(await deps.readJsonBody(request, HELP_CHAT_LIMITS.maxBodyBytes));
   if (!parsed.ok) return json({ ok: false, message: parsed.message }, 400);
 
-  const ipKey = await deps.sha256Hex(`help-chat:${deps.requestIp(request)}`);
-  const visitorOk = await deps.checkRateLimit(`help_chat_10m:${ipKey}`, HELP_CHAT_LIMITS.perVisitorPer10Min, 600)
-    && await deps.checkRateLimit(`help_chat_day:${ipKey}`, HELP_CHAT_LIMITS.perVisitorPerDay, 86_400);
-  if (!visitorOk) {
-    deps.logEvent("help_chat_rate_limited", "info", { scope: "visitor" });
-    return fallback("rate_limited", 429);
-  }
-  const cap = Number(env.HELP_BOT_DAILY_LIMIT);
-  const dailyCap = Number.isInteger(cap) && cap > 0 ? cap : HELP_CHAT_LIMITS.defaultDailyCap;
-  if (!await deps.checkRateLimit("help_chat_global_day", dailyCap, 86_400)) {
-    deps.logEvent("help_chat_daily_cap", "warning", { cap: dailyCap });
-    return fallback("daily_cap", 429);
-  }
+  const limited = await checkAiRequestLimits(deps.requestIp(request), {
+    name: "help_chat",
+    perVisitorPer10Min: HELP_CHAT_LIMITS.perVisitorPer10Min,
+    perVisitorPerDay: HELP_CHAT_LIMITS.perVisitorPerDay,
+    dailyCap: dailyCapFrom(env.HELP_BOT_DAILY_LIMIT, HELP_CHAT_LIMITS.defaultDailyCap),
+  }, deps);
+  if (!limited.ok) return fallback(limited.code, 429);
 
   const userTexts = parsed.messages.filter((message) => message.role === "user").map((message) => message.text);
   let lastReason = "no_provider";
