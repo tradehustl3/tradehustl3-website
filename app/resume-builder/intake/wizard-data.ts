@@ -181,6 +181,16 @@ export function fieldValueHasContent(fieldValue: WizardData["fieldValue"]): bool
   );
 }
 
+/** The body the draft save sends (POST/PUT /api/resume-builder/resumes). Shared by the wizard and the interview. */
+export function draftBody(data: WizardData, email: string) {
+  return {
+    trade: data.trade,
+    title: data.targetJob.title.trim() || (data.trade ? `${data.trade} Resume` : ""),
+    targetJobPosting: data.targetJob.posting.trim(),
+    intake: toIntake(data, email),
+  };
+}
+
 /** Build the intake JSON payload (legacy-compatible + structured). */
 export function toIntake(data: WizardData, accountEmail: string): Record<string, unknown> {
   const skillsAndTools = joinLines([

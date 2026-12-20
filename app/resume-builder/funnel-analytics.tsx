@@ -239,20 +239,20 @@ export function trackResumeEmailEntered(value: string): void {
  * with the email code), so the event keeps its meaning: it still comes after
  * the sign-in steps. Guests are counted by `resume_guest_intake_started`.
  */
-export function trackResumeIntakeStarted(): void {
+export function trackResumeIntakeStarted(parameters: FunnelParams = {}): void {
   const intakeKey = "tradehustl3_ga4_resume_intake_started";
   try {
     if (window.sessionStorage.getItem(intakeKey) !== "1") {
-      if (trackResumeFunnelEvent("resume_intake_started")) window.sessionStorage.setItem(intakeKey, "1");
+      if (trackResumeFunnelEvent("resume_intake_started", parameters)) window.sessionStorage.setItem(intakeKey, "1");
     }
   } catch {
-    trackResumeFunnelEvent("resume_intake_started");
+    trackResumeFunnelEvent("resume_intake_started", parameters);
   }
 }
 
 /** `resume_guest_intake_started` = a signed-out visitor opened the intake (added Dec 4 2026). */
-export function trackResumeGuestIntakeStarted(): void {
-  trackResumeFunnelEvent("resume_guest_intake_started");
+export function trackResumeGuestIntakeStarted(parameters: FunnelParams = {}): void {
+  trackResumeFunnelEvent("resume_guest_intake_started", parameters);
 }
 
 /**
@@ -263,6 +263,14 @@ export function trackResumeGuestIntakeStarted(): void {
  */
 export function trackResumeGuestStepViewed(step: string): void {
   trackResumeFunnelEvent("resume_guest_step_viewed", { step });
+}
+
+/** Marks the Interview session's events (ticket #462); the Guided wizard sends none. */
+export const INTERVIEW_FUNNEL_PARAMS = { intake_mode: "interview" } as const;
+
+/** The same guest step view, from the Interview session. `step` is the matching wizard step key. */
+export function trackInterviewStepViewed(step: string): void {
+  trackResumeFunnelEvent("resume_guest_step_viewed", { step, ...INTERVIEW_FUNNEL_PARAMS });
 }
 
 /** `resume_save_prompt_shown` = a guest reached the "Save your progress" email step (added Dec 4 2026). */

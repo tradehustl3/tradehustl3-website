@@ -24,7 +24,14 @@ All are Cloudflare Variables and Secrets on `tradehustl3-website`.
 
 Providers are the same as resume generation: Gemini through the bridge (`RESUME_AI_BRIDGE_URL`, `RESUME_AI_BRIDGE_SECRET`) first, then Claude (`ANTHROPIC_API_KEY`) as backup.
 
-**Before either flag is turned on for customers**, the privacy policy wording in #458 must be approved and published (ADR-0005).
+**Before either flag is turned on for customers:**
+
+- The privacy policy wording in #458 must be approved and published (ADR-0005). Done 2026-12-20.
+- The owner live check on #459 must pass.
+- The To-confirm checklist and hand-off to generation (#464) must ship. Until then, items a customer marks "not sure" are kept only in the browser's interview record and are never shown again before checkout.
+- Work history and contact steps (#463) must ship, or the interview hands off to the wizard for them (it does today, from the target-job card).
+
+With `INTERVIEW_SESSION_ENABLED` on, new HVAC & Refrigeration starts open the interview screen (`app/resume-builder/interview/`) instead of the Guided wizard. Saved drafts, guest wizard drafts and other trades keep the wizard.
 
 ## What it refuses
 

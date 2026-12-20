@@ -25,10 +25,10 @@ import {
   emptyRole,
   emptyWizardData,
   fieldValueHasContent,
+  draftBody,
   fromIntake,
   roleDates,
   roleHasContent,
-  toIntake,
   type WizardData,
 } from "./wizard-data";
 import {
@@ -46,11 +46,12 @@ import {
   type UploadedResumeIssue,
 } from "./resume-upload";
 
-import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
+import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS, writeResumeDraft } from "./draft-save";
 import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type GuestDraft } from "./guest-draft";
 import { EmailCodeSignIn } from "../email-code-sign-in";
 import { trackResumeGuestIntakeStarted, trackResumeGuestStepViewed, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
+import type { WizardHandoff } from "../interview/interview-handoff";
 
 type User = { email: string; fullName: string | null };
 type ResumeStatus = {
@@ -86,7 +87,12 @@ function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolean) => void } = {}) {
+export function ResumeWizard({ onGuestChange, handoff }: {
+  onGuestChange?: (guest: boolean) => void;
+  /** Answers from the Interview session (#462). Read once, when the wizard first loads. */
+  handoff?: WizardHandoff;
+} = {}) {
+  const [handoffAtMount] = useState(handoff);
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
   // Signed-out visitor working the first steps before saving with an email code.
@@ -118,17 +124,12 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   const saveSequence = useRef(0);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [draftSaver] = useState(() => createDraftSaver(async (serialized, id) => {
-    const response = await fetch(id ? `/api/resume-builder/resumes/${encodeURIComponent(id)}` : "/api/resume-builder/resumes", {
-      method: id ? "PUT" : "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: serialized,
-    });
-    const result = await response.json() as { resumeId?: string; message?: string };
-    if (!response.ok || !result.resumeId) throw new Error(result.message || "We could not save your progress.");
-    setResumeId(result.resumeId);
+    const savedId = await writeResumeDraft(serialized, id);
+    setResumeId(savedId);
     const url = new URL(window.location.href);
-    url.searchParams.set("resume_id", result.resumeId);
+    url.searchParams.set("resume_id", savedId);
     window.history.replaceState(null, "", url.toString());
-    return result.resumeId;
+    return savedId;
   }));
   const dataRef = useRef(data);
   useEffect(() => {
@@ -148,6 +149,14 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           // Guest start: work the trade and experience steps in this browser,
           // then save with the email code. Nothing reaches the server until then.
           if (!active) return;
+          if (handoffAtMount) {
+            // The interview already counted this guest start; continue from its answers.
+            setGuest(true);
+            setData(handoffAtMount.data);
+            setStep(handoffAtMount.step);
+            if (handoffAtMount.openSavePrompt) openSavePrompt("continue");
+            return;
+          }
           const saved = loadGuestDraft();
           const guestData = applyGuestDraft(emptyWizardData(), saved);
           const guestTrade = requestedTrade ?? (saved?.trade || null) ?? recallIntakeTrade();
@@ -169,6 +178,20 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         setGuest(false);
         trackResumeIntakeStarted();
 
+        if (handoffAtMount) {
+          const fromInterview: WizardData = {
+            ...handoffAtMount.data,
+            contact: { ...handoffAtMount.data.contact, fullName: account.user.fullName ?? "" },
+          };
+          clearGuestDraft();
+          clearIntakeTrade();
+          setData(fromInterview);
+          setResumeId(handoffAtMount.resumeId);
+          setStep(Math.min(handoffAtMount.step, LAST_STEP));
+          // Saves go to the draft the interview created (PUT), or create one (POST).
+          draftSaver.hydrate(handoffAtMount.resumeId, "");
+          return;
+        }
         let nextData = emptyWizardData();
         nextData.contact.fullName = account.user.fullName ?? "";
         // Answers from a guest start (for example, signed in through the email link instead of the code).
@@ -218,7 +241,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             ? `We pulled your resume. ${issueCount} item${issueCount === 1 ? "" : "s"} need your confirmation before you continue.`
             : "We pulled the information from your resume. Nothing needs to be re-entered.");
         }
-        draftSaver.hydrate(existingId, existingId ? JSON.stringify(buildBody(nextData, account.user.email)) : "");
+        draftSaver.hydrate(existingId, existingId ? JSON.stringify(draftBody(nextData, account.user.email)) : "");
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "We could not load your workspace.");
       } finally {
@@ -228,6 +251,8 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     return () => {
       active = false;
     };
+    // openSavePrompt only sets state and records analytics; the load runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftSaver]);
 
   const update = useCallback((patch: Partial<WizardData> | ((prev: WizardData) => WizardData)) => {
@@ -246,7 +271,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     const sequence = ++saveSequence.current;
     setSaveState("saving");
     try {
-      const id = await draftSaver.save(JSON.stringify(buildBody(next, user.email)));
+      const id = await draftSaver.save(JSON.stringify(draftBody(next, user.email)));
       if (sequence === saveSequence.current) { setSaveState("saved"); setError(""); }
       return id;
     } catch (saveError) {
@@ -1361,15 +1386,6 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
 }
 
 // ============================================================ subcomponents
-
-function buildBody(data: WizardData, email: string) {
-  return {
-    trade: data.trade,
-    title: data.targetJob.title.trim() || (data.trade ? `${data.trade} Resume` : ""),
-    targetJobPosting: data.targetJob.posting.trim(),
-    intake: toIntake(data, email),
-  };
-}
 
 function meaningfulIntakeText(value: string, minimumWords = 2): boolean {
   return value.trim().split(/\s+/).filter(Boolean).length >= minimumWords;

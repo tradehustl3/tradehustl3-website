@@ -4259,6 +4259,9 @@ const FUNNEL_METADATA_KEYS = new Set([
   "device",
   "auth_method",
   "step",
+  // Which intake the visitor used (added Dec 20 2026, ticket #462). Only the
+  // Interview session sends it; the Guided wizard's events are unchanged.
+  "intake_mode",
 ]);
 
 /** Allowed values per metadata key; keys not listed accept any short string. */
@@ -4266,6 +4269,7 @@ const FUNNEL_METADATA_VALUES: Record<string, ReadonlySet<string>> = {
   auth_method: new Set(["code", "magic_link"]),
   // Only the guest steps; must match the first four keys of WIZARD_STEPS.
   step: new Set(["trade", "experience", "field-value", "target-job"]),
+  intake_mode: new Set(["interview"]),
 };
 
 function funnelString(value: unknown, maxLength: number): string | null {

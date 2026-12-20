@@ -264,6 +264,15 @@ function cleanInput(state: InterviewState, input: FactInput, provenance: Provena
   return { ...input, value };
 }
 
+/**
+ * True when a fact read back from storage passes the same rules a typed one does
+ * (the one code path that writes a fact), unchanged by them.
+ */
+export function acceptsFact(state: InterviewState, fact: ResumeFact): boolean {
+  const clean = cleanInput(state, { kind: fact.kind, value: fact.value, roleId: fact.roleId }, fact.provenance);
+  return clean !== null && clean.value === fact.value;
+}
+
 function addFact(state: InterviewState, input: FactInput, provenance: Provenance): InterviewState {
   const clean = cleanInput(state, input, provenance);
   if (!clean) return state;

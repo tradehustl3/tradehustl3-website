@@ -350,3 +350,21 @@ test("each guest step view is stored first-party with only a known guest step, a
   assert.deepEqual(Object.keys(payload.counts), ["starts", "intakeStarted", "intakeCompleted", "previewsGenerated", "checkoutStarted", "verifiedPurchases"]);
   assert.deepEqual(payload.entrySteps, { startClicked: 0, emailPageViewed: 0, emailEntered: 0, guestStarted: 0, savePromptShown: 0 });
 });
+
+// Interview session analytics (ticket #462)
+// TEST-ONLY DATA: the address below is synthetic and must be dropped, not stored.
+
+test("interview events carry intake_mode=interview; any other intake_mode value is not kept", async (t) => {
+  const { sqlite, route } = setup(t);
+  assert.equal((await postEvent(route, "resume_guest_intake_started", { intake_mode: "interview" }))?.status, 201);
+  assert.equal((await postEvent(route, "resume_guest_step_viewed", { step: "field-value", intake_mode: "interview" }))?.status, 201);
+  assert.equal((await postEvent(route, "resume_intake_started", { intake_mode: "interview" }))?.status, 201);
+  await postEvent(route, "resume_guest_intake_started", { intake_mode: "someone@example.com" });
+  const rows = sqlite.prepare("SELECT event_name, metadata FROM funnel_events ORDER BY rowid").all() as Array<{ event_name: string; metadata: string | null }>;
+  assert.deepEqual(rows.map((row) => row.metadata && JSON.parse(row.metadata)), [
+    { intake_mode: "interview" },
+    { step: "field-value", intake_mode: "interview" },
+    { intake_mode: "interview" },
+    null,
+  ]);
+});
