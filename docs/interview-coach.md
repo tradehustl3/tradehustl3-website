@@ -110,3 +110,26 @@ These steps were tested in a cloud session without model keys. That run returned
 
 With no model keys, every Coach call takes the "Coach unavailable, retry." path; that is expected.
 
+
+## Live-model eval (on demand, ticket #461)
+
+ADR-0004: the no-invented-facts rule is enforced in code and tested in CI with synthetic model replies. This eval measures the **real** model: how often it proposes a Suggestion that adds a fact the Customer did not give, by fact type, and confirms that no rejected Suggestion reaches the response.
+
+- **Not in `npm test` or CI.** Each run costs money and the model's answers vary. A test (`tests/interview-coach-eval.test.ts`) fails if the eval is ever wired into either.
+- **Runs the real Coach route in your terminal**, with real model calls and the same checks the site uses. Nothing is stored and the live site is not touched. The rate limits are skipped (the eval is not a visitor).
+- **Cases are synthetic** (`evals/interview-coach/eval-core.ts`): thin, vague HVAC answers chosen to tempt the model into adding years, counts, brands, employers or credentials.
+- **The report prints codes and numbers only**, never answers or model text, so it is safe to paste into an issue.
+
+With your live settings in `.dev.vars` (git-ignored), from the repo root:
+
+```bash
+set -a; . ./.dev.vars; set +a; npm run eval:coach -- --runs 3
+```
+
+`--runs` is 1 to 10 per case (8 cases, so `--runs 3` is 24 model calls). `--case <id>` runs one case. It refuses to start without `RESUME_AI_BRIDGE_URL` and `RESUME_AI_BRIDGE_SECRET`, or `ANTHROPIC_API_KEY`.
+
+Reading the report:
+
+- **Proposed added facts** by type (`added_number`, `added_employer`, `added_credential`, `unsupported_word`, …): how often the model tried to add something. These were all caught; a high rate means the prompt needs work, not that customers saw them.
+- **Reached the response** must be **0**. Anything else is a bug in the check: the command exits 1 and prints `RESULT: FAIL`.
+- **Coach unavailable reasons** (`coaching_claim`, `bad_output`, …) count replies the route refused entirely.

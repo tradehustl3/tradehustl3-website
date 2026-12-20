@@ -12,6 +12,8 @@ import test from "node:test";
 import {
   INTERVIEW_COACH_ROUTE,
   handleInterviewCoach,
+  parseCoachRequest,
+  suggestionVerdicts,
   type InterviewCoachDependencies,
   type InterviewCoachEnv,
 } from "../worker/interview-coach";
@@ -573,4 +575,24 @@ test("work history: a rewording may not add a tool or equipment from the skills 
     ],
   }), ON, h);
   assert.deepEqual(json.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
+});
+
+test("every Suggestion gets a verdict with a fixed reason code, for the on-demand eval (ticket #461)", () => {
+  const parsed = parseCoachRequest(body());
+  assert.ok(parsed.ok);
+  // TEST-ONLY model suggestions.
+  const verdicts = suggestionVerdicts(parsed.value, [
+    { kind: "technicalSkill", value: "Repaired rooftop units" },
+    { kind: "certification", value: "EPA 608 Universal" },
+    { kind: "technicalSkill", value: "Repaired rooftop units" },
+    { kind: "technicalSkill", value: "Repaired 40 rooftop units" },
+    { kind: "technicalSkill", value: "Repaired rooftop units for Polar Air LLC" },
+  ]);
+  assert.deepEqual(verdicts, [
+    { kind: "technicalSkill", accepted: true },
+    { kind: "certification", accepted: false, reason: "wrong_kind" },
+    { kind: "technicalSkill", accepted: false, reason: "duplicate" },
+    { kind: "technicalSkill", accepted: false, reason: "added_number" },
+    { kind: "technicalSkill", accepted: false, reason: "added_employer" },
+  ]);
 });
