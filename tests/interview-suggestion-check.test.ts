@@ -112,3 +112,32 @@ test("treats a specific duty verb as a claim: rejected unless the Customer gave 
   );
   assert.deepEqual(checkSuggestion([...HVAC_HELPER, "Diagnostics"], "Diagnosed compressors on rooftop units"), { ok: true });
 });
+
+// Cases found in code review (#456): words must match as whole words, not by their first letters.
+test("rejects a word that only shares its first letters with something the Customer said", () => {
+  assert.deepEqual(
+    checkSuggestion(HVAC_HELPER, "Handled refrigerant on rooftop units"),
+    { ok: false, reason: "unsupported_word", term: "refrigerant" },
+  );
+  assert.deepEqual(
+    checkSuggestion(HVAC_HELPER, "Completed compressor service on complex rooftop units"),
+    { ok: false, reason: "unsupported_word", term: "complex" },
+  );
+  assert.deepEqual(
+    checkSuggestion(HVAC_HELPER, "Comprehensively serviced compressors"),
+    { ok: false, reason: "unsupported_word", term: "comprehensively" },
+  );
+});
+
+test("does not mistake ordinary words or the Customer's own words for facts", () => {
+  assert.deepEqual(checkSuggestion(HVAC_HELPER, "Serviced a compressor on rooftop units"), { ok: true });
+  assert.deepEqual(checkSuggestion(HVAC_HELPER, "Serviced Compressors and Blower Motors on rooftop units"), { ok: true });
+  assert.deepEqual(checkSuggestion(HVAC_HELPER, "Serviced compressors on rooftop units so they work"), { ok: true });
+});
+
+test("rejects a name that only looks like a Customer word once its ending is removed", () => {
+  assert.deepEqual(
+    checkSuggestion(HVAC_HELPER, "Serviced rooftop units for United"),
+    { ok: false, reason: "added_employer", term: "United" },
+  );
+});

@@ -1,43 +1,51 @@
 /**
  * The Suggestion check (ADR-0004, spec #454). The Coach may offer wording, but a
  * Suggestion is shown only when every Resume fact in it already came from the
- * Customer: their typed or tapped answers, confirmed facts and tapped duty types.
+ * Customer: their typed answers, their Tap-to-pick options (including duty types)
+ * and their Customer-confirmed facts.
  */
 import { MONTH_SOURCE } from "./resume-dates";
 import { EDUCATION_EVIDENCE_RE } from "./resume-extraction-coverage";
 import { TRADE_GUIDANCE } from "../app/resume-builder/trade-content";
-import { CREDENTIAL_WORDS, ROLE_NOUNS, TRADE_ACRONYMS, credentialMentionSupportedByStatements, normalized, unsupportedCredentialPhrases } from "./resume-quality";
+import {
+  CREDENTIAL_WORDS, ROLE_NOUNS, TRADE_ACRONYMS, credentialMentionSupportedByStatements, normalized, singularWord, unsupportedCredentialPhrases,
+} from "./resume-quality";
 
 export type SuggestionRejection = "added_credential" | "added_date" | "added_education" | "added_employer" | "added_job_title" | "added_number" | "added_tool"
   | "unsupported_word";
 
+export type SuggestionCheck = { ok: true } | { ok: false; reason: SuggestionRejection; term: string };
+
 const MONTH = new RegExp(`^${MONTH_SOURCE}$`);
 const YEAR = /^(?:19|20)\d{2}$/;
-
-export type SuggestionCheck = { ok: true } | { ok: false; reason: SuggestionRejection; term: string };
 
 function tokens(value: string): string[] {
   return normalized(value).split(" ").filter(Boolean);
 }
 
-/** "Compressors" and "compressor" are the same word for this check. */
-function singular(token: string): string {
-  return token.length > 3 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token;
-}
+const singular = singularWord;
 
 function containsPhrase(text: string[], phrase: string[]): boolean {
   return text.some((_, start) => phrase.every((word, offset) => text[start + offset] !== undefined && singular(text[start + offset]) === singular(word)));
 }
 
-/** Word stem, so "serviced", "servicing" and "service" match. */
+/**
+ * The whole word without a standard ending, so "serviced", "servicing" and
+ * "service" match, and "diagnosed" matches "Diagnostics". Never a prefix match:
+ * "refrigerant" must not match "Refrigeration", nor "complex" match "completed".
+ */
 function stem(token: string): string {
   const word = singular(token);
-  return (word.length > 4 ? word.replace(/(?:ing|ed|es|e)$/, "") : word).slice(0, 6);
+  if (word.length <= 4) return word;
+  const base = word.replace(/(?:ation|tic|ion|ing|ed|es|e)$/, "");
+  return base.length >= 3 ? base : word;
 }
 
 /** Joining words, which state no fact. */
 const JOINING_WORDS = new Set([
   "a", "an", "the", "and", "or", "of", "on", "in", "at", "to", "for", "with", "by", "from", "as", "into", "onto", "per", "under", "across", "including",
+  "so", "that", "this", "these", "those", "they", "them", "their", "it", "its", "who", "which", "while", "when", "also", "then", "both",
+  "is", "are", "was", "were", "be", "been",
 ]);
 
 /**
@@ -47,12 +55,16 @@ const JOINING_WORDS = new Set([
  */
 const GENERIC_VERBS = new Set(["fix", "repair", "work", "help", "assist", "support", "perform", "handle", "complete"].map(stem));
 
-/** Every tool and piece of equipment in the trade catalog, across all trades. */
+/**
+ * Every tool and piece of equipment in the trade catalog, across all trades.
+ * Pieces made only of one- or two-letter fragments ("A" and "C" from "A/C") are
+ * not tools on their own and would match ordinary words.
+ */
 const CATALOG_TOOLS: string[][] = Object.values(TRADE_GUIDANCE)
   .flatMap((trade) => [...trade.tools, ...trade.equipmentSystems])
   .flatMap((item) => item.split("/"))
   .map(tokens)
-  .filter((phrase) => phrase.length > 0);
+  .filter((phrase) => phrase.some((word) => word.length >= 3));
 
 /**
  * Capitalised names after the first word ("for Polar Air Services LLC"). Any
@@ -99,7 +111,8 @@ export function checkSuggestion(evidence: readonly string[], suggestion: string)
   const credential = unsupportedCredentialPhrases(suggestion, evidence)[0];
   if (credential) return reject("added_credential", credential);
   if (!credentialMentionSupportedByStatements(suggestion, evidence)) {
-    return reject("added_credential", words.find((word) => CREDENTIAL_WORDS.has(word)) ?? "");
+    const term = words.find((word) => CREDENTIAL_WORDS.has(word)) ?? words.find((word) => !givenWords.has(singular(word)));
+    return reject("added_credential", term ?? suggestion);
   }
 
   const tool = CATALOG_TOOLS.find((phrase) => containsPhrase(words, phrase) && !given(phrase))
@@ -121,7 +134,9 @@ export function checkSuggestion(evidence: readonly string[], suggestion: string)
   const number = added.find((word) => /^\d+$/.test(word));
   if (number) return reject("added_number", number);
 
-  const employer = namesIn(suggestion).find((name) => !givenText.some((item) => item.includes(` ${normalized(name)} `)));
+  // A capitalised run of the Customer's own words ("Blower Motors") is not a new name.
+  const employer = namesIn(suggestion).find((name) => !givenText.some((item) => item.includes(` ${normalized(name)} `))
+    && tokens(name).some((word) => word.length > 1 && !givenWords.has(singular(word))));
   if (employer) return reject("added_employer", employer);
 
   const unsupported = words.find((word) => !JOINING_WORDS.has(word) && !GENERIC_VERBS.has(stem(word)) && !givenStems.has(stem(word)));
