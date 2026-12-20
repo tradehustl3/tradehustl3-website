@@ -18,13 +18,14 @@
  *
  * Privacy: contact details are refused. Emails, phone, card-like and SSN-like
  * numbers are removed before the model call. Nothing is stored; logs carry fixed
- * reason codes only. This route never reads or writes the database, so it can
- * never use an AI correction.
+ * reason codes only. The only database use is the shared rate-limit table; the
+ * route never reads or writes resume data, so it can never use an AI correction.
  */
 import { checkAiRequestLimits, dailyCapFrom, emailsIn, scrubPersonalDetails } from "./ai-request-guards";
 import { requestIdHeaders } from "./api-contract";
-import { coachSystemPrompt } from "./interview-coach-prompt";
+import { COACH_STEPS, SUGGESTION_KINDS, coachSystemPrompt, type CoachStep } from "./interview-coach-prompt";
 import { checkSuggestion } from "./interview-suggestion-check";
+import { unsupportedCredentialPhrases } from "./resume-quality";
 import { EXPERIENCE_LEVELS } from "../app/resume-builder/trade-content";
 
 export const INTERVIEW_COACH_ROUTE = "/api/resume-builder/interview/coach";
@@ -62,6 +63,7 @@ export const INTERVIEW_COACH_LIMITS = {
   maxFactChars: 200,
   maxAnswerChars: 600,
   maxCoachingChars: 800,
+  maxFollowUpChars: 200,
   maxSuggestions: 8,
   maxSuggestionChars: 80,
   perVisitorPer10Min: 20,
@@ -71,9 +73,7 @@ export const INTERVIEW_COACH_LIMITS = {
   modelTimeoutMs: 15_000,
 } as const;
 
-/** The four guest steps of the first slice. Work history and contact have no Coach yet. */
-export const COACH_STEPS = ["trade", "experience", "skills", "target-job"] as const;
-export type CoachStep = (typeof COACH_STEPS)[number];
+export { COACH_STEPS, type CoachStep };
 
 /** The only trade in the first slice. */
 const FIRST_SLICE_TRADE = "HVAC & Refrigeration";
@@ -92,14 +92,21 @@ const FACT_KINDS = [
 ] as const;
 type CoachFactKind = (typeof FACT_KINDS)[number];
 
-const CONTACT_KEYS = ["contact", "fullName", "name", "phone", "email", "cityState", "address"];
+const PROVENANCES = ["customer_stated", "customer_confirmed", "to_confirm"] as const;
+const REQUEST_KEYS = ["consent", "sessionId", "step", "facts", "answer"];
+/** Any key or fact kind that looks like contact details, in any letter case. */
+const CONTACT_LIKE = /contact|name|phone|mobile|email|e-mail|address|city|zip|postal/i;
 
-/** What the Coach may suggest at each step. Never certifications or licenses: Customers pick those. */
-const SUGGESTION_KINDS: Record<CoachStep, readonly CoachFactKind[]> = {
+/**
+ * Which recorded facts a Suggestion at each step may rest on, besides the Customer's
+ * answer. Never the experience level (it would let years and numbers through) and,
+ * at the skills step, never the target job (wanting a job is not having done it).
+ */
+const EVIDENCE_KINDS: Record<CoachStep, readonly CoachFactKind[]> = {
   trade: [],
   experience: [],
-  skills: ["tool", "equipment", "technicalSkill", "software", "safety"],
-  "target-job": ["targetTitle"],
+  skills: ["certification", "license", "tool", "equipment", "technicalSkill", "software", "safety"],
+  "target-job": ["trade", "certification", "license", "tool", "equipment", "technicalSkill", "software", "safety", "targetTitle"],
 };
 
 /**
@@ -107,16 +114,16 @@ const SUGGESTION_KINDS: Record<CoachStep, readonly CoachFactKind[]> = {
  * trade titles. These words are allowed in a targetTitle on top of the Customer's own;
  * anything else (Lead, Senior, a credential, an employer) still fails the check.
  */
-const TARGET_TITLE_WORDS = ["Service Technician Tech Helper Apprentice Installer Mechanic Trainee Maintenance"];
+const TARGET_TITLE_WORDS = ["Service", "Technician", "Tech", "Helper", "Apprentice", "Installer", "Mechanic", "Trainee", "Maintenance"];
 
 const UNAVAILABLE_MESSAGE = "Coach unavailable, retry.";
 const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5";
 
-type Fact = { kind: CoachFactKind; value: string; provenance: "customer_stated" | "customer_confirmed" | "to_confirm" };
+type Fact = { kind: CoachFactKind; value: string; provenance: (typeof PROVENANCES)[number] };
 type CoachRequest = { step: CoachStep; sessionId: string; facts: Fact[]; answer: string };
 type Suggestion = { kind: string; value: string };
-type CoachOutput = { coaching: string; suggestions: Suggestion[] };
+type CoachOutput = { coaching: string; example?: string; followUp?: string; suggestions: Suggestion[] };
 
 // ---------------------------------------------------------------- input
 
@@ -127,9 +134,12 @@ function refuse(status: number, code: string): Parsed {
 }
 
 function hasContact(body: Record<string, unknown>): boolean {
-  if (CONTACT_KEYS.some((key) => key in body)) return true;
+  if (Object.keys(body).some((key) => !REQUEST_KEYS.includes(key) && CONTACT_LIKE.test(key))) return true;
   const facts = Array.isArray(body.facts) ? body.facts : [];
-  return facts.some((fact) => typeof fact === "object" && fact !== null && CONTACT_KEYS.includes(String((fact as { kind?: unknown }).kind)));
+  return facts.some((fact) => {
+    const kind = typeof fact === "object" && fact !== null ? (fact as { kind?: unknown }).kind : undefined;
+    return typeof kind === "string" && !(FACT_KINDS as readonly string[]).includes(kind) && CONTACT_LIKE.test(kind);
+  });
 }
 
 function hasConsent(consent: unknown): boolean {
@@ -145,7 +155,7 @@ function parseFacts(raw: unknown): Fact[] | null {
     if (typeof fact !== "object" || fact === null) return null;
     if (!(FACT_KINDS as readonly unknown[]).includes(fact.kind)) return null;
     if (typeof fact.value !== "string" || fact.value.length > INTERVIEW_COACH_LIMITS.maxFactChars) return null;
-    if (!["customer_stated", "customer_confirmed", "to_confirm"].includes(String(fact.provenance))) return null;
+    if (!(PROVENANCES as readonly unknown[]).includes(fact.provenance)) return null;
     facts.push(fact as Fact);
   }
   return facts;
@@ -155,6 +165,7 @@ export function parseCoachRequest(body: Record<string, unknown> | null): Parsed 
   if (!body) return refuse(400, "bad_request");
   // Contact details are refused before anything else is read (ADR-0002).
   if (hasContact(body)) return refuse(400, "contact_not_accepted");
+  if (Object.keys(body).some((key) => !REQUEST_KEYS.includes(key))) return refuse(400, "bad_request");
   if (!hasConsent(body.consent)) return refuse(403, "consent_required");
   if (typeof body.sessionId !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(body.sessionId)) return refuse(400, "bad_session");
   if (!(COACH_STEPS as readonly unknown[]).includes(body.step)) return refuse(400, "bad_step");
@@ -189,6 +200,28 @@ function modelInput(request: CoachRequest): string {
 
 // ---------------------------------------------------------------- output
 
+function optionalText(value: unknown, max: number): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "string" || value.trim().length > max) throw new Error("bad_output");
+  return value.trim() || undefined;
+}
+
+/** No links, emails or phone-like numbers anywhere in text shown to the Customer. */
+function assertNoContactDetails(text: string): void {
+  if (/https?:\/\/|www\./i.test(text) || emailsIn(text).length || scrubPersonalDetails(text) !== text) throw new Error("bad_output");
+}
+
+/**
+ * Coaching and the follow-up speak to the Customer, so they may not name a
+ * credential or a number the Customer did not give (ADR-0004). Only the example,
+ * shown labelled as an example, may.
+ */
+function assertNoClaims(text: string, evidence: readonly string[]): void {
+  if (unsupportedCredentialPhrases(text, [...evidence]).length) throw new Error("coaching_claim");
+  const given = new Set(evidence.join(" ").match(/\d+/g) ?? []);
+  if ((text.match(/\d+/g) ?? []).some((number) => !given.has(number))) throw new Error("coaching_claim");
+}
+
 /** The Coach's JSON. Anything else counts as a model failure. */
 export function parseCoachOutput(text: string): CoachOutput {
   const raw = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -202,10 +235,10 @@ export function parseCoachOutput(text: string): CoachOutput {
   if (typeof output !== "object" || output === null || typeof output.coaching !== "string") throw new Error("bad_output");
   const coaching = output.coaching.trim();
   if (!coaching || coaching.length > INTERVIEW_COACH_LIMITS.maxCoachingChars) throw new Error("bad_output");
-  // No links, emails or phone numbers in coaching.
-  if (/https?:\/\/|www\./i.test(coaching) || emailsIn(coaching).length || scrubPersonalDetails(coaching) !== coaching) {
-    throw new Error("bad_output");
-  }
+  const extra = output as { example?: unknown; followUp?: unknown };
+  const example = optionalText(extra.example, INTERVIEW_COACH_LIMITS.maxCoachingChars);
+  const followUp = optionalText(extra.followUp, INTERVIEW_COACH_LIMITS.maxFollowUpChars);
+  for (const shown of [coaching, example, followUp]) if (shown) assertNoContactDetails(shown);
   const rawSuggestions = output.suggestions ?? [];
   if (!Array.isArray(rawSuggestions) || rawSuggestions.length > INTERVIEW_COACH_LIMITS.maxSuggestions) throw new Error("bad_output");
   const suggestions: Suggestion[] = [];
@@ -215,13 +248,22 @@ export function parseCoachOutput(text: string): CoachOutput {
     const value = suggestion.value.trim();
     if (value && value.length <= INTERVIEW_COACH_LIMITS.maxSuggestionChars) suggestions.push({ kind: suggestion.kind, value });
   }
-  return { coaching, suggestions };
+  return { coaching, ...(example ? { example } : {}), ...(followUp ? { followUp } : {}), suggestions };
+}
+
+/** What a Suggestion at this step may rest on: the step's evidence kinds plus the Customer's answer. */
+function evidenceFor(request: CoachRequest): string[] {
+  const kinds = EVIDENCE_KINDS[request.step];
+  return [
+    ...settledFacts(request).filter((fact) => kinds.includes(fact.kind)).map((fact) => fact.value),
+    scrubPersonalDetails(request.answer).trim(),
+  ].filter(Boolean);
 }
 
 /** Keeps only Suggestions of a kind this step allows that pass the Suggestion check. */
 function acceptedSuggestions(request: CoachRequest, suggestions: Suggestion[]): Suggestion[] {
-  const allowed = SUGGESTION_KINDS[request.step] as readonly string[];
-  const evidence = [...settledFacts(request).map((fact) => fact.value), scrubPersonalDetails(request.answer)].filter(Boolean);
+  const allowed = SUGGESTION_KINDS[request.step];
+  const evidence = evidenceFor(request);
   const seen = new Set<string>();
   return suggestions.filter((suggestion) => {
     if (!allowed.includes(suggestion.kind)) return false;
@@ -242,6 +284,8 @@ const COACH_RESPONSE_SCHEMA = {
   type: "OBJECT",
   properties: {
     coaching: { type: "STRING" },
+    example: { type: "STRING" },
+    followUp: { type: "STRING" },
     suggestions: {
       type: "ARRAY",
       items: { type: "OBJECT", properties: { kind: { type: "STRING" }, value: { type: "STRING" } }, required: ["kind", "value"] },
@@ -340,23 +384,32 @@ export async function handleInterviewCoach(request: Request, env: InterviewCoach
 
   if (!isOn(env.INTERVIEW_COACH_ENABLED)) return unavailable("coach_disabled");
 
-  const limited = await checkAiRequestLimits(deps.requestIp(request), {
+  let limited: Awaited<ReturnType<typeof checkAiRequestLimits>>;
+  try {
+    limited = await checkAiRequestLimits(deps.requestIp(request), {
     name: "interview_coach",
     perVisitorPer10Min: INTERVIEW_COACH_LIMITS.perVisitorPer10Min,
     perVisitorPerDay: INTERVIEW_COACH_LIMITS.perVisitorPerDay,
     perSession: { key: coachRequest.sessionId, limit: INTERVIEW_COACH_LIMITS.perSessionPerDay, windowSeconds: 86_400 },
     dailyCap: dailyCapFrom(env.INTERVIEW_COACH_DAILY_LIMIT, INTERVIEW_COACH_LIMITS.defaultDailyCap),
-  }, deps);
+    }, deps);
+  } catch {
+    // The limit store failed: fail closed, without calling the model.
+    deps.logEvent("interview_coach_unavailable", "warning", { reason: "limits_unavailable", step: coachRequest.step });
+    return unavailable("limits_unavailable");
+  }
   if (!limited.ok) return unavailable(limited.code, 429);
 
   let lastReason = "no_provider";
   for (const call of providerCalls(env)) {
     try {
       const output = parseCoachOutput(await call(env, coachRequest, deps));
+      const claimEvidence = [...settledFacts(coachRequest).map((fact) => fact.value), scrubPersonalDetails(coachRequest.answer)];
+      for (const spoken of [output.coaching, output.followUp]) if (spoken) assertNoClaims(spoken, claimEvidence);
       const suggestions = acceptedSuggestions(coachRequest, output.suggestions);
       const dropped = output.suggestions.length - suggestions.length;
       if (dropped > 0) deps.logEvent("interview_coach_suggestions_dropped", "info", { count: dropped, step: coachRequest.step });
-      return json({ ok: true, coaching: output.coaching, suggestions });
+      return json({ ok: true, ...output, suggestions });
     } catch (error) {
       lastReason = error instanceof Error && /^[a-z_]+$/.test(error.message) ? error.message : "model_error";
     }

@@ -114,3 +114,10 @@ test("a session over its limit is refused without using up the site-wide cap, an
   assert.deepEqual(d.logs, [{ event: "interview_coach_rate_limited", severity: "info", detail: { scope: "session" } }]);
   assert.equal(JSON.stringify(d.logs).includes("session-abc"), false);
 });
+
+test("SSN-like numbers with spaces or no separators are removed too", () => {
+  for (const ssn of ["123 45 6789", "123456789", "123.45.6789"]) {
+    assert.equal(scrubPersonalDetails(`ssn ${ssn} please`).includes(ssn), false, ssn);
+  }
+  assert.ok(scrubPersonalDetails("EPA 608, 2019, 40 units").includes("EPA 608, 2019, 40 units"));
+});

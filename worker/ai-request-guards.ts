@@ -10,7 +10,8 @@
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 // Card-like (13-19 digits, spaces or dashes allowed), SSN-like, then phone-like.
 const CARD_RE = /\b(?:\d[ -]?){12,18}\d\b/g;
-const SSN_RE = /\b\d{3}-\d{2}-\d{4}\b/g;
+// SSN-like: dashes, dots, spaces or no separator at all.
+const SSN_RE = /\b\d{3}[-. ]?\d{2}[-. ]?\d{4}\b/g;
 const PHONE_RE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g;
 
 /** Removes emails, card-like, SSN-like and phone numbers before any text reaches a model. */

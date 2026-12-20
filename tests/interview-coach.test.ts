@@ -354,3 +354,96 @@ test("the Coach never touches AI corrections or the database", () => {
     .replace(/\/\/.*$/gm, "");
   assert.equal(/resume-builder-base|correction|\bD1\b|\.prepare\(|\bDB\b/i.test(code), false);
 });
+
+// Regression tests from the #459 code review. TEST-ONLY data throughout.
+
+function withFacts(facts: Array<{ kind: string; value: string }>, extra: Record<string, unknown> = {}) {
+  return body({
+    facts: [
+      { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+      ...facts.map((f) => ({ ...f, provenance: "customer_stated" })),
+    ],
+    ...extra,
+  });
+}
+
+test("the experience level is never evidence: no years, numbers or 'paid' claims ride on it", async () => {
+  for (const [level, value] of [
+    ["1–2 years", "2 years repairing rooftop units"],
+    ["1–2 years", "Repaired rooftop units for 1 year"],
+    ["11+ years", "11 years repairing rooftop units"],
+    ["No paid experience yet", "Paid experience on rooftop units"],
+  ]) {
+    const h = harness({ geminiFetch: geminiReply(coachJson("TEST-ONLY tip.", [{ kind: "technicalSkill", value }])) });
+    const { json } = await call(withFacts([{ kind: "experienceLevel", value: level }]), ON, h);
+    assert.deepEqual(json.suggestions, [], `${level}: ${value}`);
+  }
+});
+
+test("a target job is not evidence for a duty at the skills step", async () => {
+  const h = harness({ geminiFetch: geminiReply(coachJson("TEST-ONLY tip.", [{ kind: "technicalSkill", value: "Service walk-in coolers" }])) });
+  const { json } = await call(withFacts([{ kind: "targetTitle", value: "Refrigeration Service Mechanic for walk-in coolers" }], { answer: "" }), ON, h);
+  assert.deepEqual(json.suggestions, []);
+});
+
+test("a target title cannot borrow the experience level either", async () => {
+  const h = harness({ geminiFetch: geminiReply(coachJson("TEST-ONLY tip.", [{ kind: "targetTitle", value: "HVAC Technician 11 years" }])) });
+  const { json } = await call(withFacts([{ kind: "experienceLevel", value: "11+ years" }], { step: "target-job" }), ON, h);
+  assert.deepEqual(json.suggestions, []);
+});
+
+test("if the limit check itself fails, the Customer gets 'coach unavailable', not an error", async () => {
+  const h = harness({ checkRateLimit: async () => { throw new Error("D1_ERROR: no such table"); } });
+  const { status, json } = await call(body(), ON, h);
+  assert.equal(status, 200);
+  assert.deepEqual(json, { ok: false, coachUnavailable: true, code: "limits_unavailable", message: "Coach unavailable, retry." });
+  assert.deepEqual(h.modelCalls, []);
+  assert.deepEqual(h.logs, [{ event: "interview_coach_unavailable", detail: { reason: "limits_unavailable", step: "skills" } }]);
+});
+
+test("coaching and the follow-up may not claim credentials or numbers about the Customer", async () => {
+  for (const reply of [
+    { coaching: "TEST-ONLY: since you hold your EPA 608, list it first." },
+    { coaching: "TEST-ONLY: you have 5 years on rooftop units, so say so." },
+    { coaching: "TEST-ONLY tip.", followUp: "TEST-ONLY: how many of your 40 units were RTUs?" },
+    { coaching: "TEST-ONLY tip.", followUp: "TEST-ONLY: is your OSHA 30 current?" },
+  ]) {
+    const h = harness({ geminiFetch: geminiReply(JSON.stringify({ ...reply, suggestions: [] })), anthropicFetch: claudeReply(JSON.stringify({ ...reply, suggestions: [] })) });
+    const { json } = await call(body(), ON, h);
+    assert.equal(json.code, "ai_unavailable", JSON.stringify(reply));
+  }
+});
+
+test("a strong-answer example and a follow-up question are returned separately; the example may name credentials", async () => {
+  const reply = {
+    coaching: "TEST-ONLY: name the units and what you did to them.",
+    example: "TEST-ONLY example: EPA 608 Universal. Recovered refrigerant and replaced capacitors on 30 RTUs.",
+    followUp: "TEST-ONLY: what did you do most on those units?",
+    suggestions: [],
+  };
+  const h = harness({ geminiFetch: geminiReply(JSON.stringify(reply)) });
+  const { json } = await call(body(), ON, h);
+  assert.deepEqual(json, { ok: true, ...reply });
+});
+
+test("unknown request fields are refused, and contact-looking ones in any case are refused as contact", async () => {
+  for (const [extra, code] of [
+    [{ Phone: "555-0100" }, "contact_not_accepted"],
+    [{ EMAIL: "x" }, "contact_not_accepted"],
+    [{ contactInfo: { phone: "555-0100" } }, "contact_not_accepted"],
+    [{ homeAddress: "x" }, "contact_not_accepted"],
+    [{ favouriteColour: "blue" }, "bad_request"],
+  ] as const) {
+    const { status, json, h } = await call(body(extra));
+    assert.equal(status, 400, JSON.stringify(extra));
+    assert.equal(json.code, code, JSON.stringify(extra));
+    assert.deepEqual(h.modelCalls, []);
+  }
+});
+
+test("the prompt follows ADR-0005 (18+) and lists only the kinds the code keeps", async () => {
+  const { coachSystemPrompt } = await import("../worker/interview-coach-prompt");
+  assert.equal(/16|under 18/.test(coachSystemPrompt("skills")), false);
+  assert.ok(coachSystemPrompt("skills").includes('"tool", "equipment", "technicalSkill", "software", "safety"'));
+  assert.ok(coachSystemPrompt("target-job").includes('"targetTitle"'));
+});
