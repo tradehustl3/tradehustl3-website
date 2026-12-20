@@ -1,6 +1,6 @@
 # TRADE HUSTL3 website
 
-Read [README.md](README.md) for the stack, commands and deployment. Run `npm run lint`, `npm run typecheck` and `npm test` before calling work done.
+Read [README.md](README.md) for the stack, commands and deployment, [CODING_STANDARDS.md](CODING_STANDARDS.md) for how code is written, and [docs/agents/git.md](docs/agents/git.md) for branches, pull requests and merging. Run `npm run lint`, `npm run typecheck` and `npm test` before calling work done.
 
 ## Resume Builder rules
 
