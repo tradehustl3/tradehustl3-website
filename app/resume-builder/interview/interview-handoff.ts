@@ -44,8 +44,24 @@ export function wizardStepFor(step: InterviewStep): number {
   return WIZARD_STEP[step];
 }
 
-/** Where the wizard opens once the whole interview is answered (ticket #463). */
-export const INTERVIEW_DONE_WIZARD_STEP = STEP.review;
+/**
+ * Where the wizard opens once the whole interview is answered (ticket #463): its
+ * work-history step, which shows the jobs and contact just given and still asks
+ * what the interview does not yet (what employers should know, education).
+ */
+export const INTERVIEW_DONE_WIZARD_STEP = STEP["work-history"];
+
+/**
+ * True when a guest changed none of their guest-step answers in the wizard before
+ * saving, so the interview may take over again without losing an edit. The name
+ * the save fills in from the account and the step do not count.
+ */
+export function guestStepsUnchanged(before: WizardData, after: WizardData): boolean {
+  const guestSteps = (data: WizardData) => JSON.stringify([
+    data.trade, data.experienceLevel, data.fieldValue, data.targetJob, data.education, data.additionalDetails,
+  ]);
+  return guestSteps(before) === guestSteps(after);
+}
 
 /** Facts the Customer gave or confirmed for the resume as a whole (no role facts). */
 function settledResumeFacts(state: InterviewState): ResumeFact[] {

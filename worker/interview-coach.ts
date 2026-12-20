@@ -109,8 +109,9 @@ const EVIDENCE_KINDS: Record<CoachStep, readonly CoachFactKind[]> = {
   experience: [],
   skills: ["certification", "license", "tool", "equipment", "technicalSkill", "software", "safety"],
   "target-job": ["trade", "certification", "license", "tool", "equipment", "technicalSkill", "software", "safety", "targetTitle"],
-  // What they did at this job, plus what they say they have worked with. Never the target job.
-  "work-history": ["duty", "tool", "equipment", "technicalSkill", "software", "safety"],
+  // Only what they did at this job. Tools from the skills step are not tied to this job,
+  // so a rewording may not add one (review of #463); nor the target job.
+  "work-history": ["duty"],
 };
 
 /**

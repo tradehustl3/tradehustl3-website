@@ -560,3 +560,17 @@ test("the work-history prompt asks for duty rewordings only", async () => {
   assert.ok(prompt.includes('"duty"'));
   assert.ok(/up to 3/.test(prompt));
 });
+
+test("work history: a rewording may not add a tool or equipment from the skills step to this job", async () => {
+  const h = harness({ geminiFetch: dutyReply([
+    { kind: "duty", value: "Fixed rooftop units with recovery machine" },
+    { kind: "duty", value: "Fixed rooftop units" },
+  ]) });
+  const { json } = await call(dutyBody({
+    facts: [
+      { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+      { kind: "tool", value: "Recovery machine", provenance: "customer_stated" },
+    ],
+  }), ON, h);
+  assert.deepEqual(json.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
+});

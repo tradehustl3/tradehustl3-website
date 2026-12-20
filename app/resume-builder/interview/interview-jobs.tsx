@@ -13,11 +13,20 @@
  * Contact: a plain form. Contact details live only in the interview state's
  * contact field, which the Coach request never reads.
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ChipField } from "../intake/chip-field";
 import { TRADE_GUIDANCE } from "../trade-content";
 import type { CoachResult } from "./coach-client";
-import { addDutyActions, freshSuggestions, roleFactsOf, roleFieldActions, roleListActions, confirmSuggestionActions } from "./interview-actions";
+import {
+  addDutyActions,
+  confirmSuggestionActions,
+  dutyRewordingActions,
+  keepUnreadableDateActions,
+  roleFactsOf,
+  roleFieldActions,
+  roleListActions,
+  sameValue,
+} from "./interview-actions";
 import { INTERVIEW_TRADE } from "./interview-handoff";
 import {
   durationSuggestions,
@@ -55,10 +64,12 @@ export function WorkHistoryCard({
   /** Sends this job's duties and the typed text to the Coach; the Coach never sees employer, title, dates or contact. */
   askDutyCoach: (roleId: string, text: string) => Promise<CoachResult>;
 }) {
-  // Every interview starts with one job to fill in.
+  // Every interview starts with one job to fill in. `act` is a new function each render, so it is read from a ref.
+  const actRef = useRef(act);
+  useEffect(() => { actRef.current = act; });
   useEffect(() => {
-    if (state.roles.length === 0) act((current) => (current.roles.length ? [] : [{ type: "addRole" }]));
-  }, [state.roles.length, act]);
+    if (state.roles.length === 0) actRef.current((current) => (current.roles.length ? [] : [{ type: "addRole" }]));
+  }, [state.roles.length]);
 
   return (
     <>
@@ -106,10 +117,11 @@ function JobFields({
     Object.fromEntries(FIELDS.map(({ kind }) => [kind, roleFactsOf(state, roleId, kind).at(-1)?.value ?? ""])));
   const [unsure, setUnsure] = useState<Partial<Record<FactKind, boolean>>>(() =>
     Object.fromEntries(FIELDS.map(({ kind }) => [kind, roleFactsOf(state, roleId, kind).at(-1)?.provenance === "to_confirm"])));
-  const [left, setLeft] = useState<Partial<Record<FactKind, boolean>>>({});
   const [howLong, setHowLong] = useState("");
   const [howLongNote, setHowLongNote] = useState("");
   const [dutyText, setDutyText] = useState("");
+  /** The Coach wording moved into the box by Edit; added unchanged, it is still a confirmed Suggestion. */
+  const [editing, setEditing] = useState<{ id: string; value: string } | null>(null);
   const [view, setView] = useState<CoachView>({ status: "idle" });
 
   const facts = state.facts.filter((fact) => fact.roleId === roleId);
@@ -159,24 +171,32 @@ function JobFields({
     setView({ status: "loading" });
     const result = await askDutyCoach(roleId, dutyText);
     setView(result);
-    if (result.status === "ok" && result.suggestions.length) {
-      act((latest) => {
-        const fresh = freshSuggestions(latest, result.suggestions.map(({ kind, value }) => ({ kind, value })))
-          .map((suggestion) => ({ ...suggestion, roleId }));
-        return fresh.length ? [{ type: "receiveSuggestions", suggestions: fresh }] : [];
-      });
+    if (result.status === "ok") {
+      setEditing(null);
+      act((latest) => dutyRewordingActions(latest, roleId, result.suggestions));
     }
   }
 
   function addDuty() {
-    act((latest) => addDutyActions(latest, roleId, dutyText));
+    const text = dutyText;
+    const edited = editing;
+    if (edited && sameValue(text, edited.value)) act((latest) => confirmSuggestionActions(latest, edited.id));
+    else act((latest) => [...addDutyActions(latest, roleId, text), ...(edited ? [{ type: "dismissSuggestion", id: edited.id } as InterviewAction] : [])]);
     setDutyText("");
+    setEditing(null);
   }
 
-  /** "Edit" a reworded duty: it moves into the box, where the Customer changes it and adds it in their words. */
+  /** "Edit" a reworded duty: it moves into the box, where the Customer changes it and adds it. */
   function editSuggestion(id: string, value: string) {
     setDutyText(value);
-    act(() => [{ type: "dismissSuggestion", id }]);
+    setEditing({ id, value });
+  }
+
+  /** Leaving a date box: words that are not a readable date are kept as a To-confirm item, never guessed. */
+  function leaveDate(kind: FactKind) {
+    const typed = drafts[kind] ?? "";
+    act((latest) => keepUnreadableDateActions(latest, roleId, kind, typed));
+    if (typed.trim() && !roleFactsOf(state, roleId, kind).length) setUnsure((old) => ({ ...old, [kind]: true }));
   }
 
   return (
@@ -185,9 +205,8 @@ function JobFields({
       {FIELDS.map(({ kind, label, hint }) => {
         const id = `${baseId}-${kind}`;
         const typed = drafts[kind] ?? "";
-        const recorded = roleFactsOf(state, roleId, kind).length > 0;
-        // Shown once they leave the box, not while they are still typing.
-        const unreadable = DATE_KINDS.includes(kind) && Boolean(left[kind]) && typed.trim() !== "" && !recorded;
+        // A date kept as "not sure" (ticked, or words that are not a readable date) stays off the resume.
+        const kept = DATE_KINDS.includes(kind) && typed.trim() !== "" && roleFactsOf(state, roleId, kind).at(-1)?.provenance === "to_confirm";
         if (kind === "endDate" && current) {
           return (
             <label key={kind} className="rb-check">
@@ -203,13 +222,12 @@ function JobFields({
               value={typed}
               maxLength={120}
               autoComplete="off"
-              aria-invalid={unreadable || undefined}
-              aria-describedby={unreadable ? `${id}-note` : undefined}
+              aria-describedby={kept ? `${id}-note` : undefined}
               onChange={(event) => type(kind, event.target.value)}
-              onBlur={() => setLeft((old) => ({ ...old, [kind]: true }))}
+              onBlur={() => (DATE_KINDS.includes(kind) ? leaveDate(kind) : undefined)}
             />
-            {unreadable ? (
-              <p id={`${id}-note`} className="rb-inline-error">We could not read that date. Type a year like 2021, or tick Not sure.</p>
+            {kept ? (
+              <p id={`${id}-note`} className="rb-iv-muted">Kept as &quot;not sure&quot;, off your resume until you confirm it. To use it, type a year like 2021.</p>
             ) : null}
             <label className="rb-check rb-iv-unsure-check">
               <input type="checkbox" checked={Boolean(unsure[kind])} onChange={(event) => toggleUnsure(kind, event.target.checked)} />
@@ -257,7 +275,7 @@ function JobFields({
       <section className="rb-iv-coach" aria-labelledby={`${baseId}-coach`}>
         <h3 id={`${baseId}-coach`}>Not sure how to say it?</h3>
         <div className="rb-field">
-          <label htmlFor={`${baseId}-duty`}>Tell the coach what you did, in your own words <span>For example: &quot;I fixed stuff on rooftop units&quot;. Only the coach reads this until you add it.</span></label>
+          <label htmlFor={`${baseId}-duty`}>Tell the coach what you did, in your own words <span>For example: &quot;I fixed stuff on rooftop units&quot;. This goes to the AI coach so it can suggest wording. Nothing is added to your resume until you add it.</span></label>
           <textarea id={`${baseId}-duty`} rows={2} maxLength={600} value={dutyText} onChange={(event) => setDutyText(event.target.value)} />
         </div>
         <div className="rb-iv-duty-actions">
@@ -311,10 +329,10 @@ function JobFields({
   );
 }
 
-const CONTACT_FIELDS: Array<{ field: ContactField; label: string; autoComplete: string; type: string; hint?: string }> = [
-  { field: "fullName", label: "Full name", autoComplete: "name", type: "text" },
-  { field: "phone", label: "Phone", autoComplete: "tel", type: "tel" },
-  { field: "cityState", label: "City and state", autoComplete: "address-level2", type: "text", hint: "City and state only. No street address." },
+const CONTACT_FIELDS: Array<{ field: ContactField; label: string; autoComplete: string; type: string; hint?: string; missing: string }> = [
+  { field: "fullName", label: "Full name", autoComplete: "name", type: "text", missing: "Add your full name." },
+  { field: "phone", label: "Phone", autoComplete: "tel", type: "tel", missing: "Add a phone number employers can call." },
+  { field: "cityState", label: "City and state", autoComplete: "address-level2", type: "text", hint: "City and state only. No street address.", missing: "Add your city and state." },
 ];
 
 export function ContactCard({
@@ -337,7 +355,9 @@ export function ContactCard({
   return (
     <>
       <p className="rb-iv-muted">These go at the top of your resume. They are never sent to the coach.</p>
-      {CONTACT_FIELDS.map(({ field, label, autoComplete, type, hint }) => (
+      {CONTACT_FIELDS.map(({ field, label, autoComplete, type, hint, missing: message }) => {
+        const invalid = attempted && missing.includes(field);
+        return (
         <div key={field} className="rb-field">
           <label htmlFor={`${baseId}-${field}`}>{label}{hint ? <span> {hint}</span> : null}</label>
           <input
@@ -346,15 +366,18 @@ export function ContactCard({
             autoComplete={autoComplete}
             maxLength={120}
             value={drafts[field] ?? ""}
-            aria-invalid={(attempted && missing.includes(field)) || undefined}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? `${baseId}-${field}-error` : undefined}
             onChange={(event) => {
               const value = event.target.value;
               setDrafts((old) => ({ ...old, [field]: value }));
               act(() => [{ type: "setContact", field, value }]);
             }}
           />
+          {invalid ? <p id={`${baseId}-${field}-error`} className="rb-inline-error">{message}</p> : null}
         </div>
-      ))}
+        );
+      })}
       {email ? <p className="rb-iv-muted">Email: {email} (from your account)</p> : null}
     </>
   );

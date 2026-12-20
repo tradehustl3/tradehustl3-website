@@ -51,7 +51,7 @@ import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type
 import { EmailCodeSignIn } from "../email-code-sign-in";
 import { trackResumeGuestIntakeStarted, trackResumeGuestStepViewed, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
-import type { WizardHandoff } from "../interview/interview-handoff";
+import { guestStepsUnchanged, type WizardHandoff } from "../interview/interview-handoff";
 
 type User = { email: string; fullName: string | null };
 type ResumeStatus = {
@@ -186,7 +186,8 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
         if (handoffAtMount) {
           const fromInterview: WizardData = {
             ...handoffAtMount.data,
-            contact: { ...handoffAtMount.data.contact, fullName: account.user.fullName ?? "" },
+            // The name typed on the interview's contact card wins; the account name fills a blank.
+            contact: { ...handoffAtMount.data.contact, fullName: handoffAtMount.data.contact.fullName || (account.user.fullName ?? "") },
           };
           clearGuestDraft();
           clearIntakeTrade();
@@ -388,7 +389,8 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
         const target = Math.min(GUEST_STEP_LIMIT, LAST_STEP);
         const savedId = await persistLatest(target);
         if (!savedId) return;
-        if (handoffAtMount && onGuestSaved?.(savedId)) return;
+        // Back to the interview only if nothing was changed here first, so no edit is lost.
+        if (handoffAtMount && guestStepsUnchanged(handoffAtMount.data, dataRef.current) && onGuestSaved?.(savedId)) return;
         resetStepUi();
         setStep(target);
         return;

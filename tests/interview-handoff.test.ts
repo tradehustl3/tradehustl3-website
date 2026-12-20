@@ -14,6 +14,7 @@ import test from "node:test";
 import {
   INTERVIEW_DONE_WIZARD_STEP,
   INTERVIEW_TRADE,
+  guestStepsUnchanged,
   interviewSupportsTrade,
   toWizardData,
   wizardStepFor,
@@ -205,6 +206,16 @@ test("a job with nothing settled, or no jobs at all, leaves the wizard its one e
   assert.deepEqual(toWizardData(run(HVAC_ANSWERS), { posting: "" }).roles, [emptyRole()]);
 });
 
-test("a finished interview opens the wizard's review", () => {
-  assert.equal(INTERVIEW_DONE_WIZARD_STEP, STEP.review);
+test("a finished interview opens the wizard's work history, which still asks what the interview does not", () => {
+  // Spec review of #463: going straight to review skipped "what employers should know" and education.
+  assert.equal(INTERVIEW_DONE_WIZARD_STEP, STEP["work-history"]);
+});
+
+test("a guest goes back to the interview after saving only if they changed nothing in the wizard first", () => {
+  const before = toWizardData(run(HVAC_ANSWERS), { posting: "TEST-ONLY posting" });
+  const named = { ...before, contact: { ...before.contact, fullName: "TEST-ONLY Pat Example" }, lastStep: STEP["work-history"] };
+  assert.equal(guestStepsUnchanged(before, named), true, "the account name and step do not count as edits");
+  assert.equal(guestStepsUnchanged(before, { ...before, targetJob: { ...before.targetJob, title: "Installer" } }), false);
+  assert.equal(guestStepsUnchanged(before, { ...before, fieldValue: { ...before.fieldValue, tools: ["Multimeter", "Gauges"] } }), false);
+  assert.equal(guestStepsUnchanged(before, { ...before, experienceLevel: "3–5 years" }), false);
 });

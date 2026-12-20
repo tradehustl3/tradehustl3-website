@@ -12,7 +12,9 @@ import {
   chooseOneActions,
   confirmSuggestionActions,
   cycleCredentialActions,
+  dutyRewordingActions,
   freshSuggestions,
+  keepUnreadableDateActions,
   roleFieldActions,
   roleListActions,
   setListActions,
@@ -192,4 +194,45 @@ test("a confirmed date from a length of time replaces the job's earlier date of 
   state = apply(state, [{ type: "receiveSuggestions", suggestions: [{ kind: "startDate", value: "2024", roleId: job }] }]);
   state = apply(state, confirmSuggestionActions(state, state.suggestions[0].id));
   assert.deepEqual(roleValues(state, job), [{ kind: "startDate", value: "2024", provenance: "customer_confirmed" }]);
+});
+
+test("a date that cannot be read is kept in the Customer's words as a To-confirm item when they leave the box", () => {
+  const start = withJob();
+  const job = start.job;
+  let state = apply(start.state, roleFieldActions(start.state, job, "startDate", "summer 2019", false));
+  assert.deepEqual(roleValues(state, job), []);
+  state = apply(state, keepUnreadableDateActions(state, job, "startDate", "summer 2019"));
+  assert.deepEqual(roleValues(state, job), [{ kind: "startDate", value: "summer 2019", provenance: "to_confirm" }]);
+  // A readable date, or an empty box, records nothing more.
+  assert.deepEqual(keepUnreadableDateActions(state, job, "startDate", "summer 2019"), []);
+  assert.deepEqual(keepUnreadableDateActions(state, job, "endDate", ""), []);
+});
+
+test("duty rewordings are new only against the same job", () => {
+  let state = apply(SKILLS, [{ type: "addRole" }, { type: "addRole" }]);
+  const [first, second] = state.roles;
+  state = apply(state, addDutyActions(state, first, "Replaced compressors"));
+  const offered = [{ kind: "duty" as const, value: "Replaced compressors" }];
+  assert.deepEqual(freshSuggestions(state, offered, first), []);
+  assert.deepEqual(freshSuggestions(state, offered, second), offered);
+});
+
+test("'Not sure' with an empty date box still leaves a To-confirm item, so the gap shows on the checklist", () => {
+  const start = withJob();
+  const state = apply(start.state, roleFieldActions(start.state, start.job, "startDate", "", true));
+  assert.deepEqual(roleValues(state, start.job), [{ kind: "startDate", value: "Not known yet", provenance: "to_confirm" }]);
+  const sure = apply(start.state, roleFieldActions(start.state, start.job, "startDate", "", false));
+  assert.deepEqual(roleValues(sure, start.job), []);
+});
+
+test("a new Coach reply replaces this job's open duty rewordings, so there are never more than three", () => {
+  let state = apply(SKILLS, [{ type: "addRole" }, { type: "addRole" }]);
+  const [first, second] = state.roles;
+  state = apply(state, [{ type: "receiveSuggestions", suggestions: [
+    { kind: "duty", value: "Fixed rooftop units", roleId: first },
+    { kind: "duty", value: "Repaired rooftop units", roleId: first },
+    { kind: "duty", value: "Brazed lines", roleId: second },
+  ] }]);
+  state = apply(state, dutyRewordingActions(state, first, [{ kind: "duty", value: "Serviced rooftop units" }]));
+  assert.deepEqual(state.suggestions.map((s) => [s.roleId, s.value]), [[second, "Brazed lines"], [first, "Serviced rooftop units"]]);
 });

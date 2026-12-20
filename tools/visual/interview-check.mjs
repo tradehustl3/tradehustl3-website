@@ -227,17 +227,19 @@ async function signedInFlow(browser) {
   await job2.getByLabel(/^Your job title there/).fill("Installer");
   await job2.getByLabel(/^Started/).fill("spring 2019");
   await job2.getByLabel(/^Your job title there/).click();
-  check("work history: an unreadable date is not guessed; the Customer is asked again", await job2.getByText("We could not read that date.").isVisible());
   // Fields in order: company, job title, started, left.
-  await job2.locator(".rb-iv-job-field").nth(2).getByLabel("Not sure yet (stays off your resume)").check();
+  check("work history: an unreadable date is not guessed; it is kept as 'not sure'", await job2.getByText(/Kept as "not sure"/).isVisible()
+    && await job2.locator(".rb-iv-job-field").nth(2).getByLabel("Not sure yet (stays off your resume)").isChecked());
   await page.screenshot({ path: path.join(OUT, "06-signed-in-work-history.png"), fullPage: true });
   await page.getByRole("button", { name: /Continue/ }).click();
 
   // Contact: a plain form, never sent to the Coach.
   await page.getByRole("heading", { name: "How can employers reach you?" }).waitFor({ timeout: 20000 });
   check("contact: the account name starts filled in", (await page.getByLabel("Full name").inputValue()) === "Smoke Test");
+  await page.getByLabel("Full name").fill("TEST-ONLY Pat Example");
   await page.getByRole("button", { name: /Continue/ }).click();
   check("contact: phone and city are asked for", await page.getByRole("alert").filter({ hasText: "Add a phone number" }).isVisible());
+  check("contact: each missing field says why, linked to its box", (await page.getByLabel("Phone").getAttribute("aria-describedby")) !== null);
   await page.getByLabel("Phone").fill("555-0100");
   await page.getByLabel(/^City and state/).fill("Austin, TX");
   check("contact: spaces can be typed", (await page.getByLabel(/^City and state/).inputValue()) === "Austin, TX");
@@ -249,7 +251,9 @@ async function signedInFlow(browser) {
   const url = new URL(page.url());
   await page.screenshot({ path: path.join(OUT, "08-signed-in-review.png"), fullPage: true });
   check("hand-off: the finished interview opens the wizard on the same draft", url.searchParams.has("resume_id") && (await page.locator(".rb-iv").count()) === 0, url.search);
-  check("privacy: no contact detail was ever sent to the Coach", coachBodies.length === coachCount && coachBodies.every((b) => !/555-0100|Austin|Smoke Test|smoke-test@/.test(b)));
+  const wizardName = await page.getByLabel("Full name").first().inputValue().catch(() => "");
+  check("hand-off: the wizard keeps the name typed on the contact card", wizardName === "TEST-ONLY Pat Example", wizardName);
+  check("privacy: no contact detail was ever sent to the Coach", coachBodies.length === coachCount && coachBodies.every((b) => !/555-0100|Austin|Smoke Test|Pat Example|smoke-test@/.test(b)));
   const last = saves.at(-1)?.body || "";
   check("signed in: the saved draft holds the answers", /"yearsExperience":"3–5 years"/.test(last) && last.includes("Diagnostics") && last.includes("Lead HVAC Technician"), last.slice(0, 200));
   check("signed in: the saved draft holds the job and contact", last.includes("TEST-ONLY Cool Air LLC") && last.includes("I fixed stuff on rooftop units") && last.includes("555-0100") && last.includes("Austin, TX"), last.slice(0, 300));

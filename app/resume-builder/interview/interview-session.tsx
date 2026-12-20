@@ -415,7 +415,7 @@ export function InterviewSession({
     return (
       <section className="rb-iv" aria-labelledby={ids.consent}>
         <article className="rb-iv-card rb-iv-consent">
-          <p className="rb-kicker">Quick interview · about 3 minutes</p>
+          <p className="rb-kicker">Quick interview · a few minutes</p>
           <h2 id={ids.consent}>Before we start</h2>
           <p>
             We&apos;ll ask a few short questions, one card at a time. An AI coach can give you tips along the way. When you ask it
@@ -568,7 +568,7 @@ export function InterviewSession({
           );
         })}
         <div className="rb-field rb-iv-answer">
-          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. Only the coach reads this, to suggest wording. It is not added to your resume unless you choose a suggestion.</span></label>
+          <label htmlFor={ids.answer}>In your own words, what did you do with these? <span>Optional. This goes to the AI coach so it can suggest wording. It is not added to your resume unless you choose a suggestion.</span></label>
           <textarea id={ids.answer} rows={3} maxLength={600} value={answer} onChange={(event) => setAnswer(event.target.value)} />
         </div>
       </>
