@@ -1,0 +1,282 @@
+/**
+ * The Interview state (ADR-0001, ADR-0002, spec #454 seam S2).
+ *
+ * Code owns the Interview steps and every Resume fact. The Coach only sends
+ * Suggestions; a Suggestion becomes a fact only when the Customer confirms it, and
+ * anything the Customer is unsure of becomes a To-confirm item, which is never
+ * evidence and never prints. Contact details are kept apart from Resume facts so
+ * they can never reach the Coach.
+ *
+ * Plain functions with no screen code. The state is plain JSON so a guest's
+ * interview can be kept in the browser (R7).
+ */
+import { EXPERIENCE_LEVELS, isTradeTrack } from "../trade-content";
+
+export const INTERVIEW_STATE_VERSION = 1;
+
+export const INTERVIEW_STEPS = ["trade", "experience", "skills", "target-job", "work-history", "contact"] as const;
+export type InterviewStep = (typeof INTERVIEW_STEPS)[number];
+
+/** Facts that belong to the resume as a whole. */
+export const SKILL_FACT_KINDS = [
+  "certification",
+  "license",
+  "tool",
+  "equipment",
+  "technicalSkill",
+  "software",
+  "safety",
+] as const;
+/** Facts that belong to one role in the work history. */
+export const ROLE_FACT_KINDS = ["employer", "jobTitle", "startDate", "endDate", "duty"] as const;
+
+export type FactKind =
+  | "trade"
+  | "experienceLevel"
+  | (typeof SKILL_FACT_KINDS)[number]
+  | "targetTitle"
+  | "education"
+  | (typeof ROLE_FACT_KINDS)[number];
+
+/** How the Customer gave a fact. See GLOSSARY.md. */
+export type Provenance = "customer_stated" | "customer_confirmed" | "to_confirm";
+
+export type ResumeFact = {
+  id: string;
+  kind: FactKind;
+  value: string;
+  provenance: Provenance;
+  roleId?: string;
+};
+
+/** Wording offered by the Coach (or worked out by code). Not a fact until confirmed. */
+export type Suggestion = { id: string; kind: FactKind; value: string; roleId?: string };
+
+export type ContactField = "fullName" | "phone" | "email" | "cityState";
+export type Contact = Partial<Record<ContactField, string>>;
+
+export type InterviewState = {
+  version: typeof INTERVIEW_STATE_VERSION;
+  step: InterviewStep;
+  facts: ResumeFact[];
+  suggestions: Suggestion[];
+  roles: string[];
+  contact: Contact;
+  nextId: number;
+};
+
+type FactInput = { kind: FactKind; value: string; roleId?: string };
+
+export type InterviewAction =
+  | { type: "advance" }
+  | { type: "back" }
+  /** The Customer typed or tapped an answer they hold to be true. */
+  | { type: "state"; fact: FactInput }
+  /** The Customer half-remembers it: recorded as a To-confirm item. */
+  | { type: "markUnsure"; fact: FactInput }
+  | { type: "receiveSuggestions"; suggestions: Omit<Suggestion, "id">[] }
+  | { type: "confirmSuggestion"; id: string }
+  | { type: "dismissSuggestion"; id: string }
+  /** The Customer settles a To-confirm item with the value they are sure of. */
+  | { type: "settleToConfirm"; id: string; value: string }
+  | { type: "editFact"; id: string; value: string }
+  | { type: "dropFact"; id: string }
+  | { type: "addRole" }
+  | { type: "removeRole"; roleId: string }
+  | { type: "setContact"; field: ContactField; value: string };
+
+export function newInterview(): InterviewState {
+  return { version: INTERVIEW_STATE_VERSION, step: "trade", facts: [], suggestions: [], roles: [], contact: {}, nextId: 1 };
+}
+
+function settled(fact: ResumeFact): boolean {
+  return fact.provenance !== "to_confirm";
+}
+
+function settledValue(state: InterviewState, kind: FactKind): string | undefined {
+  return state.facts.findLast((f) => f.kind === kind && settled(f))?.value;
+}
+
+/** What the current step still needs before the Customer can move on. */
+export function missingForStep(state: InterviewState): string[] {
+  switch (state.step) {
+    case "trade": {
+      const trade = settledValue(state, "trade");
+      return trade && isTradeTrack(trade) ? [] : ["trade"];
+    }
+    case "experience": {
+      const level = settledValue(state, "experienceLevel");
+      return level && (EXPERIENCE_LEVELS as readonly string[]).includes(level) ? [] : ["experienceLevel"];
+    }
+    case "skills":
+      return state.facts.some((f) => settled(f) && (SKILL_FACT_KINDS as readonly string[]).includes(f.kind)) ? [] : ["skill"];
+    case "target-job":
+      return settledValue(state, "targetTitle") ? [] : ["targetTitle"];
+    case "work-history":
+      // Substance is checked at generation; a Customer with no paid work can still go on.
+      return [];
+    case "contact":
+      return (["fullName", "phone", "cityState"] as const).filter((field) => !state.contact[field]?.trim());
+  }
+}
+
+/** Customer-stated and Customer-confirmed values only: what a Suggestion may rest on. */
+export function evidence(state: InterviewState): string[] {
+  return state.facts.filter(settled).map((f) => f.value);
+}
+
+export function toConfirmItems(state: InterviewState): ResumeFact[] {
+  return state.facts.filter((f) => !settled(f));
+}
+
+export function roleFacts(state: InterviewState, roleId: string): ResumeFact[] {
+  return state.facts.filter((f) => f.roleId === roleId);
+}
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+const PRESENT_RE = /^(?:present|now|current(?:ly)?|still (?:there|here|working there|work there))$/i;
+
+/**
+ * Reads a date the Customer typed. Keeps their precision: "2021" stays a year and a
+ * month appears only when they gave one. Returns null for anything vague, which the
+ * screen asks about again or the Customer marks as unsure.
+ */
+export function parseStatedDate(raw: string): string | null {
+  const text = raw.trim().replace(/\s+/g, " ");
+  if (PRESENT_RE.test(text)) return "Present";
+  const year = (y: string) => (Number(y) >= 1950 && Number(y) <= 2100 ? y : null);
+  let match = /^(\d{4})$/.exec(text);
+  if (match) return year(match[1]);
+  match = /^([a-z]+)\.? (\d{4})$/i.exec(text);
+  if (match) {
+    const name = match[1].toLowerCase();
+    const month = name.length >= 3 ? MONTHS.find((m) => m.toLowerCase().startsWith(name)) : undefined;
+    return month && year(match[2]) ? `${month} ${match[2]}` : null;
+  }
+  match = /^(\d{1,2})\/(\d{4})$/.exec(text);
+  if (match) {
+    const month = MONTHS[Number(match[1]) - 1];
+    return month && year(match[2]) ? `${month} ${match[2]}` : null;
+  }
+  return null;
+}
+
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12,
+};
+const STILL_THERE_RE = /\b(?:still (?:there|here|work(?:ing)? there)|currently (?:there|work(?:ing)? there)|current job|to this day)\b/i;
+
+/**
+ * Turns a length of time in a job the Customer still has ("about 2 years, still
+ * there") into a year-only start date and "Present", offered as Suggestions for the
+ * Customer to confirm. No month is ever worked out. Offers nothing when the job has
+ * ended (its end date is unknown) or the length cannot be read.
+ */
+export function durationSuggestions(text: string, today: Date, roleId: string): Omit<Suggestion, "id">[] {
+  if (!STILL_THERE_RE.test(text)) return [];
+  const match = /\b(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (years?|months?)\b( and a half)?/i.exec(text);
+  if (!match) return [];
+  const count = /^\d+$/.test(match[1]) ? Number(match[1]) : NUMBER_WORDS[match[1].toLowerCase()];
+  let months = /^year/i.test(match[2]) ? count * 12 : count;
+  if (match[3]) months += /^year/i.test(match[2]) ? 6 : 0;
+  if (!months || months > 50 * 12) return [];
+  const startYear = Math.floor((today.getUTCFullYear() * 12 + today.getUTCMonth() - months) / 12);
+  return [
+    { kind: "startDate", value: String(startYear), roleId },
+    { kind: "endDate", value: "Present", roleId },
+  ];
+}
+
+const DATE_KINDS: readonly FactKind[] = ["startDate", "endDate"];
+
+function cleanInput(state: InterviewState, input: FactInput, provenance?: Provenance): FactInput | null {
+  let value = input.value.trim();
+  if (!value) return null;
+  if (DATE_KINDS.includes(input.kind) && provenance !== "to_confirm") {
+    const date = parseStatedDate(value);
+    if (!date) return null;
+    value = date;
+  }
+  const isRoleKind = (ROLE_FACT_KINDS as readonly string[]).includes(input.kind);
+  if (isRoleKind !== Boolean(input.roleId)) return null;
+  if (input.roleId && !state.roles.includes(input.roleId)) return null;
+  return { ...input, value };
+}
+
+function addFact(state: InterviewState, input: FactInput, provenance: Provenance): InterviewState {
+  const clean = cleanInput(state, input, provenance);
+  if (!clean) return state;
+  const fact: ResumeFact = { id: `f${state.nextId}`, kind: clean.kind, value: clean.value, provenance };
+  if (clean.roleId) fact.roleId = clean.roleId;
+  return { ...state, facts: [...state.facts, fact], nextId: state.nextId + 1 };
+}
+
+function updateFact(state: InterviewState, id: string, value: string): InterviewState {
+  const fact = state.facts.find((f) => f.id === id);
+  if (!fact) return state;
+  const raw = value.trim();
+  const clean = DATE_KINDS.includes(fact.kind) ? parseStatedDate(raw) : raw;
+  if (!clean) return state;
+  return {
+    ...state,
+    facts: state.facts.map((f) => (f.id === id ? { ...f, value: clean, provenance: "customer_stated" } : f)),
+  };
+}
+
+function moveStep(state: InterviewState, by: 1 | -1): InterviewState {
+  const index = INTERVIEW_STEPS.indexOf(state.step) + by;
+  if (index < 0 || index >= INTERVIEW_STEPS.length) return state;
+  return { ...state, step: INTERVIEW_STEPS[index] };
+}
+
+export function interviewReducer(state: InterviewState, action: InterviewAction): InterviewState {
+  switch (action.type) {
+    case "advance":
+      return missingForStep(state).length ? state : moveStep(state, 1);
+    case "back":
+      return moveStep(state, -1);
+    case "state":
+      return addFact(state, action.fact, "customer_stated");
+    case "markUnsure":
+      return addFact(state, action.fact, "to_confirm");
+    case "receiveSuggestions": {
+      let nextId = state.nextId;
+      const incoming: Suggestion[] = [];
+      for (const raw of action.suggestions) {
+        const clean = cleanInput(state, raw);
+        if (!clean) continue;
+        incoming.push({ ...clean, id: `s${nextId++}` });
+      }
+      return { ...state, suggestions: [...state.suggestions, ...incoming], nextId };
+    }
+    case "confirmSuggestion": {
+      const suggestion = state.suggestions.find((s) => s.id === action.id);
+      if (!suggestion) return state;
+      const rest = { ...state, suggestions: state.suggestions.filter((s) => s.id !== action.id) };
+      return addFact(rest, { kind: suggestion.kind, value: suggestion.value, roleId: suggestion.roleId }, "customer_confirmed");
+    }
+    case "dismissSuggestion":
+      return { ...state, suggestions: state.suggestions.filter((s) => s.id !== action.id) };
+    case "settleToConfirm":
+      return state.facts.some((f) => f.id === action.id && !settled(f)) ? updateFact(state, action.id, action.value) : state;
+    case "editFact":
+      return updateFact(state, action.id, action.value);
+    case "dropFact":
+      return { ...state, facts: state.facts.filter((f) => f.id !== action.id) };
+    case "addRole":
+      return { ...state, roles: [...state.roles, `r${state.nextId}`], nextId: state.nextId + 1 };
+    case "removeRole":
+      return {
+        ...state,
+        roles: state.roles.filter((r) => r !== action.roleId),
+        facts: state.facts.filter((f) => f.roleId !== action.roleId),
+        suggestions: state.suggestions.filter((s) => s.roleId !== action.roleId),
+      };
+    case "setContact":
+      return { ...state, contact: { ...state.contact, [action.field]: action.value.trim() } };
+  }
+}
