@@ -13,11 +13,14 @@ import {
   confirmSuggestionActions,
   cycleCredentialActions,
   dutyRewordingActions,
+  finishesInterview,
   freshSuggestions,
   keepUnreadableDateActions,
   roleFieldActions,
+  NOT_KNOWN,
   roleListActions,
   setListActions,
+  settleItemActions,
   typeTitleActions,
 } from "../app/resume-builder/interview/interview-actions";
 import { interviewReducer, newInterview, type InterviewAction, type InterviewState } from "../app/resume-builder/interview/interview-state";
@@ -235,4 +238,92 @@ test("a new Coach reply replaces this job's open duty rewordings, so there are n
   ] }]);
   state = apply(state, dutyRewordingActions(state, first, [{ kind: "duty", value: "Serviced rooftop units" }]));
   assert.deepEqual(state.suggestions.map((s) => [s.roleId, s.value]), [[second, "Brazed lines"], [first, "Serviced rooftop units"]]);
+});
+
+// ---- To-confirm checklist (ticket #464) ---------------------------------------
+
+function roleOnly(state: InterviewState, roleId: string) {
+  return state.facts.filter((fact) => fact.roleId === roleId).map(({ kind, value, provenance }) => ({ kind, value, provenance }));
+}
+
+test("settling a checklist item makes it Customer-stated in the Customer's words", () => {
+  const state = apply(SKILLS, [{ type: "markUnsure", fact: { kind: "certification", value: "NATE Core" } }]);
+  const item = state.facts[state.facts.length - 1];
+  const result = settleItemActions(state, item.id, "  NATE Core  ");
+  assert.ok(result.ok);
+  const settled = apply(state, result.actions);
+  assert.deepEqual(facts(settled).at(-1), { kind: "certification", value: "NATE Core", provenance: "customer_stated" });
+});
+
+test("a checklist item cannot be settled with nothing, or with the 'Not known yet' placeholder", () => {
+  const { state: start, job: roleId } = withJob();
+  const state = apply(start, roleFieldActions(start, roleId, "employer", "", true));
+  const item = state.facts.find((fact) => fact.roleId === roleId)!;
+  assert.equal(item.value, NOT_KNOWN);
+  assert.deepEqual(settleItemActions(state, item.id, "   "), { ok: false, reason: "empty" });
+  assert.deepEqual(settleItemActions(state, item.id, NOT_KNOWN), { ok: false, reason: "empty" });
+});
+
+test("a checklist date must be readable: no month or year is guessed", () => {
+  const { state: start, job: roleId } = withJob();
+  const state = apply(start, roleFieldActions(start, roleId, "startDate", "a while back", true));
+  const item = state.facts.find((fact) => fact.roleId === roleId)!;
+  assert.deepEqual(settleItemActions(state, item.id, "sometime"), { ok: false, reason: "date" });
+  assert.deepEqual(settleItemActions(state, item.id, "2099"), { ok: false, reason: "date" });
+  const result = settleItemActions(state, item.id, "2021");
+  assert.ok(result.ok);
+  assert.deepEqual(roleOnly(apply(state, result.actions), roleId), [{ kind: "startDate", value: "2021", provenance: "customer_stated" }]);
+});
+
+test("settling a job's employer, title or date leaves that job with one answer of that kind", () => {
+  const { state: start, job: roleId } = withJob();
+  let state = apply(start, [{ type: "markUnsure", fact: { kind: "employer", value: "Test Air Co maybe", roleId } }]);
+  state = apply(state, [{ type: "state", fact: { kind: "employer", value: "Test Air Co", roleId } }]);
+  const item = state.facts.find((fact) => fact.provenance === "to_confirm");
+  assert.ok(item);
+  const result = settleItemActions(state, item.id, "Test Air Company");
+  assert.ok(result.ok);
+  assert.deepEqual(roleOnly(apply(state, result.actions), roleId), [{ kind: "employer", value: "Test Air Company", provenance: "customer_stated" }]);
+});
+
+test("only a To-confirm item can be settled from the checklist", () => {
+  const state = apply(SKILLS, [{ type: "state", fact: { kind: "tool", value: "Multimeter" } }]);
+  assert.deepEqual(settleItemActions(state, state.facts.at(-1)!.id, "Fluke multimeter"), { ok: false, reason: "not_found" });
+  assert.deepEqual(settleItemActions(state, "f999", "x"), { ok: false, reason: "not_found" });
+});
+
+test("settling an item to a value the Customer already has drops the item instead of listing it twice", () => {
+  let state = apply(SKILLS, [
+    { type: "state", fact: { kind: "certification", value: "EPA 608 Universal" } },
+    { type: "markUnsure", fact: { kind: "certification", value: "EPA 608 maybe" } },
+  ]);
+  const item = state.facts.at(-1)!;
+  const result = settleItemActions(state, item.id, "epa 608 universal");
+  assert.ok(result.ok);
+  state = apply(state, result.actions);
+  assert.deepEqual(facts(state).filter((fact) => fact.kind === "certification"), [
+    { kind: "certification", value: "EPA 608 Universal", provenance: "customer_stated" },
+  ]);
+});
+
+test("a one-answer item (like the target job title) settled from the checklist replaces the earlier answer", () => {
+  let state = apply(SKILLS, [
+    { type: "state", fact: { kind: "targetTitle", value: "HVAC Helper" } },
+    { type: "markUnsure", fact: { kind: "targetTitle", value: "Service Tech" } },
+  ]);
+  const result = settleItemActions(state, state.facts.at(-1)!.id, "HVAC Service Technician");
+  assert.ok(result.ok);
+  state = apply(state, result.actions);
+  assert.deepEqual(facts(state).filter((fact) => fact.kind === "targetTitle"), [
+    { kind: "targetTitle", value: "HVAC Service Technician", provenance: "customer_stated" },
+  ]);
+});
+
+test("the interview ends after contact when nothing is left to check, else after the checklist", () => {
+  const clear = { ...SKILLS, step: "contact" as const };
+  assert.equal(finishesInterview(clear), true);
+  const unsure = apply(clear, [{ type: "markUnsure", fact: { kind: "certification", value: "NATE Core" } }]);
+  assert.equal(finishesInterview(unsure), false);
+  assert.equal(finishesInterview({ ...unsure, step: "confirm" }), true);
+  assert.equal(finishesInterview({ ...unsure, step: "work-history" }), false);
 });

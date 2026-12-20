@@ -41,11 +41,13 @@ import {
   confirmSuggestionActions,
   cycleCredentialActions,
   factsOf,
+  finishesInterview,
   freshSuggestions,
   sameValue,
   setListActions,
   typeTitleActions,
 } from "./interview-actions";
+import { ConfirmCard } from "./interview-checklist";
 import { ContactCard, WorkHistoryCard } from "./interview-jobs";
 import {
   INTERVIEW_DONE_WIZARD_STEP,
@@ -59,6 +61,7 @@ import {
   INTERVIEW_STEPS,
   interviewReducer,
   missingForStep,
+  toConfirmItems,
   type FactKind,
   type InterviewAction,
   type InterviewState,
@@ -107,6 +110,11 @@ const CARD: Record<InterviewStep, { title: string; question: string; why: string
     title: "Contact",
     question: "How can employers reach you?",
     why: "A resume with no phone number gets set aside. Your street address is not needed.",
+  },
+  confirm: {
+    title: "Check",
+    question: "Anything you weren't sure about?",
+    why: "A resume has to be true. Employers check certifications and dates, so only what you confirm goes on it.",
   },
 };
 
@@ -274,7 +282,9 @@ export function InterviewSession({
   const trade = latestSettled(state, "trade")?.value ?? "";
   const otherTrade = Boolean(trade) && !interviewSupportsTrade(trade);
   const missing = missingForStep(state);
-  const stepIndex = INTERVIEW_STEPS.indexOf(step);
+  // The checklist step counts only when there is something to check (or the Customer is on it).
+  const shownSteps = INTERVIEW_STEPS.filter((item) => item !== "confirm" || step === "confirm" || toConfirmItems(state).length > 0);
+  const stepIndex = shownSteps.indexOf(step);
   const view: CoachView = (isPanelStep(step) ? coach[step] : undefined) ?? { status: "idle" };
 
   /** Each tap is worked out from the latest answers, so quick taps never act on stale ones. */
@@ -380,7 +390,8 @@ export function InterviewSession({
         handOff(latest, STEP["target-job"], true, "");
         return;
       }
-      if (step === "contact") {
+      // The interview ends after contact when nothing is left to check, else after the checklist (#464).
+      if (finishesInterview(latest)) {
         handOff(latest, INTERVIEW_DONE_WIZARD_STEP, false, resumeId);
         return;
       }
@@ -434,7 +445,7 @@ export function InterviewSession({
           </p>
         </article>
         <UploadInstead onClick={uploadInstead} />
-        <SwitchToForm onClick={switchToForm} />
+        <SwitchToForm onClick={switchToForm} unsure={toConfirmItems(record.state).length} />
       </section>
     );
   }
@@ -577,6 +588,8 @@ export function InterviewSession({
     inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
   } else if (step === "contact") {
     inputs = <ContactCard state={state} act={act} email={user?.email ?? ""} missing={missing} attempted={attempted} />;
+  } else if (step === "confirm") {
+    inputs = <ConfirmCard state={state} act={act} />;
   } else {
     inputs = (
       <>
@@ -616,7 +629,7 @@ export function InterviewSession({
   return (
     <section className="rb-iv" aria-label="Resume interview" data-step={step}>
       <ol className="rb-iv-dots" aria-label="Interview progress">
-        {INTERVIEW_STEPS.map((item, index) => (
+        {shownSteps.map((item, index) => (
           <li key={item} className={index <= stepIndex ? "rb-iv-dot rb-iv-dot-on" : "rb-iv-dot"} aria-current={index === stepIndex ? "step" : undefined}>
             <span className="rb-sr-only">{CARD[item].title}{index < stepIndex ? ", done" : index === stepIndex ? ", current" : ""}</span>
           </li>
@@ -624,7 +637,7 @@ export function InterviewSession({
       </ol>
 
       <article className="rb-iv-card" key={step}>
-        <p className="rb-kicker">{stepIndex + 1} of {INTERVIEW_STEPS.length} · {CARD[step].title}</p>
+        <p className="rb-kicker">{stepIndex + 1} of {shownSteps.length} · {CARD[step].title}</p>
         <h2 ref={headingRef} tabIndex={-1}>{CARD[step].question}</h2>
         <p className="rb-iv-why"><strong>Why this matters:</strong> {CARD[step].why}</p>
 
@@ -704,7 +717,7 @@ export function InterviewSession({
       </article>
 
       {step === "trade" ? <UploadInstead onClick={uploadInstead} /> : null}
-      <SwitchToForm onClick={switchToForm} />
+      <SwitchToForm onClick={switchToForm} unsure={toConfirmItems(state).length} />
     </section>
   );
 }
@@ -718,11 +731,18 @@ function UploadInstead({ onClick }: { onClick: () => void }) {
   );
 }
 
-function SwitchToForm({ onClick }: { onClick: () => void }) {
+/**
+ * The form has no To-confirm checklist, so the link says how many "not sure" items
+ * stay behind: the Customer can add them in the form if they are true (#464).
+ */
+function SwitchToForm({ onClick, unsure }: { onClick: () => void; unsure: number }) {
   return (
     <p className="rb-iv-switch">
       <button type="button" className="rb-text-button" onClick={onClick}>Prefer a regular form? Switch to it</button>
       <span> Your answers come with you. Anything marked &quot;not sure&quot; stays off your resume.</span>
+      {unsure > 0 ? (
+        <span> You have {unsure} {unsure === 1 ? "item" : "items"} marked &quot;not sure&quot;; add {unsure === 1 ? "it" : "them"} in the form only if true.</span>
+      ) : null}
     </p>
   );
 }

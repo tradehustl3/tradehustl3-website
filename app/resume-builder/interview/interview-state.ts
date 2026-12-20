@@ -14,7 +14,12 @@ import { EXPERIENCE_LEVELS, isTradeTrack } from "../trade-content";
 
 export const INTERVIEW_STATE_VERSION = 1;
 
-export const INTERVIEW_STEPS = ["trade", "experience", "skills", "target-job", "work-history", "contact"] as const;
+/**
+ * "confirm" is the To-confirm checklist (ticket #464): the Customer settles or drops
+ * each item they were unsure of before the resume is built. Items left unsettled
+ * stay off the resume.
+ */
+export const INTERVIEW_STEPS = ["trade", "experience", "skills", "target-job", "work-history", "contact", "confirm"] as const;
 export type InterviewStep = (typeof INTERVIEW_STEPS)[number];
 
 /** Facts that belong to the resume as a whole. */
@@ -137,6 +142,9 @@ export function missingForStep(state: InterviewState): string[] {
       return [];
     case "contact":
       return (["fullName", "phone", "cityState"] as const).filter((field) => !state.contact[field]?.trim());
+    case "confirm":
+      // Nothing is required: an item the Customer leaves unsettled simply stays off the resume.
+      return [];
   }
 }
 
