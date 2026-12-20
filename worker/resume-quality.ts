@@ -124,7 +124,7 @@ function textList(value: unknown, maxItems = 80): string[] {
   return Array.from(new Set(value.map((item) => text(item, 240)).filter(Boolean))).slice(0, maxItems);
 }
 
-function normalized(value: string): string {
+export function normalized(value: string): string {
   return value.toLowerCase()
     .replace(/\bten\b/g, "10")
     .replace(/\bthirty\b/g, "30")
@@ -165,7 +165,11 @@ const TRADE_LABEL_KEYS = new Set([
 ].map(identityKey));
 
 // A segment whose final word is a role noun is a job title, not a capability.
-const ROLE_NOUN_RE = /\b(?:technician|tech|mechanic|supervisor|manager|foreman|forewoman|foreperson|superintendent|electrician|plumber|pipefitter|fitter|steamfitter|carpenter|welder|fabricator|installer|operator|engineer|specialist|director|lead|helper|apprentice|journeyman|journeyperson|laborer|labourer|custodian|janitor|porter|millwright|estimator|inspector|coordinator|administrator|assistant|associate|worker|handyman)\s*(?:i{1,3}|iv|[1-4])?$/;
+/** Words that make a phrase a job title. */
+export const ROLE_NOUNS: readonly string[] = [
+  "technician", "tech", "mechanic", "supervisor", "manager", "foreman", "forewoman", "foreperson", "superintendent", "electrician", "plumber", "pipefitter", "fitter", "steamfitter", "carpenter", "welder", "fabricator", "installer", "operator", "engineer", "specialist", "director", "lead", "helper", "apprentice", "journeyman", "journeyperson", "laborer", "labourer", "custodian", "janitor", "porter", "millwright", "estimator", "inspector", "coordinator", "administrator", "assistant", "associate", "worker", "handyman",
+];
+const ROLE_NOUN_RE = new RegExp(`\\b(?:${ROLE_NOUNS.join("|")})\\s*(?:i{1,3}|iv|[1-4])?$`);
 
 // Separators that join header identity ("Title | Trade", "Title · Trade", "Trade / Title").
 const IDENTITY_SEPARATOR_RE = /\s*[|·•▪◦●/]\s*|\s+[—–-]\s+/;
@@ -607,7 +611,7 @@ const CREDENTIAL_FILLER = new Set([
   "section", "hour", "hours", "hr", "technician", "tech", "program", "training", "trained", "completion", "completed",
   "course", "outreach", "credential", "holder", "valid", "current", "active", "and", "of", "the", "in", "for", "with",
 ]);
-const CREDENTIAL_WORDS = new Set(["certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence", "endorsement", "endorsements"]);
+export const CREDENTIAL_WORDS = new Set(["certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence", "endorsement", "endorsements"]);
 const CREDENTIAL_MARKERS = new Set(["osha", "epa", "cdl", "nate", "nccer", "cwi", "cco", "camt", "hazmat", "twic", "608", "609", "journeyman"]);
 const CREDENTIAL_DETAIL = new Set([
   "universal", "type", "i", "ii", "iii", "iv", "class", "a", "b", "c", "d", "core", "specialty", "journeyman", "master",
@@ -741,6 +745,15 @@ export function unsupportedCredentialPhrases(text: string, evidence: readonly st
   return unsupported;
 }
 
+/**
+ * The same credential rule for things the Customer stated directly (Interview
+ * session answers), which count as structured evidence.
+ */
+export function credentialMentionSupportedByStatements(claim: string, statements: readonly string[]): boolean {
+  const evidence = statements.filter(Boolean).map((text) => ({ text, tokens: new Set(normalized(text).split(" ")), structured: true }));
+  return credentialMentionSupportedBy(claim, evidence, IN_PROGRESS.test(claim));
+}
+
 function credentialMentionSupportedBy(claim: string, evidence: CredentialEvidence[], inProgress: boolean): boolean {
   const tokens = normalized(claim).split(" ").filter(Boolean);
   const saysCredential = tokens.some((token) => CREDENTIAL_WORDS.has(token));
@@ -781,7 +794,7 @@ function significantWords(value: string): string[] {
  * of significantWords ("TIG" vs "SMAW", "PLC", "RTU"). Each one in a claim must
  * appear in the evidence itself.
  */
-const TRADE_ACRONYMS = new Set([
+export const TRADE_ACRONYMS = new Set([
   "tig", "mig", "plc", "plcs", "cnc", "vfd", "vfds", "bas", "bms", "rtu", "rtus", "ahu", "ahus", "fcu", "fcus",
   "mep", "nec", "cdl", "ups", "hmi", "dcs", "scada", "smaw", "gmaw", "gtaw", "fcaw", "saw",
 ]);
