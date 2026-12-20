@@ -14,7 +14,8 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "llms:generate": "node --import tsx scripts/generate-llms-txt.ts"
+    "llms:generate": "node --import tsx scripts/generate-llms-txt.ts",
+    "prototype:interview": "node tools/prototype/interview-prototype.mjs"
   },
   "dependencies": {
     "@fontsource/roboto": "5.3.0",

@@ -2,13 +2,30 @@ import type { Metadata } from "next";
 import { ResumeIntakeAnalytics } from "../funnel-analytics";
 import { ResumeBuilderHeader } from "../resume-builder-header";
 import { IntakeShell } from "./intake-shell";
+// PROTOTYPE (#460): throwaway branch only, never merged.
+import { InterviewPrototype } from "./interview-prototype/interview-prototype";
 
 export const metadata: Metadata = {
   title: "Guided intake",
   robots: { index: false, follow: false },
 };
 
-export default function IntakePage() {
+export default async function IntakePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // PROTOTYPE (#460): `?variant=A|B|C` swaps the wizard for an interview layout,
+  // never in a production build.
+  const variant = (await searchParams).variant;
+  if (process.env.NODE_ENV !== "production" && typeof variant === "string") {
+    return (
+      <main data-th3-page="" className="rb-page rb-intake-page rb-wiz-page">
+        <ResumeBuilderHeader />
+        <InterviewPrototype variant={variant} />
+      </main>
+    );
+  }
   return (
     <main data-th3-page="" className="rb-page rb-intake-page rb-wiz-page">
       <ResumeIntakeAnalytics />

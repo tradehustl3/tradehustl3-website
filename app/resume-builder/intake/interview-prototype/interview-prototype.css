@@ -1,0 +1,64 @@
+/* PROTOTYPE (#460). Throwaway: never merged. */
+.px-a, .px-b, .px-c { width: min(560px, 100% - 2 * var(--rb-gutter, 16px)); margin: 16px auto 120px; color: var(--rb-text); }
+.px-label { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: var(--rb-text-2); }
+.px-label span { font-weight: 400; }
+.px-muted { color: var(--rb-text-2); }
+.px-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.px-chip { min-height: 40px; padding: 8px 12px; border: 1.5px solid var(--rb-border-strong); border-radius: 999px; background: var(--rb-surface); color: var(--rb-text); font: inherit; font-size: 14px; }
+.px-chip:disabled { opacity: .35; }
+.px-on { border-color: var(--rb-navy); background: var(--rb-navy); color: #fff; }
+.px-unsure { border-style: dashed; border-color: var(--rb-red); color: var(--rb-red); }
+.px-primary, .px-secondary { min-height: 48px; padding: 0 20px; border-radius: var(--rb-radius-sm, 8px); font: inherit; font-weight: 700; }
+.px-primary { border: 0; background: var(--rb-red); color: #fff; width: 100%; margin-top: 14px; }
+.px-primary:disabled { opacity: .4; }
+.px-secondary { border: 1.5px solid var(--rb-border-strong); background: var(--rb-surface); color: var(--rb-text); }
+.px-answer { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.px-answer textarea { flex: 1; min-height: 48px; padding: 10px; border: 1.5px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm, 8px); font: inherit; font-size: 16px; }
+.px-consent { padding: 16px; margin-bottom: 16px; border: 2px solid var(--rb-navy); border-radius: var(--rb-radius, 12px); background: var(--rb-soft); }
+.px-example { padding: 8px 10px; border-left: 3px solid var(--rb-navy); background: var(--rb-soft); }
+.px-example span { display: block; font-size: 12px; font-weight: 700; color: var(--rb-text-2); text-transform: uppercase; }
+.px-follow { font-weight: 700; }
+.px-unavailable { color: var(--rb-error, #b00020); font-weight: 700; }
+.px-suggestions { margin-top: 12px; }
+.px-suggestion { display: inline-flex; align-items: center; margin: 0 6px 6px 0; }
+.px-x { width: 32px; height: 32px; border: 0; background: none; font-size: 20px; color: var(--rb-text-2); }
+.px-state { margin-top: 20px; font-size: 13px; color: var(--rb-text-2); }
+.px-state code { font-size: 12px; }
+.px-state em { color: var(--rb-red); font-style: normal; }
+.px-done { padding: 16px; border: 1px solid var(--rb-border); border-radius: var(--rb-radius, 12px); }
+
+/* A: chat thread */
+.px-bubble { max-width: 88%; margin: 10px 0; padding: 12px 14px; border-radius: 16px; line-height: 1.45; }
+.px-bubble small { display: block; margin-top: 4px; color: var(--rb-text-2); }
+.px-q { background: var(--rb-surface); border: 1px solid var(--rb-border); border-bottom-left-radius: 4px; }
+.px-coach { background: var(--rb-soft); border-bottom-left-radius: 4px; }
+.px-coach b { display: block; font-size: 12px; text-transform: uppercase; color: var(--rb-navy); }
+.px-me { margin-left: auto; background: var(--rb-navy); color: #fff; border-bottom-right-radius: 4px; }
+.px-tray { margin-top: 12px; padding: 14px; border-top: 2px solid var(--rb-border); background: var(--rb-surface); }
+
+/* B: one card per round */
+.px-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.px-dot { width: 28px; height: 6px; border-radius: 3px; background: var(--rb-border); }
+.px-dot-on { background: var(--rb-red); }
+.px-card { padding: 20px; border-radius: var(--rb-radius-lg, 16px); background: var(--rb-surface); box-shadow: var(--rb-shadow, 0 4px 20px rgba(0,0,0,.08)); }
+.px-card h2 { margin: 4px 0 6px; font-size: 22px; line-height: 1.25; }
+.px-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--rb-red); }
+.px-why { margin: 0 0 14px; color: var(--rb-text-2); }
+.px-coachfold { margin-top: 14px; padding: 10px 12px; border-radius: var(--rb-radius-sm, 8px); background: var(--rb-soft); }
+.px-coachfold summary { font-weight: 700; color: var(--rb-navy); }
+.px-cardnav { display: flex; gap: 10px; align-items: end; }
+.px-cardnav .px-secondary { margin-top: 14px; }
+
+/* C: steps + coach panel */
+.px-tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 14px; }
+.px-tab { flex: 1 0 auto; padding: 8px 10px; border-bottom: 3px solid var(--rb-border); font-size: 13px; color: var(--rb-text-2); text-align: center; }
+.px-tab-on { border-color: var(--rb-red); color: var(--rb-text); font-weight: 700; }
+.px-tab-done { border-color: var(--rb-navy); }
+.px-form h2 { margin: 0 0 4px; font-size: 20px; }
+.px-sheet { position: fixed; left: 0; right: 0; bottom: 56px; max-height: 45vh; overflow-y: auto; border-top: 2px solid var(--rb-navy); border-radius: 16px 16px 0 0; background: var(--rb-surface); box-shadow: 0 -6px 24px rgba(0,0,0,.12); }
+.px-sheet-handle { width: 100%; min-height: 44px; border: 0; background: var(--rb-soft); font: inherit; font-weight: 700; color: var(--rb-navy); }
+.px-sheet-body { padding: 12px 16px; }
+
+/* Switcher: obviously not part of the design. */
+.px-switcher { position: fixed; z-index: 1000; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 999px; background: #111; color: #fff; font: 600 12px/1 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+.px-switcher button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #333; color: #fff; font-size: 16px; }
