@@ -16,8 +16,9 @@ import type { ExperienceLevel, TradeTrack } from "../trade-content";
  * Persisted intake JSON shape version (`meta.schemaVersion`), independent of
  * `meta.wizardVersion` (the wizard UI revision). See docs/resume-intake-schema.md.
  * An intake without the field is version 0 and has the same shape as version 1.
+ * Version 2 adds the optional `meta.intakeMode` (ticket #464); 0, 1 and 2 read alike.
  */
-export const INTAKE_SCHEMA_VERSION = 1;
+export const INTAKE_SCHEMA_VERSION = 2;
 
 /**
  * Wizard UI revision written to `meta.wizardVersion`. Version 5 (Dec 2026)
@@ -69,6 +70,11 @@ export type WizardData = {
   confirmedFields?: Record<string, ConfirmedValue>;
   roleOrigins?: Record<string, RoleEntry>;
   sourceProvenance: "guided_intake" | "upload";
+  /**
+   * Set when the answers came from an Interview session (ticket #464), saved as
+   * `meta.intakeMode`. The server still reads such an intake as a guided intake.
+   */
+  intakeMode?: "interview";
   sourceResumeText: string;
   trade: TradeTrack | "";
   experienceLevel: ExperienceLevel | "";
@@ -275,6 +281,7 @@ export function toIntake(data: WizardData, accountEmail: string): Record<string,
       roleOrigins: rekey(Object.fromEntries(Object.entries(data.roleOrigins ?? {}).map(([index, role]) => [`roles.${index}`, role]))),
       lastStep: data.lastStep,
       source: data.sourceProvenance,
+      ...(data.intakeMode === "interview" ? { intakeMode: "interview" } : {}),
       importedResume: data.sourceProvenance === "upload",
       sourceResumePreserved: data.sourceProvenance === "upload" && Boolean(data.sourceResumeText.trim()),
     },
@@ -311,6 +318,7 @@ export function fromIntake(
     ? "upload"
     : "guided_intake";
   data.sourceResumeText = data.sourceProvenance === "upload" ? asString(root.sourceResumeText) : "";
+  if (meta.intakeMode === "interview") data.intakeMode = "interview";
 
   data.trade = (fallback.trade || "") as WizardData["trade"];
   data.experienceLevel = asString(career.yearsExperience) as WizardData["experienceLevel"];

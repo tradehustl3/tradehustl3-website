@@ -138,3 +138,28 @@ export function freshSuggestions(state: InterviewState, suggestions: CoachSugges
     !state.facts.some((fact) => sameScope(fact) && fact.kind === suggestion.kind && sameValue(fact.value, suggestion.value))
     && !state.suggestions.some((open) => sameScope(open) && open.kind === suggestion.kind && sameValue(open.value, suggestion.value)));
 }
+
+// ---- To-confirm checklist (ticket #464) ---------------------------------------
+
+export type SettleResult =
+  | { ok: true; actions: InterviewAction[] }
+  | { ok: false; reason: "not_found" | "empty" | "date" };
+
+/**
+ * The Customer settled a To-confirm item on the checklist, in their own words. The
+ * reducer's rules decide what counts (one code path writes a fact): a date has to
+ * be one it can read, so no month or year is ever guessed. A job keeps one
+ * employer, title, start and end, so a settled one replaces the earlier answer.
+ */
+export function settleItemActions(state: InterviewState, id: string, value: string): SettleResult {
+  const item = state.facts.find((fact) => fact.id === id && fact.provenance === "to_confirm");
+  if (!item) return { ok: false, reason: "not_found" };
+  if (!value.trim() || sameValue(value, NOT_KNOWN)) return { ok: false, reason: "empty" };
+  const settle: InterviewAction = { type: "settleToConfirm", id, value };
+  const settled = interviewReducer(state, settle).facts.find((fact) => fact.id === id);
+  if (!settled || settled.provenance === "to_confirm") return { ok: false, reason: "date" };
+  const others = item.roleId && ONE_PER_ROLE.includes(item.kind)
+    ? roleFactsOf(state, item.roleId, item.kind).filter((fact) => fact.id !== id)
+    : [];
+  return { ok: true, actions: [...drop(others), settle] };
+}

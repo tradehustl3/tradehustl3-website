@@ -59,7 +59,8 @@ const throughExperience: InterviewAction[] = [
 ];
 
 test("the steps run in a fixed order and back never goes before the trade step", () => {
-  assert.deepEqual([...INTERVIEW_STEPS], ["trade", "experience", "skills", "target-job", "work-history", "contact"]);
+  // Ticket #464 added the To-confirm checklist ("confirm") as the last step.
+  assert.deepEqual([...INTERVIEW_STEPS], ["trade", "experience", "skills", "target-job", "work-history", "contact", "confirm"]);
   let state = run(throughExperience);
   assert.equal(state.step, "skills");
   state = run([{ type: "back" }, { type: "back" }, { type: "back" }], state);
@@ -190,7 +191,9 @@ test("contact details are kept apart from Resume facts and are never evidence", 
   for (const v of ["Test Person", "555-0100", "test@example.invalid", "Testville, TX"]) assert.equal(evidence(state).includes(v), false);
 });
 
-test("advance past the last step does nothing", () => {
+test("contact moves on to the To-confirm checklist, which is the last step and needs no answer", () => {
+  // Ticket #464: the checklist step was added after contact, so this test (which
+  // used to stop at contact) now walks one step further.
   let state: InterviewState = { ...newInterview(TODAY), step: "contact" };
   state = run(
     [
@@ -201,7 +204,10 @@ test("advance past the last step does nothing", () => {
     ],
     state,
   );
-  assert.equal(state.step, "contact");
+  assert.equal(state.step, "confirm");
+  assert.equal(INTERVIEW_STEPS.at(-1), "confirm");
+  assert.deepEqual(missingForStep(state), []);
+  assert.equal(run([{ type: "advance" }], state).step, "confirm");
 });
 
 

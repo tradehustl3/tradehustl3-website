@@ -246,6 +246,22 @@ async function signedInFlow(browser) {
   await page.screenshot({ path: path.join(OUT, "07-signed-in-contact.png"), fullPage: true });
   const coachCount = coachBodies.length;
   await page.getByRole("button", { name: /Continue/ }).click();
+
+  // To-confirm checklist (#464): each "not sure" item is settled or left off.
+  await page.getByRole("heading", { name: "Anything you weren't sure about?" }).waitFor({ timeout: 20000 });
+  const items = page.locator(".rb-iv-checklist-item");
+  check("checklist: lists the not-sure certification and the unreadable date", (await items.count()) === 2
+    && await items.filter({ hasText: "NATE" }).isVisible() && await items.filter({ hasText: "spring 2019" }).isVisible());
+  const dateItem = items.filter({ hasText: "spring 2019" });
+  check("checklist: the date item says which job it belongs to", await dateItem.getByText(/^Job 2 · Year you started/).isVisible());
+  await dateItem.getByRole("button", { name: "Yes, add it" }).click();
+  check("checklist: a date it cannot read is refused, not guessed", await dateItem.getByText(/Type a year like 2021/).isVisible());
+  await dateItem.getByLabel("Year, or month and year").fill("2019");
+  await dateItem.getByRole("button", { name: "Yes, add it" }).click();
+  await items.filter({ hasText: "NATE" }).getByRole("button", { name: "Leave it off" }).click();
+  check("checklist: settled and left-off items leave the list", await page.getByText("Nothing left to check.").isVisible());
+  await page.screenshot({ path: path.join(OUT, "07b-signed-in-checklist.png"), fullPage: true });
+  await page.getByRole("button", { name: /Continue/ }).click();
   await page.waitForFunction(() => new URLSearchParams(location.search).has("resume_id"), null, { timeout: 20000 }).catch(() => {});
   await page.waitForSelector(".rb-wiz", { timeout: 20000 }).catch(() => {});
   const url = new URL(page.url());
@@ -258,6 +274,8 @@ async function signedInFlow(browser) {
   check("signed in: the saved draft holds the answers", /"yearsExperience":"3–5 years"/.test(last) && last.includes("Diagnostics") && last.includes("Lead HVAC Technician"), last.slice(0, 200));
   check("signed in: the saved draft holds the job and contact", last.includes("TEST-ONLY Cool Air LLC") && last.includes("I fixed stuff on rooftop units") && last.includes("555-0100") && last.includes("Austin, TX"), last.slice(0, 300));
   check("signed in: unsure dates and certifications are never saved", saves.every((save) => !save.body.includes("NATE") && !save.body.includes("spring 2019")));
+  check("checklist: the settled start year is saved for job 2", /"jobTitle":"Installer"[^}]*"startDate":"2019"|"startDate":"2019"[^}]*"jobTitle":"Installer"/.test(last), last.slice(0, 400));
+  check("checklist: the draft is marked as from an Interview session", last.includes('"intakeMode":"interview"'));
   check("signed in: no page errors", errors.length === 0, errors.join(" | "));
   await context.close();
 }

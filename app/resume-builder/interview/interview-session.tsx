@@ -46,6 +46,7 @@ import {
   setListActions,
   typeTitleActions,
 } from "./interview-actions";
+import { ConfirmCard } from "./interview-checklist";
 import { ContactCard, WorkHistoryCard } from "./interview-jobs";
 import {
   INTERVIEW_DONE_WIZARD_STEP,
@@ -59,6 +60,7 @@ import {
   INTERVIEW_STEPS,
   interviewReducer,
   missingForStep,
+  toConfirmItems,
   type FactKind,
   type InterviewAction,
   type InterviewState,
@@ -107,6 +109,11 @@ const CARD: Record<InterviewStep, { title: string; question: string; why: string
     title: "Contact",
     question: "How can employers reach you?",
     why: "A resume with no phone number gets set aside. Your street address is not needed.",
+  },
+  confirm: {
+    title: "Check",
+    question: "Anything you weren't sure about?",
+    why: "A resume has to be true. Employers check certifications and dates, so only what you confirm goes on it.",
   },
 };
 
@@ -380,7 +387,8 @@ export function InterviewSession({
         handOff(latest, STEP["target-job"], true, "");
         return;
       }
-      if (step === "contact") {
+      // The interview ends after contact when nothing is left to check, else after the checklist (#464).
+      if (step === "confirm" || (step === "contact" && !toConfirmItems(latest).length)) {
         handOff(latest, INTERVIEW_DONE_WIZARD_STEP, false, resumeId);
         return;
       }
@@ -577,6 +585,8 @@ export function InterviewSession({
     inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
   } else if (step === "contact") {
     inputs = <ContactCard state={state} act={act} email={user?.email ?? ""} missing={missing} attempted={attempted} />;
+  } else if (step === "confirm") {
+    inputs = <ConfirmCard state={state} act={act} />;
   } else {
     inputs = (
       <>

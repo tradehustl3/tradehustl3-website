@@ -38,6 +38,7 @@ const WIZARD_STEP: Record<InterviewStep, number> = {
   "target-job": STEP["target-job"],
   "work-history": STEP["work-history"],
   contact: STEP["work-history"],
+  confirm: STEP["work-history"],
 };
 
 export function wizardStepFor(step: InterviewStep): number {
@@ -116,6 +117,7 @@ export function toWizardData(state: InterviewState, extra: { posting: string }):
     cityState: state.contact.cityState ?? "",
   };
   data.lastStep = wizardStepFor(state.step);
+  data.intakeMode = "interview";
   return data;
 }
 
