@@ -15,11 +15,13 @@ import { EXPERIENCE_LEVELS, isTradeTrack } from "../trade-content";
 export const INTERVIEW_STATE_VERSION = 1;
 
 /**
+ * "education" (ticket #477) is the Customer's schooling and training in their own
+ * words; it is never sent to the Coach.
  * "confirm" is the To-confirm checklist (ticket #464): the Customer settles or drops
  * each item they were unsure of before the resume is built. Items left unsettled
  * stay off the resume.
  */
-export const INTERVIEW_STEPS = ["trade", "experience", "skills", "target-job", "work-history", "contact", "confirm"] as const;
+export const INTERVIEW_STEPS = ["trade", "experience", "skills", "target-job", "work-history", "education", "contact", "confirm"] as const;
 export type InterviewStep = (typeof INTERVIEW_STEPS)[number];
 
 /** Facts that belong to the resume as a whole. */
@@ -139,6 +141,9 @@ export function missingForStep(state: InterviewState): string[] {
       return settledValue(state, "targetTitle") ? [] : ["targetTitle"];
     case "work-history":
       // Substance is checked at generation; a Customer with no paid work can still go on.
+      return [];
+    case "education":
+      // No answer needed: plenty of tradespeople have no schooling to list.
       return [];
     case "contact":
       return (["fullName", "phone", "cityState"] as const).filter((field) => !state.contact[field]?.trim());

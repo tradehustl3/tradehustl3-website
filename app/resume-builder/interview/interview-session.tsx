@@ -48,6 +48,7 @@ import {
   typeTitleActions,
 } from "./interview-actions";
 import { ConfirmCard } from "./interview-checklist";
+import { EducationCard } from "./interview-education";
 import { ContactCard, WorkHistoryCard } from "./interview-jobs";
 import {
   INTERVIEW_DONE_WIZARD_STEP,
@@ -107,6 +108,11 @@ const CARD: Record<InterviewStep, { title: string; question: string; why: string
     title: "Work history",
     question: "Where have you worked?",
     why: "Employers want to see where you worked and what you did there, newest job first. Only what you tell us goes on it.",
+  },
+  education: {
+    title: "Education",
+    question: "Any school or training to list?",
+    why: "Employers look for a diploma or GED, trade school and apprenticeships. Only what you add goes on your resume.",
   },
   contact: {
     title: "Contact",
@@ -594,6 +600,8 @@ export function InterviewSession({
     );
   } else if (step === "work-history") {
     inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
+  } else if (step === "education") {
+    inputs = <EducationCard state={state} act={act} />;
   } else if (step === "contact") {
     inputs = <ContactCard state={state} act={act} email={user?.email ?? ""} missing={missing} attempted={attempted} />;
   } else if (step === "confirm") {

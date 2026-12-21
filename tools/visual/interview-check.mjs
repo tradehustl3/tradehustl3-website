@@ -233,6 +233,20 @@ async function signedInFlow(browser) {
   await page.screenshot({ path: path.join(OUT, "06-signed-in-work-history.png"), fullPage: true });
   await page.getByRole("button", { name: /Continue/ }).click();
 
+  // Education (#477): the Customer's own words, never sent to the Coach.
+  await page.getByRole("heading", { name: "Any school or training to list?" }).waitFor({ timeout: 20000 });
+  const coachBeforeEducation = coachBodies.length;
+  await page.getByLabel(/^School or training/).fill("TEST-ONLY Testville High School diploma");
+  await page.getByRole("button", { name: "Add it" }).click();
+  await page.getByLabel(/^School or training/).fill("TEST-ONLY HVAC night class");
+  await page.getByLabel(/Not sure of the details/).check();
+  await page.getByRole("button", { name: "Add it" }).click();
+  check("education: added items are listed, the unsure one marked", await page.getByText("TEST-ONLY Testville High School diploma").isVisible()
+    && await page.getByText(/not sure: stays off until you confirm it/).isVisible());
+  await page.screenshot({ path: path.join(OUT, "06b-signed-in-education.png"), fullPage: true });
+  await page.getByRole("button", { name: /Continue/ }).click();
+  check("education: nothing is sent to the Coach", coachBodies.length === coachBeforeEducation && coachBodies.every((b) => !/Testville|night class/.test(b)));
+
   // Contact: a plain form, never sent to the Coach.
   await page.getByRole("heading", { name: "How can employers reach you?" }).waitFor({ timeout: 20000 });
   check("contact: the account name starts filled in", (await page.getByLabel("Full name").inputValue()) === "Smoke Test");
@@ -250,9 +264,9 @@ async function signedInFlow(browser) {
   // To-confirm checklist (#464): each "not sure" item is settled or left off.
   await page.getByRole("heading", { name: "Anything you weren't sure about?" }).waitFor({ timeout: 20000 });
   const items = page.locator(".rb-iv-checklist-item");
-  check("checklist: counted as a step only because there is something to check", await page.getByText("7 of 7 · Check").isVisible());
-  check("checklist: the switch link says how many not-sure items stay behind", await page.getByText(/You have 2 items marked "not sure"/).isVisible());
-  check("checklist: lists the not-sure certification and the unreadable date", (await items.count()) === 2
+  check("checklist: counted as a step only because there is something to check", await page.getByText("8 of 8 · Check").isVisible());
+  check("checklist: the switch link says how many not-sure items stay behind", await page.getByText(/You have 3 items marked "not sure"/).isVisible());
+  check("checklist: lists the not-sure certification, the unreadable date and the unsure class", (await items.count()) === 3
     && await items.filter({ hasText: "NATE" }).isVisible() && await items.filter({ hasText: "spring 2019" }).isVisible());
   const dateItem = items.filter({ hasText: "spring 2019" });
   check("checklist: the date item says which job it belongs to", await dateItem.getByText(/^Job 2 · Start date/).isVisible());
@@ -261,6 +275,7 @@ async function signedInFlow(browser) {
   await dateItem.getByLabel("Year, or month and year").fill("2019");
   await dateItem.getByRole("button", { name: "Yes, add it" }).click();
   await items.filter({ hasText: "NATE" }).getByRole("button", { name: "Leave it off" }).click();
+  await items.filter({ hasText: "night class" }).getByRole("button", { name: "Leave it off" }).click();
   check("checklist: settled and left-off items leave the list", await page.getByText("Nothing left to check.").isVisible());
   await page.screenshot({ path: path.join(OUT, "07b-signed-in-checklist.png"), fullPage: true });
   await page.getByRole("button", { name: /Continue/ }).click();
@@ -278,6 +293,7 @@ async function signedInFlow(browser) {
   check("signed in: unsure dates and certifications are never saved", saves.every((save) => !save.body.includes("NATE") && !save.body.includes("spring 2019")));
   check("checklist: the settled start year is saved for job 2", /"jobTitle":"Installer"[^}]*"startDate":"2019"|"startDate":"2019"[^}]*"jobTitle":"Installer"/.test(last), last.slice(0, 400));
   check("checklist: the draft is marked as from an Interview session", last.includes('"intakeMode":"interview"'));
+  check("education: the settled item is saved, the unsure one is not", last.includes("TEST-ONLY Testville High School diploma") && !saves.some((save) => save.body.includes("night class")));
   check("signed in: no page errors", errors.length === 0, errors.join(" | "));
   await context.close();
 }

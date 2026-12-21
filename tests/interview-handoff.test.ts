@@ -219,3 +219,16 @@ test("a guest goes back to the interview after saving only if they changed nothi
   assert.equal(guestStepsUnchanged(before, { ...before, fieldValue: { ...before.fieldValue, tools: ["Multimeter", "Gauges"] } }), false);
   assert.equal(guestStepsUnchanged(before, { ...before, experienceLevel: "3–5 years" }), false);
 });
+
+test("settled education reaches the wizard's education field; To-confirm education never does (ticket #477)", () => {
+  let state = run(HVAC_ANSWERS);
+  state = run([
+    { type: "state", fact: { kind: "education", value: "TEST-ONLY Testville High School diploma" } },
+    { type: "state", fact: { kind: "education", value: "TEST-ONLY EPA prep class at Testville CC" } },
+    { type: "markUnsure", fact: { kind: "education", value: "TEST-ONLY unsure course" } },
+  ], state);
+  const data = toWizardData(state, { posting: "" });
+  assert.equal(data.education, "TEST-ONLY Testville High School diploma\nTEST-ONLY EPA prep class at Testville CC");
+  assert.equal(JSON.stringify(data).includes("unsure course"), false);
+  assert.equal(wizardStepFor("education"), STEP["work-history"]);
+});

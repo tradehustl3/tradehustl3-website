@@ -640,3 +640,13 @@ test("the prompt tells the model not to ask again once the job's question was as
   await call(dutyBody({ followUpAsked: true }), ON, h);
   assert.match(h.bodies.join("\n"), /do not ask another question/i);
 });
+
+test("the Coach refuses an education fact: schooling is never sent to the model (ticket #477)", async () => {
+  const h = harness();
+  const { status } = await call(body({ facts: [
+    { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+    { kind: "education", value: "TEST-ONLY Testville High School", provenance: "customer_stated" },
+  ] }), ON, h);
+  assert.equal(status, 400);
+  assert.deepEqual(h.modelCalls, []);
+});

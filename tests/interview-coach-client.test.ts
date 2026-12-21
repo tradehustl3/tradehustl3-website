@@ -212,3 +212,11 @@ test("work history: the request says when this job's one question was already as
   const skills = coachRequestBody(state, { sessionId: SESSION, step: "skills", answer: "x", followUpAsked: true });
   assert.equal("followUpAsked" in skills, false, "only the work-history step carries it");
 });
+
+test("education is never sent to the Coach (ticket #477)", () => {
+  const state = interviewReducer(STATE, { type: "state", fact: { kind: "education", value: "TEST-ONLY Testville High School diploma" } });
+  for (const step of ["skills", "target-job", "work-history"] as const) {
+    const body = coachRequestBody(state, { sessionId: SESSION, step, answer: "x" });
+    assert.doesNotMatch(JSON.stringify(body), /Testville|education/, step);
+  }
+});

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   addDutyActions,
+  addEducationActions,
   chooseOneActions,
   confirmSuggestionActions,
   cycleCredentialActions,
@@ -326,4 +327,15 @@ test("the interview ends after contact when nothing is left to check, else after
   assert.equal(finishesInterview(unsure), false);
   assert.equal(finishesInterview({ ...unsure, step: "confirm" }), true);
   assert.equal(finishesInterview({ ...unsure, step: "work-history" }), false);
+});
+
+test("education is added in the Customer's words, once, or kept as a To-confirm item when unsure (ticket #477)", () => {
+  let state = apply(SKILLS, addEducationActions(SKILLS, "  TEST-ONLY Testville High School diploma ", false));
+  state = apply(state, addEducationActions(state, "test-only testville high school diploma", false));
+  state = apply(state, addEducationActions(state, "TEST-ONLY HVAC certificate, not sure", true));
+  assert.deepEqual(facts(state).filter((fact) => fact.kind === "education"), [
+    { kind: "education", value: "TEST-ONLY Testville High School diploma", provenance: "customer_stated" },
+    { kind: "education", value: "TEST-ONLY HVAC certificate, not sure", provenance: "to_confirm" },
+  ]);
+  assert.deepEqual(addEducationActions(state, "   ", false), []);
 });

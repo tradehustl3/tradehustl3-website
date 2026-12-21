@@ -67,6 +67,8 @@ function finishedInterview(): InterviewState {
       { type: "state", fact: { kind: "duty", value: "Recovered refrigerant from split systems", roleId: first } },
       { type: "markUnsure", fact: { kind: "employer", value: UNSURE_EMPLOYER, roleId: second } },
       { type: "advance" },
+      // Ticket #477 added the education step between work history and contact.
+      { type: "advance" },
       { type: "setContact", field: "fullName", value: "Test Person" },
       { type: "setContact", field: "phone", value: "555-0100" },
       { type: "setContact", field: "cityState", value: "Testville, TX" },

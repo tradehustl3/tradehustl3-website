@@ -37,6 +37,7 @@ const WIZARD_STEP: Record<InterviewStep, number> = {
   skills: STEP["field-value"],
   "target-job": STEP["target-job"],
   "work-history": STEP["work-history"],
+  education: STEP["work-history"],
   contact: STEP["work-history"],
   confirm: STEP["work-history"],
 };
@@ -48,7 +49,7 @@ export function wizardStepFor(step: InterviewStep): number {
 /**
  * Where the wizard opens once the whole interview is answered (ticket #463): its
  * work-history step, which shows the jobs and contact just given and still asks
- * what the interview does not yet (what employers should know, education).
+ * what the interview does not (what employers should know).
  */
 export const INTERVIEW_DONE_WIZARD_STEP = STEP["work-history"];
 
@@ -107,6 +108,7 @@ export function toWizardData(state: InterviewState, extra: { posting: string }):
     data.fieldValue[field] = valuesOf(facts, kind);
   }
   data.fieldValue.licenses = valuesOf(facts, "license").join("\n");
+  data.education = valuesOf(facts, "education").join("\n");
   data.targetJob = { ...data.targetJob, title: latest(facts, "targetTitle"), posting: extra.posting.trim() };
   const roles = state.roles.map((roleId) => toRole(state, roleId)).filter((role): role is RoleEntry => role !== null);
   data.roles = roles.length ? roles : [emptyRole()];
