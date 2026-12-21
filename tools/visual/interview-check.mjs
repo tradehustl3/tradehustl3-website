@@ -220,6 +220,7 @@ async function signedInFlow(browser) {
   check("work history: the Coach gets this job's duties and the typed words", dutyBody.includes('"step":"work-history"') && dutyBody.includes("Diagnostics") && dutyBody.includes("rooftop units"), dutyBody.slice(0, 300));
   // Only the facts and the answer carry the Customer's words (the session ID is random hex).
   const sent = (() => { try { const b = JSON.parse(dutyBody); return JSON.stringify([b.facts, b.answer]); } catch { return dutyBody; } })();
+  check("work history: a job's first coach request has not used up its follow-up question", !dutyBody.includes("followUpAsked"));
   check("work history: the Coach never gets the employer, job title or dates", !/Cool Air|HVAC Helper|Present|\b(19|20)\d\d\b/.test(sent), sent.slice(0, 300));
   await job1.getByRole("button", { name: "Add it as I wrote it" }).click();
   await page.getByRole("button", { name: "+ Add another job" }).click();
@@ -243,6 +244,14 @@ async function signedInFlow(browser) {
   await page.getByRole("button", { name: "Add it" }).click();
   check("education: added items are listed, the unsure one marked", await page.getByText("TEST-ONLY Testville High School diploma").isVisible()
     && await page.getByText(/not sure: stays off until you confirm it/).isVisible());
+  const educationInput = page.getByLabel(/^School or training/);
+  check("education: focus returns to the input after Add", await educationInput.evaluate((el) => el === document.activeElement));
+  await educationInput.fill("test-only hvac NIGHT class");
+  await page.getByRole("button", { name: "Add it" }).click();
+  check("education: a repeat is not added and says why, keeping the draft", await page.getByText("Already listed as not sure. You can confirm it on the last card.").isVisible()
+    && (await educationInput.inputValue()) === "test-only hvac NIGHT class"
+    && (await page.locator(".rb-iv-education-list li").count()) === 2);
+  await educationInput.fill("");
   await page.screenshot({ path: path.join(OUT, "06b-signed-in-education.png"), fullPage: true });
   await page.getByRole("button", { name: /Continue/ }).click();
   check("education: nothing is sent to the Coach", coachBodies.length === coachBeforeEducation && coachBodies.every((b) => !/Testville|night class/.test(b)));

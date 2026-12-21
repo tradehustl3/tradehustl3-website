@@ -613,6 +613,7 @@ test("work history: once the job's question was asked, a reply needs no follow-u
   assert.equal("followUp" in second.json, false, "a second question for the same job is never shown");
 });
 
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
 test("work history: the first reply for a job still must ask its one question", async () => {
   const h = harness({ geminiFetch: dutyReply([{ kind: "duty", value: "Fixed rooftop units" }], null) });
   const { json } = await call(dutyBody({ followUpAsked: false }), ON, h);
@@ -641,6 +642,7 @@ test("the prompt tells the model not to ask again once the job's question was as
   assert.match(h.bodies.join("\n"), /do not ask another question/i);
 });
 
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
 test("the Coach refuses an education fact: schooling is never sent to the model (ticket #477)", async () => {
   const h = harness();
   const { status } = await call(body({ facts: [

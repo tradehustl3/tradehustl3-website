@@ -346,11 +346,12 @@ export function InterviewSession({
     const current = latestRecord.current ?? record;
     if (!current) return { status: "unavailable", message: COACH_UNAVAILABLE };
     const followUpAsked = followUpAskedFor(current, roleId);
-    const result = await askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId, followUpAsked }));
-    if (result.status === "ok" && result.followUp && !followUpAsked) {
-      setRecord((latest) => latest && withFollowUpAsked(latest, roleId));
-    }
-    return result;
+    return askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId, followUpAsked }));
+  }
+
+  /** Marked only once the question is on screen, so a reply the Customer never saw does not use up the job's question. */
+  function followUpShown(roleId: string) {
+    setRecord((latest) => latest && withFollowUpAsked(latest, roleId));
   }
 
   async function saveForAccount(next: InterviewState): Promise<string | null> {
@@ -599,7 +600,7 @@ export function InterviewSession({
       </>
     );
   } else if (step === "work-history") {
-    inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
+    inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} followUpShown={followUpShown} />;
   } else if (step === "education") {
     inputs = <EducationCard state={state} act={act} />;
   } else if (step === "contact") {

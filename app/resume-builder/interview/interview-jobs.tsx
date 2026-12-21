@@ -57,12 +57,15 @@ export function WorkHistoryCard({
   act,
   canAskCoach,
   askDutyCoach,
+  followUpShown,
 }: {
   state: InterviewState;
   act: Act;
   canAskCoach: boolean;
   /** Sends this job's duties and the typed text to the Coach; the Coach never sees employer, title, dates or contact. */
   askDutyCoach: (roleId: string, text: string) => Promise<CoachResult>;
+  /** The job's one follow-up question is on screen (ticket #476): later replies only reword. */
+  followUpShown: (roleId: string) => void;
 }) {
   // Every interview starts with one job to fill in. `act` is a new function each render, so it is read from a ref.
   const actRef = useRef(act);
@@ -82,6 +85,7 @@ export function WorkHistoryCard({
           act={act}
           canAskCoach={canAskCoach}
           askDutyCoach={askDutyCoach}
+          followUpShown={followUpShown}
           removable={state.roles.length > 1}
         />
       ))}
@@ -100,6 +104,7 @@ function JobFields({
   act,
   canAskCoach,
   askDutyCoach,
+  followUpShown,
   removable,
 }: {
   roleId: string;
@@ -108,9 +113,16 @@ function JobFields({
   act: Act;
   canAskCoach: boolean;
   askDutyCoach: (roleId: string, text: string) => Promise<CoachResult>;
+  followUpShown: (roleId: string) => void;
   removable: boolean;
 }) {
   const baseId = useId();
+  // A reply that lands after the Customer left this card is not shown, so its question does not count as asked.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const today = new Date(`${state.today}T00:00:00Z`);
   // What the Customer typed, shown as typed; the fact holds what the rules accept.
   const [drafts, setDrafts] = useState<Partial<Record<FactKind, string>>>(() =>
@@ -170,7 +182,9 @@ function JobFields({
   async function coachDuty() {
     setView({ status: "loading" });
     const result = await askDutyCoach(roleId, dutyText);
+    if (!mounted.current) return;
     setView(result);
+    if (result.status === "ok" && result.followUp) followUpShown(roleId);
     if (result.status === "ok") {
       setEditing(null);
       act((latest) => dutyRewordingActions(latest, roleId, result.suggestions));

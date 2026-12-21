@@ -213,6 +213,7 @@ test("work history: the request says when this job's one question was already as
   assert.equal("followUpAsked" in skills, false, "only the work-history step carries it");
 });
 
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
 test("education is never sent to the Coach (ticket #477)", () => {
   const state = interviewReducer(STATE, { type: "state", fact: { kind: "education", value: "TEST-ONLY Testville High School diploma" } });
   for (const step of ["skills", "target-job", "work-history"] as const) {
