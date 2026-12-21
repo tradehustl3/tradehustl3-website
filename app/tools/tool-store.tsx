@@ -1,3 +1,4 @@
+import { CatalogBrowser } from "./catalog-browser";
 import { SiteSignature } from "../site-signature";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -103,16 +104,21 @@ function PickCard({ pick, placement, location, review = false }: { pick: ToolPic
   );
 }
 function FeaturedTools({ review = false }: { review?: boolean }) {
-  const picks = (review ? approvedPicks() : publishablePicks()).filter((pick) => pick.featured);
-  if (picks.length === 0) return null;
+  const picks = review ? approvedPicks() : publishablePicks();
   return (
     <section className={styles.featured} id="tool-picks" aria-labelledby="picks-title">
       <div className={styles.sectionHeading}>
-        <div><p className={styles.eyebrow}>SELECTED FOR THE WORK</p><h2 id="picks-title">Make room in your bag.</h2></div>
+        <div><p className={styles.eyebrow}>SELECTED FOR THE WORK</p><h2 id="picks-title">Find tools that fit your next step.</h2></div>
         <p>See the tool. Know its purpose. <br />Check the current price at the retailer.</p>
       </div>
       <p className={styles.affiliateNote}>{AMAZON_DISCLOSURE} <a href="#affiliate-disclosure">About our links</a></p>
-      <div className={styles.featuredGrid}>{picks.map((pick) => <PickCard key={pick.id} pick={pick} placement="tools_hub" location="tools_hub_picks" />)}</div>
+      <CatalogBrowser products={picks.map((pick) => ({
+        id: pick.id, name: pick.name, brand: pick.brand, model: pick.model,
+        purpose: pick.why, whoFor: pick.whoFor, features: pick.features ?? [],
+        href: amazonProductUrl(pick.asin, "tools_hub"), placements: pick.placements,
+        grade: pick.toolGrade?.approvedOn ? pick.toolGrade.value : undefined,
+        image: pick.image?.publicationApprovedOn && pick.image.permissionSource ? pick.image : undefined,
+      }))} trades={TOOL_STORE_TRADES.map(({ slug, name }) => ({ slug, name }))} stages={TOOL_TIERS} />
       <div className={styles.bookBridge}>
         <Image src="/optimized/book-cover-v4.webp" alt="TRADE HUSTL3 book cover" width={44} height={66} />
         <div><strong>Build the skills behind the tools.</strong><p>Take the next step with the TRADE HUSTL3 book. No tool purchase needed.</p></div>
@@ -199,7 +205,7 @@ export function ToolStoreHub() {
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}>TRADE <i className="brand-hustl3">HUSTL3</i> / TOOL GUIDE</p>
           <h1 id="tools-title">Build your kit.<span>Build your future.</span></h1>
-          <p className={styles.lede}>Tools with a purpose. Explore the gear, see what it does, and go straight to the retailer when you’re ready.</p>
+          <p className={styles.lede}>Tools with a purpose for trade-school students. Compare your trade, career stage and tool grade, then choose what belongs in your kit.</p>
           <div className={styles.heroActions}>
             <a data-th3-action="" className={styles.primaryButton} href="#trades" data-cta="find_tools" data-cta-location="tools_hero" data-primary-cta="true">Find tools for my trade</a>
             <a className={styles.secondaryButton} href={live || review ? "#tool-picks" : "#starter-kit"} data-cta="trade_guides" data-cta-location="tools_hero">{live || review ? "Explore the starter essentials" : "Start my tool checklist"}</a>
@@ -216,6 +222,7 @@ export function ToolStoreHub() {
         <a href="#trades">Find your trade<span>Tools that fit your work</span></a>
         <a href="#next-title">Plan your next move<span>The book &amp; Teacher’s Guide</span></a>
       </nav>
+      <FeaturedTools review={review} />
       <section className={styles.trades} id="trades" aria-labelledby="trades-title">
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>14 TRADES. THREE STAGES.</p><h2 id="trades-title">Gear up for your lane.</h2></div><p>Choose your trade. <br />Start with Enter, then build toward Earn and Elevate.</p></div>
         <div className={styles.tradeGrid}>{TOOL_STORE_TRADES.map((trade) => (
@@ -231,7 +238,6 @@ export function ToolStoreHub() {
           </Link>
         ))}</div>
       </section>
-      <FeaturedTools review={review} />
       <Stages /><StarterChecklist /><NextMove />
       <section className={styles.faq} aria-labelledby="faq-title">
         <div><p className={styles.eyebrow}>BEFORE YOU BUY</p><h2 id="faq-title">Good tools. <br />Informed choices.</h2></div>
@@ -275,3 +281,4 @@ export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
     </main>
   );
 }
+
