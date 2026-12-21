@@ -13,11 +13,13 @@ import {
   INTERVIEW_RECORD_KEY,
   INTERVIEW_RECORD_TTL_MS,
   clearInterviewRecord,
+  followUpAskedFor,
   loadInterviewRecord,
   newInterviewRecord,
   resumeAfterSave,
   reusableRecord,
   saveInterviewRecord,
+  withFollowUpAsked,
   type InterviewRecord,
 } from "../app/resume-builder/interview/interview-storage";
 import { interviewReducer } from "../app/resume-builder/interview/interview-state";
@@ -235,4 +237,30 @@ test("a record saved on the To-confirm checklist step comes back on that step (t
   const onChecklist = { ...record, state: { ...record.state, step: "confirm" as const } };
   saveInterviewRecord(onChecklist, store, NOW);
   assert.equal(loadInterviewRecord(store, NOW + 1000)?.state.step, "confirm");
+});
+
+test("which jobs had their one Coach question is kept, survives a reload and forgets removed jobs (ticket #476)", () => {
+  const store = memoryStore();
+  let record = answered();
+  let state = interviewReducer(record.state, { type: "addRole" });
+  state = interviewReducer(state, { type: "addRole" });
+  const [kept, removed] = state.roles;
+  record = { ...record, state };
+  assert.equal(followUpAskedFor(record, kept), false);
+  record = withFollowUpAsked(withFollowUpAsked(withFollowUpAsked(record, kept), removed), kept);
+  assert.deepEqual(record.followUpRoles, [kept, removed], "each job once");
+  record = { ...record, state: interviewReducer(record.state, { type: "removeRole", roleId: removed }) };
+  saveInterviewRecord(record, store, NOW);
+  const loaded = loadInterviewRecord(store, NOW + 1000)!;
+  assert.equal(followUpAskedFor(loaded, kept), true);
+  assert.deepEqual(loaded.followUpRoles, [kept]);
+});
+
+test("a record saved before ticket #476 (no follow-up list) still loads, with no job asked", () => {
+  const store = memoryStore();
+  const record = answered();
+  saveInterviewRecord(record, store, NOW);
+  const loaded = loadInterviewRecord(store, NOW + 1000)!;
+  assert.equal("followUpRoles" in loaded, false);
+  assert.equal(followUpAskedFor(loaded, "r1"), false);
 });

@@ -201,3 +201,14 @@ test("work history: duty rewordings come back; other kinds are dropped", async (
   assert.equal(result.status, "ok");
   if (result.status === "ok") assert.deepEqual(result.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
 });
+
+test("work history: the request says when this job's one question was already asked (ticket #476)", () => {
+  const state = interviewReducer(STATE, { type: "addRole" });
+  const job = state.roles[0];
+  const asked = coachRequestBody(state, { sessionId: SESSION, step: "work-history", answer: "x", roleId: job, followUpAsked: true });
+  assert.equal(asked.followUpAsked, true);
+  const first = coachRequestBody(state, { sessionId: SESSION, step: "work-history", answer: "x", roleId: job, followUpAsked: false });
+  assert.equal("followUpAsked" in first, false);
+  const skills = coachRequestBody(state, { sessionId: SESSION, step: "skills", answer: "x", followUpAsked: true });
+  assert.equal("followUpAsked" in skills, false, "only the work-history step carries it");
+});

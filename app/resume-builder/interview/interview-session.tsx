@@ -69,10 +69,12 @@ import {
   type ResumeFact,
 } from "./interview-state";
 import {
+  followUpAskedFor,
   loadInterviewRecord,
   newInterviewRecord,
   reusableRecord,
   saveInterviewRecord,
+  withFollowUpAsked,
   type InterviewRecord,
 } from "./interview-storage";
 
@@ -333,10 +335,16 @@ export function InterviewSession({
   }
 
   /** One job's duty coaching: only that job's settled duties and the typed text are sent (never employer, title, dates or contact). */
+  /** One follow-up question per job (ticket #476): once a job's question was shown, later replies only reword. */
   async function askDutyCoach(roleId: string, text: string): Promise<CoachResult> {
     const current = latestRecord.current ?? record;
     if (!current) return { status: "unavailable", message: COACH_UNAVAILABLE };
-    return askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId }));
+    const followUpAsked = followUpAskedFor(current, roleId);
+    const result = await askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId, followUpAsked }));
+    if (result.status === "ok" && result.followUp && !followUpAsked) {
+      setRecord((latest) => latest && withFollowUpAsked(latest, roleId));
+    }
+    return result;
   }
 
   async function saveForAccount(next: InterviewState): Promise<string | null> {
