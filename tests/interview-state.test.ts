@@ -59,8 +59,9 @@ const throughExperience: InterviewAction[] = [
 ];
 
 test("the steps run in a fixed order and back never goes before the trade step", () => {
-  // Ticket #464 added the To-confirm checklist ("confirm") as the last step.
-  assert.deepEqual([...INTERVIEW_STEPS], ["trade", "experience", "skills", "target-job", "work-history", "contact", "confirm"]);
+  // Ticket #464 added the To-confirm checklist ("confirm") as the last step; #477 added
+  // the education card after work history.
+  assert.deepEqual([...INTERVIEW_STEPS], ["trade", "experience", "skills", "target-job", "work-history", "education", "contact", "confirm"]);
   let state = run(throughExperience);
   assert.equal(state.step, "skills");
   state = run([{ type: "back" }, { type: "back" }, { type: "back" }], state);
@@ -372,4 +373,20 @@ test("a later day can be set on an interview kept in the browser, so a new year 
   let next = interviewReducer(state, { type: "setToday", today: new Date(Date.UTC(2027, 0, 5)) });
   next = interviewReducer(next, { type: "state", fact: { kind: "endDate", value: "January 2027", roleId } });
   assert.deepEqual(roleFacts(next, roleId).map((f) => f.value), ["January 2027"]);
+});
+
+test("the education step needs no answer, and education is a resume fact, never a job's fact (ticket #477)", () => {
+  let state: InterviewState = { ...newInterview(TODAY), step: "work-history" };
+  state = run([{ type: "advance" }], state);
+  assert.equal(state.step, "education");
+  assert.deepEqual(missingForStep(state), []);
+  state = run([
+    { type: "state", fact: { kind: "education", value: "TEST-ONLY Testville High School diploma" } },
+    { type: "markUnsure", fact: { kind: "education", value: "TEST-ONLY HVAC course, not sure I finished" } },
+    { type: "addRole" },
+  ], state);
+  assert.equal(run([{ type: "state", fact: { kind: "education", value: "x", roleId: state.roles[0] } }], state).facts.length, 2, "never tied to a job");
+  assert.deepEqual(toConfirmItems(state).map((fact) => fact.kind), ["education"]);
+  assert.equal(evidence(state).includes("TEST-ONLY Testville High School diploma"), true);
+  assert.equal(run([{ type: "advance" }], state).step, "contact");
 });

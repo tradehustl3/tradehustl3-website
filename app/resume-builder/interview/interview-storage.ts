@@ -43,7 +43,23 @@ export type InterviewRecord = {
    * (#464) can still show them; a new interview starts fresh instead of reusing it.
    */
   handedOff: boolean;
+  /**
+   * Jobs whose one Coach follow-up question was already asked (ticket #476), so a
+   * reload never asks again. Absent in records saved before #476.
+   */
+  followUpRoles?: string[];
 };
+
+/** True when this job's one Coach follow-up question was already asked. */
+export function followUpAskedFor(record: InterviewRecord, roleId: string): boolean {
+  return record.followUpRoles?.includes(roleId) ?? false;
+}
+
+/** The record with this job marked as asked, each job once. */
+export function withFollowUpAsked(record: InterviewRecord, roleId: string): InterviewRecord {
+  if (followUpAskedFor(record, roleId)) return record;
+  return { ...record, followUpRoles: [...(record.followUpRoles ?? []), roleId] };
+}
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -176,7 +192,15 @@ export function sanitizeInterviewRecord(value: unknown): InterviewRecord | null 
     posting: typeof source.posting === "string" ? source.posting.slice(0, MAX_POSTING) : "",
     resumeId: typeof source.resumeId === "string" && RESUME_ID.test(source.resumeId) ? source.resumeId : "",
     handedOff: source.handedOff === true,
+    // Only jobs that still exist; a removed job is forgotten.
+    ...followUpRolesFrom(source.followUpRoles, state.roles),
   };
+}
+
+function followUpRolesFrom(value: unknown, roles: readonly string[]): Pick<InterviewRecord, "followUpRoles"> {
+  if (!Array.isArray(value)) return {};
+  const kept = roles.filter((role) => value.includes(role));
+  return kept.length ? { followUpRoles: kept } : {};
 }
 
 /**

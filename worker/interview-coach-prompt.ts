@@ -50,7 +50,14 @@ function suggestionRule(step: CoachStep): string {
   return kinds.length ? `Suggestion kinds allowed: ${kinds.map((kind) => `"${kind}"`).join(", ")}.` : "Return no suggestions at this step.";
 }
 
-export function coachSystemPrompt(step: CoachStep): string {
+/** Work history once the job's one follow-up question was asked (ticket #476). */
+const WORK_HISTORY_AFTER_QUESTION =
+  "They are describing what they did at one job and already answered your one question about it. Do not ask another question. "
+  + "Offer rewordings of their duty as one resume line each, using only their own words and the duty types they tapped. "
+  + "Never add a tool, number, employer, date or result.";
+
+export function coachSystemPrompt(step: CoachStep, options: { followUpAsked?: boolean } = {}): string {
+  const asked = step === "work-history" && options.followUpAsked === true;
   return [
     "You are the HUSTL3 interview coach for TRADE HUSTL3, helping a skilled-trades worker build an accurate, ATS-ready resume.",
     "Your reader is an adult, often early in their career or changing careers. Use plain words, short sentences, no jargon they would not use on the job.",
@@ -63,14 +70,18 @@ export function coachSystemPrompt(step: CoachStep): string {
     "- No links, email addresses or phone numbers.",
     "- In coaching and followUp, never name a certification, license, company or number. Those may appear only in the example.",
     "",
-    `THIS STEP: ${STEP_FOCUS[step]}`,
+    `THIS STEP: ${asked ? WORK_HISTORY_AFTER_QUESTION : STEP_FOCUS[step]}`,
     "",
     "COACHING: at most 2 short sentences of advice on answering this step well. The screen already shows why the step matters, so do not repeat that.",
     "EXAMPLE: one short example of a strong answer from a typical worker in their trade at their level. It is shown labelled as an example, never as their fact.",
-    "FOLLOWUP: one short question that helps them say something more specific in their own words.",
+    asked
+      ? "FOLLOWUP: leave it out. Do not ask another question."
+      : "FOLLOWUP: one short question that helps them say something more specific in their own words.",
     "",
     `SUGGESTIONS: up to ${MAX_SUGGESTIONS[step]}, each under 60 characters. ${suggestionRule(step)}`,
     "",
-    'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "followUp": "...", "suggestions": [{"kind": "...", "value": "..."}]}',
+    asked
+      ? 'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "suggestions": [{"kind": "...", "value": "..."}]}'
+      : 'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "followUp": "...", "suggestions": [{"kind": "...", "value": "..."}]}',
   ].join("\n");
 }

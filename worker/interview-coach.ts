@@ -95,7 +95,7 @@ const FACT_KINDS = [
 type CoachFactKind = (typeof FACT_KINDS)[number];
 
 const PROVENANCES = ["customer_stated", "customer_confirmed", "to_confirm"] as const;
-const REQUEST_KEYS = ["consent", "sessionId", "step", "facts", "answer"];
+const REQUEST_KEYS = ["consent", "sessionId", "step", "facts", "answer", "followUpAsked"];
 /** Any key or fact kind that looks like contact details, in any letter case. */
 const CONTACT_LIKE = /contact|name|phone|mobile|email|e-mail|address|city|zip|postal/i;
 
@@ -126,7 +126,14 @@ const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5";
 
 type Fact = { kind: CoachFactKind; value: string; provenance: (typeof PROVENANCES)[number] };
-export type CoachRequest = { step: CoachStep; sessionId: string; facts: Fact[]; answer: string };
+export type CoachRequest = {
+  step: CoachStep;
+  sessionId: string;
+  facts: Fact[];
+  answer: string;
+  /** Work history only: this job's one follow-up question was already asked (ticket #476). */
+  followUpAsked: boolean;
+};
 export type Suggestion = { kind: string; value: string };
 type CoachOutput = { coaching: string; example?: string; followUp?: string; suggestions: Suggestion[] };
 
@@ -178,9 +185,11 @@ export function parseCoachRequest(body: Record<string, unknown> | null): Parsed 
   if (!facts) return refuse(400, "bad_request");
   const answer = body.answer ?? "";
   if (typeof answer !== "string" || answer.length > INTERVIEW_COACH_LIMITS.maxAnswerChars) return refuse(400, "bad_request");
+  const followUpAsked = body.followUpAsked ?? false;
+  if (typeof followUpAsked !== "boolean" || (followUpAsked && body.step !== "work-history")) return refuse(400, "bad_request");
   const trade = facts.find((fact) => fact.kind === "trade" && fact.provenance !== "to_confirm");
   if (trade?.value !== FIRST_SLICE_TRADE) return refuse(400, "trade_not_supported");
-  return { ok: true, value: { step: body.step as CoachStep, sessionId: body.sessionId, facts, answer } };
+  return { ok: true, value: { step: body.step as CoachStep, sessionId: body.sessionId, facts, answer, followUpAsked } };
 }
 
 /** Customer-stated and Customer-confirmed facts only, with personal details removed. */
@@ -330,7 +339,7 @@ const callGemini: ModelCall = async (env, request, deps) => {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}`, ...requestIdHeaders(deps.requestId) },
     body: JSON.stringify({
       model: env.INTERVIEW_COACH_GEMINI_MODEL?.trim() || env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
-      systemInstruction: { parts: [{ text: coachSystemPrompt(request.step) }] },
+      systemInstruction: { parts: [{ text: coachSystemPrompt(request.step, { followUpAsked: request.followUpAsked }) }] },
       contents: [{ role: "user", parts: [{ text: modelInput(request) }] }],
       generationConfig: {
         candidateCount: 1,
@@ -359,7 +368,7 @@ const callClaude: ModelCall = async (env, request, deps) => {
     body: JSON.stringify({
       model: env.INTERVIEW_COACH_CLAUDE_MODEL?.trim() || env.CLAUDE_MODEL?.trim() || DEFAULT_CLAUDE_MODEL,
       max_tokens: 600,
-      system: [{ type: "text", text: coachSystemPrompt(request.step), cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: coachSystemPrompt(request.step, { followUpAsked: request.followUpAsked }), cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: modelInput(request) }],
     }),
     signal: AbortSignal.timeout(INTERVIEW_COACH_LIMITS.modelTimeoutMs),
@@ -430,11 +439,14 @@ export async function handleInterviewCoach(request: Request, env: InterviewCoach
   let lastReason = "no_provider";
   for (const call of providerCalls(env)) {
     try {
-      const output = parseCoachOutput(await call(env, coachRequest, deps));
+      const parsedOutput = parseCoachOutput(await call(env, coachRequest, deps));
+      // One follow-up question per job (ticket #476): once asked, a second one is never shown.
+      const output: CoachOutput = { ...parsedOutput };
+      if (coachRequest.followUpAsked) delete output.followUp;
       const claimEvidence = [...settledFacts(coachRequest).map((fact) => fact.value), scrubPersonalDetails(coachRequest.answer)];
       for (const spoken of [output.coaching, output.followUp]) if (spoken) assertNoClaims(spoken, claimEvidence);
-      // Duty coaching is one follow-up question, then rewordings (ticket #463).
-      if (coachRequest.step === "work-history" && !output.followUp) throw new Error("no_follow_up");
+      // Duty coaching is one follow-up question per job, then rewordings (tickets #463, #476).
+      if (coachRequest.step === "work-history" && !coachRequest.followUpAsked && !output.followUp) throw new Error("no_follow_up");
       const suggestions = acceptedSuggestions(coachRequest, output.suggestions);
       const dropped = output.suggestions.length - suggestions.length;
       if (dropped > 0) deps.logEvent("interview_coach_suggestions_dropped", "info", { count: dropped, step: coachRequest.step });

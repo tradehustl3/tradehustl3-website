@@ -55,6 +55,8 @@ export type CoachRequestBody = {
   step: CoachStep;
   facts: Array<{ kind: FactKind; value: string; provenance: "customer_stated" | "customer_confirmed" }>;
   answer: string;
+  /** Work history only: this job's one follow-up question was already asked (ticket #476). */
+  followUpAsked?: true;
 };
 
 export type CoachSuggestion = { kind: FactKind; value: string };
@@ -68,7 +70,7 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 /** Only call this after the Customer's 18+ and AI-notice tap (ADR-0005). */
 export function coachRequestBody(
   state: InterviewState,
-  input: { sessionId: string; step: CoachStep; answer: string; roleId?: string },
+  input: { sessionId: string; step: CoachStep; answer: string; roleId?: string; followUpAsked?: boolean },
 ): CoachRequestBody {
   const dutyRole = input.step === "work-history" ? input.roleId : undefined;
   const sendable = state.facts
@@ -86,6 +88,7 @@ export function coachRequestBody(
     step: input.step,
     facts,
     answer: input.answer.trim().slice(0, MAX_ANSWER),
+    ...(input.step === "work-history" && input.followUpAsked ? { followUpAsked: true as const } : {}),
   };
 }
 

@@ -201,3 +201,23 @@ test("work history: duty rewordings come back; other kinds are dropped", async (
   assert.equal(result.status, "ok");
   if (result.status === "ok") assert.deepEqual(result.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
 });
+
+test("work history: the request says when this job's one question was already asked (ticket #476)", () => {
+  const state = interviewReducer(STATE, { type: "addRole" });
+  const job = state.roles[0];
+  const asked = coachRequestBody(state, { sessionId: SESSION, step: "work-history", answer: "x", roleId: job, followUpAsked: true });
+  assert.equal(asked.followUpAsked, true);
+  const first = coachRequestBody(state, { sessionId: SESSION, step: "work-history", answer: "x", roleId: job, followUpAsked: false });
+  assert.equal("followUpAsked" in first, false);
+  const skills = coachRequestBody(state, { sessionId: SESSION, step: "skills", answer: "x", followUpAsked: true });
+  assert.equal("followUpAsked" in skills, false, "only the work-history step carries it");
+});
+
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
+test("education is never sent to the Coach (ticket #477)", () => {
+  const state = interviewReducer(STATE, { type: "state", fact: { kind: "education", value: "TEST-ONLY Testville High School diploma" } });
+  for (const step of ["skills", "target-job", "work-history"] as const) {
+    const body = coachRequestBody(state, { sessionId: SESSION, step, answer: "x" });
+    assert.doesNotMatch(JSON.stringify(body), /Testville|education/, step);
+  }
+});

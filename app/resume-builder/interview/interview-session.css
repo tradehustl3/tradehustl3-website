@@ -75,6 +75,10 @@
 .rb-iv-add-job { min-height: 44px; margin-bottom: 8px; }
 .rb-iv-remove-job { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
 .rb-iv-checklist { margin: 0; padding: 0; list-style: none; }
+.rb-iv-education-list { margin: 0 0 12px; padding: 0; list-style: none; }
+.rb-iv-education-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--rb-border-strong); overflow-wrap: anywhere; }
+.rb-iv-education-list .rb-text-button { min-height: 44px; padding: 0 8px; flex: none; }
+.rb-iv-add-education { min-height: 44px; margin-top: 8px; }
 .rb-iv-checklist-item { margin: 0 0 16px; padding: 16px; border: 1px solid var(--rb-border-strong); border-radius: var(--rb-radius-sm); min-width: 0; overflow-wrap: anywhere; }
 .rb-iv-checklist-label { margin: 0 0 4px; }
 .rb-iv-checklist-actions { display: flex; flex-wrap: wrap; gap: 8px; }

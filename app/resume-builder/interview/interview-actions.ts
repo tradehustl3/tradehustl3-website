@@ -139,6 +139,15 @@ export function freshSuggestions(state: InterviewState, suggestions: CoachSugges
     && !state.suggestions.some((open) => sameScope(open) && open.kind === suggestion.kind && sameValue(open.value, suggestion.value)));
 }
 
+// ---- education (ticket #477) --------------------------------------------------
+
+/** Schooling or training in the Customer's words, added once; unsure, it is a To-confirm item. */
+export function addEducationActions(state: InterviewState, value: string, unsure: boolean): InterviewAction[] {
+  const words = value.trim();
+  if (!words || factsOf(state, "education").some((fact) => sameValue(fact.value, words))) return [];
+  return [{ type: unsure ? "markUnsure" : "state", fact: { kind: "education", value: words } }];
+}
+
 // ---- To-confirm checklist (ticket #464) ---------------------------------------
 
 export type SettleResult =

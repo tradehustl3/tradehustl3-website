@@ -596,3 +596,59 @@ test("every Suggestion gets a verdict with a fixed reason code, for the on-deman
     { kind: "technicalSkill", accepted: false, reason: "added_employer" },
   ]);
 });
+
+// ---- One follow-up question per job (ticket #476, owner decision 2026-12-21) ----
+
+test("work history: once the job's question was asked, a reply needs no follow-up and any follow-up is dropped", async () => {
+  const without = harness({ geminiFetch: dutyReply([{ kind: "duty", value: "Fixed rooftop units" }], null) });
+  const first = await call(dutyBody({ followUpAsked: true }), ON, without);
+  assert.equal(first.status, 200);
+  assert.equal(first.json.ok, true, "no follow-up is required once asked");
+  assert.equal("followUp" in first.json, false);
+  assert.deepEqual(first.json.suggestions, [{ kind: "duty", value: "Fixed rooftop units" }]);
+
+  const withOne = harness({ geminiFetch: dutyReply([{ kind: "duty", value: "Fixed rooftop units" }]) });
+  const second = await call(dutyBody({ followUpAsked: true }), ON, withOne);
+  assert.equal(second.json.ok, true);
+  assert.equal("followUp" in second.json, false, "a second question for the same job is never shown");
+});
+
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
+test("work history: the first reply for a job still must ask its one question", async () => {
+  const h = harness({ geminiFetch: dutyReply([{ kind: "duty", value: "Fixed rooftop units" }], null) });
+  const { json } = await call(dutyBody({ followUpAsked: false }), ON, h);
+  assert.equal(json.coachUnavailable, true);
+});
+
+test("followUpAsked is only a yes/no for the work-history step", async () => {
+  for (const [payload, label] of [
+    [dutyBody({ followUpAsked: "yes" }), "not a boolean"],
+    [body({ followUpAsked: true }), "not the work-history step"],
+  ] as const) {
+    const { status } = await call(payload as Record<string, unknown>);
+    assert.equal(status, 400, label);
+  }
+});
+
+test("the prompt tells the model not to ask again once the job's question was asked", async () => {
+  const { coachSystemPrompt } = await import("../worker/interview-coach-prompt");
+  const first = coachSystemPrompt("work-history");
+  const later = coachSystemPrompt("work-history", { followUpAsked: true });
+  assert.match(first, /Ask exactly one follow-up question/);
+  assert.doesNotMatch(later, /Ask exactly one follow-up question/);
+  assert.match(later, /do not ask another question/i);
+  const h = harness({ geminiFetch: dutyReply([], null) });
+  await call(dutyBody({ followUpAsked: true }), ON, h);
+  assert.match(h.bodies.join("\n"), /do not ask another question/i);
+});
+
+// Characterization test: this already passed on main before #476/#477; it pins existing behaviour the change relies on.
+test("the Coach refuses an education fact: schooling is never sent to the model (ticket #477)", async () => {
+  const h = harness();
+  const { status } = await call(body({ facts: [
+    { kind: "trade", value: "HVAC & Refrigeration", provenance: "customer_stated" },
+    { kind: "education", value: "TEST-ONLY Testville High School", provenance: "customer_stated" },
+  ] }), ON, h);
+  assert.equal(status, 400);
+  assert.deepEqual(h.modelCalls, []);
+});

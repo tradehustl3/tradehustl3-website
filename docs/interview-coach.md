@@ -4,7 +4,7 @@ The live AI coach behind the Interview session (spec #454, ticket #459). It take
 
 - `coaching`: one or two sentences of advice.
 - `example`: a strong answer from a typical worker in the trade, which the screen must label as an example.
-- `followUp`: one question.
+- `followUp`: one question. At the work-history step a job gets one follow-up question only: its first reply must ask it, and the screen then sends `"followUpAsked": true` for that job, so later replies only reword (ticket #476). The flag is accepted only at the work-history step; anywhere else it is a `bad_request`. Any question the model sends anyway is dropped.
 - `suggestions`: wording Suggestions.
 
 Every Suggestion must be a kind the step allows and must pass the Suggestion check, so it can add no fact the Customer did not give (ADR-0002, ADR-0004). A Suggestion rests only on the step's own facts and the Customer's answer: never the experience level, and at the skills step never the target job. Coaching and the follow-up may not name a credential or a number the Customer did not give. Only the labelled example may, so a reply that breaks this counts as a model failure. The "why this matters" line is fixed screen copy, not model output (ADR-0003).

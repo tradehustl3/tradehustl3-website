@@ -48,6 +48,7 @@ import {
   typeTitleActions,
 } from "./interview-actions";
 import { ConfirmCard } from "./interview-checklist";
+import { EducationCard } from "./interview-education";
 import { ContactCard, WorkHistoryCard } from "./interview-jobs";
 import {
   INTERVIEW_DONE_WIZARD_STEP,
@@ -69,10 +70,12 @@ import {
   type ResumeFact,
 } from "./interview-state";
 import {
+  followUpAskedFor,
   loadInterviewRecord,
   newInterviewRecord,
   reusableRecord,
   saveInterviewRecord,
+  withFollowUpAsked,
   type InterviewRecord,
 } from "./interview-storage";
 
@@ -105,6 +108,11 @@ const CARD: Record<InterviewStep, { title: string; question: string; why: string
     title: "Work history",
     question: "Where have you worked?",
     why: "Employers want to see where you worked and what you did there, newest job first. Only what you tell us goes on it.",
+  },
+  education: {
+    title: "Education",
+    question: "Any school or training to list?",
+    why: "Employers look for a diploma or GED, trade school and apprenticeships. Only what you add goes on your resume.",
   },
   contact: {
     title: "Contact",
@@ -333,10 +341,17 @@ export function InterviewSession({
   }
 
   /** One job's duty coaching: only that job's settled duties and the typed text are sent (never employer, title, dates or contact). */
+  /** One follow-up question per job (ticket #476): once a job's question was shown, later replies only reword. */
   async function askDutyCoach(roleId: string, text: string): Promise<CoachResult> {
     const current = latestRecord.current ?? record;
     if (!current) return { status: "unavailable", message: COACH_UNAVAILABLE };
-    return askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId }));
+    const followUpAsked = followUpAskedFor(current, roleId);
+    return askCoach(coachRequestBody(current.state, { sessionId: current.sessionId, step: "work-history", answer: text, roleId, followUpAsked }));
+  }
+
+  /** Marked only once the question is on screen, so a reply the Customer never saw does not use up the job's question. */
+  function followUpShown(roleId: string) {
+    setRecord((latest) => latest && withFollowUpAsked(latest, roleId));
   }
 
   async function saveForAccount(next: InterviewState): Promise<string | null> {
@@ -585,7 +600,9 @@ export function InterviewSession({
       </>
     );
   } else if (step === "work-history") {
-    inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} />;
+    inputs = <WorkHistoryCard state={state} act={act} canAskCoach={canAskCoach} askDutyCoach={askDutyCoach} followUpShown={followUpShown} />;
+  } else if (step === "education") {
+    inputs = <EducationCard state={state} act={act} />;
   } else if (step === "contact") {
     inputs = <ContactCard state={state} act={act} email={user?.email ?? ""} missing={missing} attempted={attempted} />;
   } else if (step === "confirm") {
