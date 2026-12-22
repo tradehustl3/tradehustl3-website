@@ -192,6 +192,26 @@ export function guardHelpReply(reply: string, userTexts: readonly string[] = [])
 
 type ModelCall = (env: HelpChatEnv, messages: ChatMessage[], deps: HelpChatDependencies) => Promise<string>;
 
+/** The bridge refuses a request without a schema, and always asks Gemini for JSON. */
+const GEMINI_REPLY_SCHEMA = {
+  type: "OBJECT",
+  properties: { reply: { type: "STRING" } },
+  required: ["reply"],
+} as const;
+
+/** The visitor's reply from Gemini's JSON. Anything else counts as a model failure. */
+function geminiReplyText(raw: string): string {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error("gemini_bad_output");
+  }
+  const reply = (value as { reply?: unknown } | null)?.reply;
+  if (typeof reply !== "string" || !reply.trim()) throw new Error("gemini_bad_output");
+  return reply;
+}
+
 const callGemini: ModelCall = async (env, messages, deps) => {
   const bridgeUrl = env.RESUME_AI_BRIDGE_URL?.trim().replace(/\/$/, "");
   const bridgeSecret = env.RESUME_AI_BRIDGE_SECRET?.trim();
@@ -207,6 +227,8 @@ const callGemini: ModelCall = async (env, messages, deps) => {
         candidateCount: 1,
         maxOutputTokens: 700,
         temperature: 0.3,
+        responseMimeType: "application/json",
+        responseSchema: GEMINI_REPLY_SCHEMA,
         thinkingConfig: { thinkingLevel: "LOW", includeThoughts: false },
       },
     }),
@@ -216,7 +238,7 @@ const callGemini: ModelCall = async (env, messages, deps) => {
   if (!response.ok) throw new Error("gemini_failed");
   const text = payload.candidates?.[0]?.content?.parts?.find((part) => !part.thought && typeof part.text === "string")?.text;
   if (typeof text !== "string") throw new Error("gemini_empty");
-  return text;
+  return geminiReplyText(text);
 };
 
 const callClaude: ModelCall = async (env, messages, deps) => {
