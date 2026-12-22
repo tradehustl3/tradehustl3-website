@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import { brandText } from "../brand-text";
 import Image from "next/image";
 import { CtaAnalytics } from "../cta-analytics";
@@ -295,13 +295,10 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </div>
       </section>
 
-      <SiteSignature />
-      <footer data-th3-footer="" className="rb-footer">
-        <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><a href={intakeWizardHref(content.trade)}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
-          <a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-          <a href="/resume-builder/refund-policy">Refunds</a><a href="/contact">Support</a></div>
-      </footer>
+      <ResourceFooter builderHref={intakeWizardHref(content.trade)}>
+        <a href="/top-10-trades">Top 10 Trades</a>
+        <a href="/resume-builder/refund-policy">Refunds</a>
+      </ResourceFooter>
     </main>
   );
 }

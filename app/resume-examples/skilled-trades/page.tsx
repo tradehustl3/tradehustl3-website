@@ -1,4 +1,4 @@
-import { SiteSignature } from "../../site-signature";
+import { ResourceFooter } from "../../resources/resource-chrome";
 import { brandText } from "../../brand-text";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -384,12 +384,9 @@ export default function SkilledTradesResumeExamplesPage() {
         <BuilderCta location="examples_closing" label="Build my skilled-trades resume" />
       </section>
 
-      <SiteSignature />
-      <footer data-th3-footer="" className="rb-footer">
-        <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><Link href={BUILDER_START_HREF}>Resume Builder</Link><Link href="/resume-examples">Resume Examples</Link><a href="/top-10-trades">Top 10 Trades</a>
-          <a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Support</a></div>
-      </footer>
+      <ResourceFooter builderHref={BUILDER_START_HREF}>
+        <a href="/top-10-trades">Top 10 Trades</a>
+      </ResourceFooter>
     </main>
   );
 }

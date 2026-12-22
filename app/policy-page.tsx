@@ -1,4 +1,4 @@
-import { SiteSignature } from "./site-signature";
+import { ResourceFooter } from "./resources/resource-chrome";
 import Link from "next/link";
 import { BUILDER_START_HREF } from "./resume-builder/trade-preselect";
 import type { ReactNode } from "react";
@@ -45,21 +45,13 @@ export function PolicyPage({
 
       <article className="policy-content">{children}</article>
 
-      <SiteSignature />
-      <footer data-th3-footer="" className="policy-footer">
-        <div><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong><p>Atlanta, Georgia · BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p></div>
-        <div className="policy-footer-links">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/resume-builder/refund-policy">Resume refunds</Link>
-          <Link href="/book/refund-policy">eBook policy</Link>
-          <Link href="/data-deletion">Data requests</Link>
-          <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
-          <Link href="/help">Help and FAQ</Link>
-          <Link href="/contact">Support</Link>
-        </div>
-        <small>© 2026 TRADE <i className="brand-hustl3">HUSTL3</i> LLC. All grit reserved.</small>
-      </footer>
+      <ResourceFooter>
+        <Link href="/resume-builder/refund-policy">Resume refunds</Link>
+        <Link href="/book/refund-policy">eBook policy</Link>
+        <Link href="/data-deletion">Data requests</Link>
+        <Link href="/resume-builder/ai-disclosure">AI disclosure</Link>
+        <Link href="/help">Help and FAQ</Link>
+      </ResourceFooter>
     </main>
   );
 }

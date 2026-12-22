@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,20 +65,9 @@ function Disclosure({ live }: { live: boolean }) {
 }
 function StoreFooter() {
   return (
-    <>
-    <SiteSignature />
-    <footer data-th3-footer="" className={styles.footer}>
-      <div className={styles.footerInner}>
-        <div><Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i></Link><p>Built by Hustle, Backed by Trades</p><span>ENTER • EARN • ELEVATE</span></div>
-        <nav aria-label="Footer links">
-          <Link href="/book">Book &amp; Teacher’s Guide</Link><Link href="/resources">Free career resources</Link>
-          <Link href="/tools#affiliate-disclosure">Affiliate disclosure</Link><Link href="/contact">Support</Link>
-          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
-        </nav>
-      </div>
-      <p className={styles.legal}>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Built for the people who build, maintain, repair, and move America</p>
-    </footer>
-    </>
+    <ResourceFooter>
+        <Link href="/tools#affiliate-disclosure">Affiliate disclosure</Link>
+      </ResourceFooter>
   );
 }
 function PickCard({ pick, placement, location, review = false }: { pick: ToolPick; placement: ToolPlacement; location: string; review?: boolean }) {

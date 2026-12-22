@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SiteSignature } from "../site-signature";
 import Link from "next/link";
 import styles from "./resources.module.css";
@@ -14,11 +15,18 @@ export function ResourceHeader({ current }: { current: Current }) {
   return <SiteHeader current={current === "resources" ? "/resources" : undefined} />;
 }
 
-/** Responsive industrial footer shared by resource and community pages. */
+/** Responsive industrial footer shared by all pages except the homepage. */
 export function ResourceFooter({
   joinHref = "/join",
   ctaLocation = "resources_footer",
-}: { joinHref?: string; ctaLocation?: string } = {}) {
+  builderHref = "/resume-builder/start",
+  children,
+}: {
+  joinHref?: string;
+  ctaLocation?: string;
+  builderHref?: string;
+  children?: ReactNode;
+} = {}) {
   return (
     <>
     <SiteSignature />
@@ -35,7 +43,7 @@ export function ResourceFooter({
           <Link href="/resources/certifications"><span aria-hidden="true">▣</span>Certifications</Link>
           <Link href="/book"><span aria-hidden="true">▤</span>The Book</Link>
           <Link href="/resume-examples"><span aria-hidden="true">⚒</span>Career Paths</Link>
-          <Link href="/resume-builder/start"><span aria-hidden="true">▦</span>Resume Builder</Link>
+          <Link href={builderHref}><span aria-hidden="true">▦</span>Resume Builder</Link>
           <Link href="/start-here"><span aria-hidden="true">➜</span>Start Here</Link>
           <Link href="/educators"><span aria-hidden="true">✎</span>For Educators</Link>
         </nav>
@@ -47,6 +55,7 @@ export function ResourceFooter({
         </div>
         <nav className={styles.footerLegal} aria-label="Footer legal and support">
           <Link href="/resources">Resource Center</Link>
+          {children}
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
           <Link href="/contact">Support</Link>

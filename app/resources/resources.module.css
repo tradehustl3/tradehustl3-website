@@ -301,3 +301,16 @@
 }
 
 .footerMovement { --brand-text-red: var(--brand-red); background: #ffffff; color: #122b43; }
+
+/* Keep the shared footer independent of the host page's grid and palette. */
+.footer[data-th3-footer] {
+  --sky: #d8e6f1;
+  --gold: #f1c357;
+  display: block;
+  width: 100%;
+  padding: 0;
+  font-family: var(--th3-ui, Arial, sans-serif);
+}
+.footerInner > p { align-self: center; }
+.footer a:focus-visible { outline: 3px solid #ffc756; outline-offset: 2px; }
+@media print { .footer[data-th3-footer] { display: none; } }
