@@ -132,17 +132,24 @@ test("every trade and stage has a sourced product available for owner review", (
       assert.equal(new URL(amazonProductUrl(entry.asin, "tools_trade_page")).searchParams.get("tag"), AMAZON_STORE_ID);
     }
   }
-  assert.equal(liveTrades().length, 0, "product approval does not bypass photo clearance");
+  assert.ok(liveTrades().length > 0, "approved picks publish with silhouette images (owner, Dec 22)");
+  for (const held of ["plumbing", "commercial-driving", "roadwork-heavy-equipment"] as const) {
+    assert.equal(isTradeLive(held), false, `${held} stays gated while its held pick is unpublished`);
+  }
 });
 
-test("all 27 products are owner approved while uncleared photos stay out of publication", () => {
-  assert.equal(approvedPicks().length, 27);
-  assert.deepEqual(publishablePicks(), [], "homepage photo approval must not activate featured affiliate cards on /tools");
-  assert.equal(isToolStoreLive(), false);
+test("approved picks publish with silhouettes; the final 3 stay held (owner, Dec 22)", () => {
+  assert.equal(TOOL_PICKS.length, 27);
+  assert.equal(approvedPicks().length, 24);
+  assert.deepEqual(publishablePicks(), approvedPicks());
+  for (const heldId of ["ridgid-12-pipe-wrench", "milton-s976", "keson-rr318n"]) {
+    assert.ok(!publishablePicks().some((entry) => entry.id === heldId), `${heldId} must not publish`);
+  }
+  assert.equal(isToolStoreLive(), true);
   const noPhotos = fullTrade("hvac").map((entry) => ({ ...entry, image: undefined }));
-  assert.equal(isTradeLive("hvac", noPhotos), false);
+  assert.equal(isTradeLive("hvac", noPhotos), true, "silhouette fallback publishes without a photo");
   const uncleared = fullTrade("hvac").map((entry) => ({ ...entry, image: { ...entry.image!, publicationApprovedOn: undefined, permissionSource: undefined } }));
-  assert.equal(isTradeLive("hvac", uncleared), false);
+  assert.equal(isTradeLive("hvac", uncleared), true, "uncleared photo falls back to silhouette, never renders");
   assert.equal(isTradeLive("hvac", fullTrade("hvac")), true);
 });
 
@@ -161,7 +168,7 @@ test("the featured tools link independently to the book and label paid links", (
   assert.match(store, /No tool purchase needed/);
 });
 
-test("the homepage uses the cleared Malco asset across both placements without activating Tools affiliate cards", () => {
+test("the homepage uses the cleared Malco asset across both placements", () => {
   const guide = homeGuide();
   const photo = "/tools/products/malco-mshc-official.webp";
   for (const slug of ["hvac", "facilities-maintenance"]) {
@@ -173,5 +180,6 @@ test("the homepage uses the cleared Malco asset across both placements without a
   assert.ok(existsSync("public" + photo));
   assert.ok(!existsSync("public/tools/products/malco-mshc.jpg"));
   assert.ok(!existsSync("public/home-products/B07BFQCJLF.webp"));
-  assert.deepEqual(liveTrades(), []);
+  assert.ok(liveTrades().some((trade) => trade.slug === "hvac"));
+  assert.ok(!liveTrades().some((trade) => trade.slug === "plumbing"));
 });
