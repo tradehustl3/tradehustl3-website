@@ -51,7 +51,7 @@ export const TOOL_STORE_TRADES: readonly ToolStoreTrade[] = Object.entries(TOOL_
   ...guide,
   slug: slug as ToolStoreTradeSlug,
   pageTitle: `${guide.name} Tools: Enter, Earn, Elevate | TRADE HUSTL3`,
-  description: `Plan your ${guide.name.toLowerCase()} tool kit by career stage. Explore starter essentials, working tools, and professional upgrades with TRADE HUSTL3.`,
+  description: `Plan your ${guide.name.toLowerCase()} tool kit by career stage: starter essentials, working tools and pro upgrades from TRADE HUSTL3.`,
   headline: `${guide.name} tools, by career stage.`,
 }));
 
