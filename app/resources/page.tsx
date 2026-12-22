@@ -236,16 +236,6 @@ export default function ResourceCenterPage() {
         </div>
       </div>
 
-      <section className={styles.section} aria-labelledby="standards-title">
-        <h2 id="standards-title" className={styles.h2}>How we keep this accurate</h2>
-        <div className={styles.standards}>
-          <div><strong>Official sources</strong>Every requirement links to the agency or issuer that sets it.</div>
-          <div><strong>Dated checks</strong>Each guide shows when it was last checked.</div>
-          <div><strong>Requirement vs. advice</strong>Resume tips are labeled as our career advice, not official rules.</div>
-          <div><strong>Independent</strong>Partners and sponsors never edit guide content.</div>
-        </div>
-      </section>
-
       <ResourceFooter />
     </main>
   );

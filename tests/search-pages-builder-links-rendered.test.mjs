@@ -84,11 +84,15 @@ test("only interior pages share the Resources footer", async () => {
     const html = await render(path);
     const footers = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/g) ?? [];
     assert.equal(footers.length, 1, path);
+    assert.equal((html.match(/id="standards-title"/g) ?? []).length, path === "/" ? 0 : 1, path);
     if (path === "/") {
       assert.match(footers[0], /data-site-footer/);
       assert.doesNotMatch(footers[0], /aria-label="Footer resources"/);
     } else {
       assert.match(footers[0], /aria-label="Footer resources"/, path);
+      assert.match(footers[0], /How we keep this accurate/, path);
+      assert.match(footers[0], /aria-label="TRADE HUSTL3 social media links"/, path);
+      assert.match(footers[0], /alt="TRADE HUSTL3 logo"/, path);
       assert.match(footers[0], /aria-label="Footer legal and support"/, path);
     }
   }
