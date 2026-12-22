@@ -70,11 +70,30 @@ test("maintenance resume tips footer keeps the facilities trade", async () => {
   const html = await render("/resume-examples/maintenance-resume-tips");
   assert.doesNotMatch(html, /href="\/#resume-start"/);
   const footer = html.match(/<footer data-th3-footer=""[\s\S]*?<\/footer>/)?.[0] ?? "";
-  assert.match(footer, /href="\/resume-builder\/intake\?trade=facilities-maintenance"[^>]*>Resume Builder</);
+  assert.match(footer, /href="\/resume-builder\/intake\?trade=facilities-maintenance"[^>]*>(?:<span[^>]*>▦<\/span>)?Resume Builder</);
 });
 
 test("homepage resources link opens the builder start page, not a redirect back to the homepage", async () => {
   const html = await render("/");
   assert.match(html, /<a href="\/resume-builder\/start">See how the Resume Builder works<\/a>/);
   assert.doesNotMatch(html, /href="\/resume-builder"/);
+});
+
+test("only interior pages share the Resources footer", async () => {
+  for (const path of ["/", "/resources", "/book", "/tools", "/reviews", "/privacy", "/resume-builder/start", "/resume-examples"]) {
+    const html = await render(path);
+    const footers = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/g) ?? [];
+    assert.equal(footers.length, 1, path);
+    assert.equal((html.match(/id="standards-title"/g) ?? []).length, path === "/" ? 0 : 1, path);
+    if (path === "/") {
+      assert.match(footers[0], /data-site-footer/);
+      assert.doesNotMatch(footers[0], /aria-label="Footer resources"/);
+    } else {
+      assert.match(footers[0], /aria-label="Footer resources"/, path);
+      assert.match(footers[0], /How we keep this accurate/, path);
+      assert.match(footers[0], /aria-label="TRADE HUSTL3 social media links"/, path);
+      assert.match(footers[0], /alt="TRADE HUSTL3 logo"/, path);
+      assert.match(footers[0], /aria-label="Footer legal and support"/, path);
+    }
+  }
 });

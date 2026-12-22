@@ -249,9 +249,11 @@ for (const page of PAGES) {
     }
 
     // Native Resume Builder shell — not a bespoke SEO template.
-    for (const cls of ["rb-page", "rb-header", "rb-entry", "rb-package-price", "rb-footer"]) {
+    for (const cls of ["rb-page", "rb-header", "rb-entry", "rb-package-price"]) {
       assert.match(html, new RegExp(`class="[^"]*\\b${cls}\\b`), `${page.slug} missing ${cls}`);
     }
+
+    assert.match(html, /<footer data-th3-footer=""[^>]*>[\s\S]*?aria-label="Footer resources"/);
 
     // TH3 brand lockup with the Resume Builder product label (approved Oct 21 2026).
     const header = html.slice(html.indexOf('<header class="rb-header'), html.indexOf("</header>"));

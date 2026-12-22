@@ -1,3 +1,4 @@
+import { ResourceFooter } from "../../resources/resource-chrome";
 import type { Metadata } from 'next';
 import { AccountStart } from '../account-start';
 import { FlowSteps } from '../flow-steps';
@@ -39,18 +40,21 @@ function StartPageValue() {
 /** Dedicated Resume Builder entry: start as a guest, or verify the email first. */
 export default function ResumeStartPage() {
   return (
-    <main data-th3-page="" className="rb-page rb-flow-page rb-start-page">
-      <ResumeBuilderStartAnalytics />
-      <ResumeEmailPageAnalytics />
-      <ResumeBuilderHeader />
-      <FlowSteps current={1} />
-      <section className="rb-centered-stage" aria-labelledby="account-entry-title">
-        <div className="rb-confirm-card rb-start-card">
-          <h1 id="account-entry-title">Start your free resume preview</h1>
-          <p>Start with your trade. Save with your email when there is work to keep. No card needed.</p>
-          <AccountStart value={<StartPageValue />} />
-        </div>
-      </section>
-    </main>
+    <>
+      <main data-th3-page="" className="rb-page rb-flow-page rb-start-page">
+        <ResumeBuilderStartAnalytics />
+        <ResumeEmailPageAnalytics />
+        <ResumeBuilderHeader />
+        <FlowSteps current={1} />
+        <section className="rb-centered-stage" aria-labelledby="account-entry-title">
+          <div className="rb-confirm-card rb-start-card">
+            <h1 id="account-entry-title">Start your free resume preview</h1>
+            <p>Start with your trade. Save with your email when there is work to keep. No card needed.</p>
+            <AccountStart value={<StartPageValue />} />
+          </div>
+        </section>
+      </main>
+      <ResourceFooter />
+    </>
   );
 }
