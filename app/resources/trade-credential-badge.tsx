@@ -58,8 +58,8 @@ const tradeArt: Record<TradeFamilySlug, TradeArt> = {
     kind: "symbol", caption: "Tree care and arboriculture",
   },
   "roadwork-paving-concrete-heavy-equipment": {
-    src: TRADE_WORKSITE_IMAGES["Roadwork, Paving, Concrete & Heavy Equipment"]!.src,
-    kind: "worksite", caption: "Heavy equipment crane lift",
+    src: "/credentials/cdl.webp",
+    kind: "credential", caption: "Class A CDL example for hauling equipment",
   },
   "roofing-exterior-trades": {
     src: "/trade-icons/roofing.svg",

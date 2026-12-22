@@ -57,7 +57,7 @@ test("/resources renders the hub with trades, credentials, and sourced BLS data"
     ["warehouse-logistics-material-handling", "/trade-icons/forklift.svg", "Forklift and pallet handling", "Forklift operator"],
     ["industrial-warehouse-maintenance", "/trade-icons/lockout-tagout.svg", "Lockout padlock and warning tag", "Lockout / Tagout"],
     ["landscaping-grounds-maintenance", "/trade-icons/arborist.svg", "Tree care and arboriculture", "ISA Certified Arborist"],
-    ["roadwork-paving-concrete-heavy-equipment", "/trade-landings/heavy-equipment-crane-hvac-hero.webp", "Heavy equipment crane lift", "CDL Class A / B"],
+    ["roadwork-paving-concrete-heavy-equipment", "/credentials/cdl.webp", "Class A CDL example for hauling equipment", "CDL Class A / B"],
     ["roofing-exterior-trades", "/trade-icons/roofing.svg", "Roof shingles and roofline", "OSHA 10 / 30"],
     ["automotive-diesel-fleet-maintenance", "/trade-icons/engine.svg", "Engine service and diagnostics", "ASE Certified"],
   ];
