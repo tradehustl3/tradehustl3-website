@@ -125,8 +125,8 @@ export default function ResourceCenterPage() {
                 data-destination={`/resume-examples#${family.slug}`}
                 data-item={family.slug}
               >
-                <TradeCredentialBadge tradeSlug={family.slug} />
                 <span className={styles.tradeName}>{family.name}</span>
+                <TradeCredentialBadge tradeSlug={family.slug} />
                 <span className={styles.tradeDesc}>{family.description}</span>
                 <span className={styles.pills}>
                   <span className={styles.pill}>{family.roles.length} job titles</span>
