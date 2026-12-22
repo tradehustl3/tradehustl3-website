@@ -343,3 +343,15 @@
   .footerInner :global(.th3-signature) > div,
   .footerInner :global(.th3-signature) nav { justify-content: center; }
 }
+
+.footer .footerLogo,
+.footer .footerContact a,
+.footer .footerLegal a,
+.footer .footerMovement {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+.footer .footerLogo,
+.footer .footerContact a { line-height: max(44px, 1.05em); }
+.footer .footerLegal a { line-height: 28px; }
