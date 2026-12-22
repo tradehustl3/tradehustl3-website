@@ -18,7 +18,7 @@ import {
 } from "../app/book/editions";
 import { RESUME_BUILDER_PRICE } from "../app/site";
 import { TRADE_TRACKS } from "../app/resume-builder/trade-content";
-import { isToolStoreLive } from "../app/tools/tool-catalog";
+import { isToolStoreLive, liveTrades, toolStorePath } from "../app/tools/tool-catalog";
 import { HELP_ENTRIES, HELP_QUICK_PICKS, HELP_SUPPORT_EMAIL } from "../app/help/knowledge-base";
 import { HELP_CHAT_OUTSIDE_HOSTS, HELP_CHAT_SITE_HOST } from "../app/help/help-chat-links";
 import sitemap from "../app/sitemap";
@@ -95,7 +95,7 @@ function siteGuide(): string {
     `- Resource Center: ${page("/resources")}. Certification and license guides: ${page("/resources/certifications")}: ${list(CREDENTIAL_GUIDE_PAGES.map((record) => [record.name, credentialGuidePath(record.slug)]))}.`,
     `- Resume Builder start: ${page("/resume-builder/start")}. A page for each trade: ${list(TRADE_LANDING_PAGES.map((trade) => [trade.trade, tradeLandingPath(trade)]))}. How the AI is used: ${page("/resume-builder/ai-disclosure")}. Refund policy: ${page("/resume-builder/refund-policy")}.`,
     `- Resume examples and job titles by trade: ${page("/resume-examples")}. Skilled-trades resume examples: ${page("/resume-examples/skilled-trades")}. Maintenance resume tips: ${page("/resume-examples/maintenance-resume-tips")}.`,
-    `- Tools and gear: ${page("/tools")}. Schools and programs: ${page("/educators")}.`,
+    `- Tools and gear: ${page("/tools")}. Tool lists by trade: ${list(liveTrades().map((trade) => [trade.name, toolStorePath(trade.slug)]))}. Schools and programs: ${page("/educators")}.`,
     `- Help answers: ${page("/help")}. Reach a person: ${page("/contact")}. Account and data requests: ${page("/data-deletion")}. Privacy: ${page("/privacy")}. Terms: ${page("/terms")}.`,
   ].join("\n");
 }
