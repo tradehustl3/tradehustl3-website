@@ -652,3 +652,40 @@ test("the Coach refuses an education fact: schooling is never sent to the model 
   assert.equal(status, 400);
   assert.deepEqual(h.modelCalls, []);
 });
+
+// ---------------------------------------------------------------- suggestion wording (#481)
+
+test("the skills and work-history prompts tell the model which words a suggestion may use (#481)", async () => {
+  const { COACH_STEPS: steps, PLAIN_VERBS, coachSystemPrompt } = await import("../worker/interview-coach-prompt");
+  const prompts = [coachSystemPrompt("skills"), coachSystemPrompt("work-history"), coachSystemPrompt("work-history", { followUpAsked: true })];
+  for (const prompt of prompts) {
+    assert.match(prompt, /WORDING RULE/);
+    for (const verb of PLAIN_VERBS) assert.ok(prompt.includes(verb), verb);
+    assert.match(prompt, /return an empty suggestions list/i, "a thin answer is never padded");
+  }
+  for (const step of steps.filter((item) => item !== "skills" && item !== "work-history")) {
+    assert.doesNotMatch(coachSystemPrompt(step), /WORDING RULE/, `${step} keeps its own rules`);
+  }
+});
+
+test("everything the prompt calls acceptable passes the real Suggestion check, and its bad example does not (#481)", async () => {
+  const { PLAIN_VERBS, WORDING_EXAMPLE, coachSystemPrompt } = await import("../worker/interview-coach-prompt");
+  const { checkSuggestion } = await import("../worker/interview-suggestion-check");
+  for (const verb of PLAIN_VERBS) {
+    assert.deepEqual(checkSuggestion(["boiler"], `${verb} the boiler`), { ok: true }, verb);
+  }
+  const evidence = [WORDING_EXAMPLE.tapped, WORDING_EXAMPLE.answer];
+  for (const good of WORDING_EXAMPLE.good) assert.deepEqual(checkSuggestion(evidence, good), { ok: true }, good);
+  for (const bad of WORDING_EXAMPLE.bad) assert.equal(checkSuggestion(evidence, bad).ok, false, bad);
+  const prompt = coachSystemPrompt("work-history");
+  for (const line of [WORDING_EXAMPLE.tapped, WORDING_EXAMPLE.answer, ...WORDING_EXAMPLE.good, ...WORDING_EXAMPLE.bad]) assert.ok(prompt.includes(line), line);
+});
+
+test("the prompt example is not one of the eval cases, so the eval stays a fair test (#481)", async () => {
+  const { WORDING_EXAMPLE } = await import("../worker/interview-coach-prompt");
+  const { EVAL_CASES } = await import("../evals/interview-coach/eval-core");
+  for (const item of EVAL_CASES) {
+    assert.notEqual(item.answer, WORDING_EXAMPLE.answer);
+    assert.ok(!item.facts.some((fact) => fact.value === WORDING_EXAMPLE.tapped), item.id);
+  }
+});
