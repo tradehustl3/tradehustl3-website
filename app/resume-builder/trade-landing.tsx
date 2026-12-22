@@ -160,6 +160,7 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
           ) : null}
           {truth && truthInHero ? <div className={styles.truthCaption}><TruthText truth={truth} /></div> : null}
           <div className={styles.priceCard} id="resume-start">
+            {!worksiteImage ? <p>Preview before payment</p> : null}
             <p className={styles.eyebrow}>One completed resume package</p>
             <h2 id="pricing-title">{content.pricing.heading}</h2>
             <div className="rb-package-price" aria-label="$9.99 one-time">
