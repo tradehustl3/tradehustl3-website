@@ -17,8 +17,9 @@ There is no inventory and no checkout on tradehustl3.com.
 
 Nothing is public until it is ready:
 
-- A pick without `approvedOn` is a draft and is never rendered.
-- A trade list goes live when every tier (Enter, Earn, Elevate) has at least one approved pick (at most three per tier).
+- A pick without `approvedOn` is a draft and is never rendered. (Owner held the RIDGID pipe wrench, Milton gauge, and Keson wheel on 2026-12-22.)
+- Approved picks publish with the original TRADE HUSTL3 silhouette image; a manufacturer photograph is shown only when cleared (`image.publicationApprovedOn` + `permissionSource`). Owner decision 2026-12-22.
+- A trade list goes live when every tier (Enter, Earn, Elevate) has at least one approved pick.
 - Until a list is live, its page is `noindex`, stays out of the sitemap, and the homepage card and footer link do not render.
 
 ## Adding a pick (owner approval required)
