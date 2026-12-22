@@ -7,7 +7,7 @@ import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
-  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks, publishablePicks,
+  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, amazonProductUrl, approvedPicks, clearedPhoto, publishablePicks,
   isTradeLive, picksFor, reviewPicksFor, toolCatalogReviewEnabled, toolStorePath, toolStoreTrade,
   type ToolPick, type ToolPlacement, type ToolStoreTradeSlug,
 } from "./tool-catalog";
@@ -73,11 +73,14 @@ function StoreFooter() {
 function PickCard({ pick, placement, location, review = false }: { pick: ToolPick; placement: ToolPlacement; location: string; review?: boolean }) {
   const href = amazonProductUrl(pick.asin, placement);
   const analytics = { "data-analytics-event": "cta_click", "data-location": location, "data-item": pick.id, "data-destination": "amazon" };
+  const photo = clearedPhoto(pick);
   return (
-    <article data-th3-card="" className={[styles.pick, !pick.image && styles.textPick].filter(Boolean).join(" ")} data-product-id={pick.id}>
-      {pick.image && <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
-        <Image src={pick.image.src} alt={pick.image.alt} width={pick.image.width} height={pick.image.height} sizes="(max-width: 760px) 90vw, 540px" />
-      </a>}
+    <article data-th3-card="" className={styles.pick} data-product-id={pick.id}>
+      <a className={styles.productPhoto} href={href} target="_blank" rel="sponsored nofollow noopener noreferrer" aria-label={`View ${pick.name} on Amazon`} {...analytics}>
+        {photo
+          ? <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 90vw, 540px" />
+          : <ToolSilhouette name={pick.silhouette} size={180} />}
+      </a>
       <div className={styles.productCopy}>
         {review && <p className={styles.pickStatus}>{pick.approvedOn ? "Your selected pick" : "Proposed pick"}</p>}
         {(pick.brand || pick.model) && <p className={styles.productModel}>{[pick.brand, pick.model].filter(Boolean).join(" / ")}</p>}
