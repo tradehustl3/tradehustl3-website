@@ -9,31 +9,66 @@ import {
 } from "./credential-library";
 import styles from "./resources.module.css";
 
-// Captions identify the artwork separately from the key credential below it.
-type TradeArt = { src: string; caption: string; worksite?: boolean };
+// Only use a document for the credential it actually illustrates.
+type TradeArt = { src: string; caption: string; kind: "credential" | "worksite" | "symbol" };
 
 const tradeArt: Record<TradeFamilySlug, TradeArt> = {
-  "hvac-refrigeration": { src: "/credentials/epa-608.webp", caption: "EPA 608 Universal example" },
+  "hvac-refrigeration": {
+    src: "/credentials/epa-608.webp",
+    kind: "credential", caption: "EPA 608 Universal card example",
+  },
   "electrical-low-voltage": {
-    src: TRADE_WORKSITE_IMAGES.Electrical!.src, caption: "Commercial electrical work", worksite: true,
+    src: TRADE_WORKSITE_IMAGES["Electrical"]!.src,
+    kind: "worksite", caption: "Commercial electrical panel",
   },
-  "plumbing-pipefitting": { src: "/credentials/georgia-plumbing.webp", caption: "Georgia plumbing license example" },
+  "plumbing-pipefitting": {
+    src: "/credentials/georgia-plumbing.webp",
+    kind: "credential", caption: "Georgia plumbing license example",
+  },
   "construction-carpentry": {
-    src: TRADE_WORKSITE_IMAGES["Construction & Carpentry"]!.src, caption: "Residential framing", worksite: true,
+    src: TRADE_WORKSITE_IMAGES["Construction & Carpentry"]!.src,
+    kind: "worksite", caption: "Residential framing tools",
   },
-  "facilities-property-apartment-maintenance": { src: "/credentials/cpo.webp", caption: "Pool service · CPO example" },
-  "welding-fabrication-machining": { src: "/credentials/aws-membership.webp", caption: "AWS membership only" },
-  "general-labor-trade-helpers": { src: "/credentials/cdl.webp", caption: "Driving roles · CDL example" },
-  "commercial-driving-transportation": { src: "/credentials/cdl.webp", caption: "Class A CDL example" },
-  "warehouse-logistics-material-handling": { src: "/credentials/twic.webp", caption: "Port access · TWIC example" },
-  "industrial-warehouse-maintenance": { src: "/credentials/epa-608.webp", caption: "Refrigeration · EPA 608 example" },
-  "landscaping-grounds-maintenance": { src: "/credentials/cdl.webp", caption: "Heavy hauling · CDL example" },
-  "roadwork-paving-concrete-heavy-equipment": { src: "/credentials/cdl.webp", caption: "Class A CDL example" },
-  "roofing-exterior-trades": {
+  "facilities-property-apartment-maintenance": {
+    src: TRADE_WORKSITE_IMAGES["Facilities Maintenance"]!.src,
+    kind: "worksite", caption: "Facilities maintenance equipment",
+  },
+  "welding-fabrication-machining": {
+    src: TRADE_WORKSITE_IMAGES["Welding & Fabrication"]!.src,
+    kind: "worksite", caption: "Steel fabrication in a welding shop",
+  },
+  "general-labor-trade-helpers": {
+    src: TRADE_WORKSITE_IMAGES["General Labor / Trade Helper"]!.src,
+    kind: "worksite", caption: "Work zone traffic control",
+  },
+  "commercial-driving-transportation": {
+    src: "/credentials/cdl.webp",
+    kind: "credential", caption: "Class A commercial license example",
+  },
+  "warehouse-logistics-material-handling": {
+    src: "/trade-icons/forklift.svg",
+    kind: "symbol", caption: "Forklift and pallet handling",
+  },
+  "industrial-warehouse-maintenance": {
+    src: "/trade-icons/lockout-tagout.svg",
+    kind: "symbol", caption: "Lockout padlock and warning tag",
+  },
+  "landscaping-grounds-maintenance": {
+    src: "/trade-icons/arborist.svg",
+    kind: "symbol", caption: "Tree care and arboriculture",
+  },
+  "roadwork-paving-concrete-heavy-equipment": {
     src: TRADE_WORKSITE_IMAGES["Roadwork, Paving, Concrete & Heavy Equipment"]!.src,
-    caption: "Rooftop equipment lift", worksite: true,
+    kind: "worksite", caption: "Heavy equipment crane lift",
   },
-  "automotive-diesel-fleet-maintenance": { src: "/credentials/cdl.webp", caption: "Fleet driving · CDL example" },
+  "roofing-exterior-trades": {
+    src: "/trade-icons/roofing.svg",
+    kind: "symbol", caption: "Roof shingles and roofline",
+  },
+  "automotive-diesel-fleet-maintenance": {
+    src: "/trade-icons/engine.svg",
+    kind: "symbol", caption: "Engine service and diagnostics",
+  },
 };
 
 export function TradeCredentialBadge({ tradeSlug }: { tradeSlug: TradeFamilySlug }) {
@@ -47,9 +82,11 @@ export function TradeCredentialBadge({ tradeSlug }: { tradeSlug: TradeFamilySlug
 
   return (
     <span className={styles.credBadge}>
-      <span className={styles.artStage} data-worksite={art.worksite}>
-        <Image src={art.src} alt="" fill unoptimized={!art.worksite} sizes="(max-width: 620px) 95vw, 380px" />
-        <span>{art.caption}</span>
+      <span className={styles.artStage} data-art={art.kind}>
+        <span className={styles.artFrame}>
+          <Image src={art.src} alt="" fill unoptimized={art.kind !== "worksite"} sizes="(max-width: 620px) 95vw, 380px" />
+        </span>
+        <span className={styles.artCaption}>{art.kind === "symbol" ? "Trade icon · " : ""}{art.caption}</span>
       </span>
       <span className={styles.credBadgeText} role="img" aria-label={`Key credential: ${record.name} (${kind}, ${requirement})`}>
         <span className={styles.credBadgeEyebrow}>Key credential · {kind}</span>
