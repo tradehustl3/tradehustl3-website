@@ -25,6 +25,7 @@ import { deliverResumeRecovery } from "./resume-recovery";
 import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
+import { recordBookSampleGa4Lead } from "./ga4-book-sample-lead";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
 interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, HelpChatEnv, InterviewCoachEnv {
@@ -494,7 +495,7 @@ export async function runLeadDeliveryRetries(env: Env): Promise<void> {
   });
 }
 
-async function subscribe(request: Request, env: Env): Promise<Response> {
+async function subscribe(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (request.method !== "POST") {
     return new Response("Method Not Allowed", {
       status: 405,
@@ -634,6 +635,9 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
         }));
         emailQueued = await queueLeadDelivery(env, email, "book_sample_email", {}, error);
       }
+      // The sample is durably accepted and accessible even when email is queued.
+      // Marketing opt-in is separate from optional analytics. Fail closed on analytics only.
+      await recordBookSampleGa4Lead(request, env, ctx, email, body.analyticsConsent);
       return jsonResponse({
         ok: true,
         message: `${emailDelivered
@@ -840,7 +844,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
   }
 
   if (url.pathname === "/api/subscribe") {
-    return withSecurityHeaders(await subscribe(request, env), url.pathname);
+    return withSecurityHeaders(await subscribe(request, env, ctx), url.pathname);
   }
 
   if (url.pathname === PROGRAM_INQUIRY_ROUTE) {

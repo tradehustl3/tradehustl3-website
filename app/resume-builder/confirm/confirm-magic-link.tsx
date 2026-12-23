@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { trackResumeFunnelEvent } from "../funnel-analytics";
+import { ga4TrackingAllowed } from "../../ga4-qa-session";
 
 export function ConfirmMagicLink() {
   const [token] = useState(() => typeof window === "undefined"
@@ -28,7 +29,7 @@ export function ConfirmMagicLink() {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, analyticsConsent: ga4TrackingAllowed() }),
       });
       const result = await response.json() as { message?: string };
       if (!response.ok) throw new Error(result.message || "This confirmation link could not be used.");

@@ -368,3 +368,43 @@ test("interview events carry intake_mode=interview; any other intake_mode value 
     null,
   ]);
 });
+
+test("only first successful verification emits account_registered; subsequent sign-ins and replay do not", async (t) => {
+  const { sqlite, env, route } = setup(t);
+  const calls: string[] = [];
+  const pending: Promise<unknown>[] = [];
+  const routeGa = (request: Request) => handleResumeBuilderRoute(request,
+    { ...env, GA4_MEASUREMENT_PROTOCOL_API_SECRET: "fake-only-test" },
+    { recoveryContext: { waitUntil(promise: Promise<unknown>) { pending.push(promise); } },
+      ga4Fetch: (async (_url, init) => {
+        const payload = JSON.parse(String(init?.body));
+        calls.push(payload.events[0].name);
+        assert.equal(payload.events[0].params.method, "code");
+        assert.doesNotMatch(JSON.stringify(payload), /candidate@example\.com/);
+        return new Response(null, { status: 204 });
+      }) as typeof fetch });
+  const headers = { Cookie: "_ga=GA1.1.1234567890.1700000000; _ga_PHLN0C7BWF=GS2.1.s1760650000$o4$g1$t1760650100$j0$l0$h0" };
+  await withEmailCapture(async sent => {
+    const first = await requestCode(route, "candidate@example.com", sent);
+    const verify = (code: string) => routeGa(api("auth/verify-code", { email: "candidate@example.com", code, analyticsConsent: true }, headers));
+    assert.equal((await verify(first.code))?.status, 200);
+    assert.equal((await verify(first.code))?.status, 400);
+    const second = await requestCode(route, "candidate@example.com", sent);
+    assert.equal((await verify(second.code))?.status, 200);
+  });
+  await Promise.all(pending);
+  assert.deepEqual(calls, ["account_registered"]);
+  assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM users WHERE last_login_at IS NOT NULL").get() as { n: number }).n, 1);
+});
+test("a first verified account without analytics consent is functional, with no external event", async (t) => {
+  const { env, route } = setup(t);
+  const calls: unknown[] = [];
+  await withEmailCapture(async sent => {
+    const first = await requestCode(route, "private@example.com", sent);
+    const response = await handleResumeBuilderRoute(api("auth/confirm", { token: first.token, analyticsConsent: false }),
+      { ...env, GA4_MEASUREMENT_PROTOCOL_API_SECRET: "fake-only-test" },
+      { ga4Fetch: (async (...args) => { calls.push(args); return new Response(null, { status: 204 }); }) as typeof fetch });
+    assert.equal(response?.status, 200);
+  });
+  assert.equal(calls.length, 0);
+});

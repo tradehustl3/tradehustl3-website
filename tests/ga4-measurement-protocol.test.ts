@@ -152,7 +152,7 @@ test("consented funnel events without a GA session are stored but not forwarded 
 // Since Oct 29 2026 sign_up is also stored first-party: it is the only record of a
 // confirmed sign-in between the homepage email box and the intake, which A01
 // could not see before. (It was GA4-only from Oct 16 as a scope choice.)
-test("sign_up is forwarded to GA4 and stored in the Agent #1 funnel table", async () => {
+test("legacy sign_up stays first-party and is forwarded as login, not registration", async () => {
   const { DB, sqlite } = sqliteD1();
   const { calls, fetchImpl } = captureFetch();
   const { ctx, settle } = context();
@@ -164,7 +164,7 @@ test("sign_up is forwarded to GA4 and stored in the Agent #1 funnel table", asyn
   await settle();
   assert.equal(response?.status, 201);
   assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM funnel_events WHERE event_name = 'sign_up'").get() as { n: number }).n, 1);
-  assert.equal(calls[0].body.events[0].name, "sign_up");
+  assert.equal(calls[0].body.events[0].name, "login");
   assert.equal(calls[0].body.events[0].params.method, "magic_link");
 });
 
@@ -384,4 +384,23 @@ test("a missing Measurement Protocol secret is logged instead of dropping events
   assert.equal(warnings.length, 1);
   assert.match(String(warnings[0][0]), /GA4_MEASUREMENT_PROTOCOL_API_SECRET is not set/);
   assert.equal(warnings[0][1], "begin_checkout");
+});
+
+test("legacy entry view is diagnostic and canonical start is counted at most once per browser session", async () => {
+  const { DB, sqlite } = sqliteD1();
+  const { calls, fetchImpl } = captureFetch();
+  const { ctx, settle } = context();
+  const env = { DB, GA4_MEASUREMENT_PROTOCOL_API_SECRET: API_SECRET };
+  const deps = { recoveryContext: ctx, ga4Fetch: fetchImpl };
+  const body = { sessionId: "session-1", anonymousId: "anon-1", analyticsConsent: true };
+  const post = (eventName: string, extra = {}) => handleResumeBuilderRoute(funnelPost({ ...body, eventName, ...extra }), env, deps);
+  assert.equal((await post("resume_builder_start"))?.status, 201);
+  assert.equal((await post("resume_start_v2"))?.status, 201);
+  assert.equal((await post("resume_start_v2"))?.status, 202, "guest→signed-in/retry is not a second start");
+  assert.equal((await post("resume_start_v2", { sessionId: "session-2" }))?.status, 201);
+  await settle();
+  assert.deepEqual(calls.map(call => call.body.events[0].name), ["resume_entry_view", "resume_start_v2", "resume_start_v2"]);
+  assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM funnel_events WHERE event_name = 'resume_builder_start'").get() as { n: number }).n, 1);
+  assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM funnel_events WHERE event_name = 'resume_start_v2'").get() as { n: number }).n, 2);
+  assert.equal((await post("account_registered"))?.status, 400, "public funnel cannot fabricate registration");
 });

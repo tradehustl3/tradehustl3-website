@@ -4,6 +4,7 @@ import { brandText } from "./brand-text";
 import { FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { createFormStartTracker, createMetaLeadTracker, type MetaLeadContentName } from './meta-pixel';
 import { submitSignup } from './signup-request';
+import { ga4TrackingAllowed } from './ga4-qa-session';
 import { ConversionCta } from './conversion-cta';
 import { BOOK_SAMPLE_OPEN_LABEL } from './book/sample-links';
 
@@ -60,7 +61,7 @@ export function ResourceForm({
   const [message, setMessage] = useState('');
   const [resourceUrl, setResourceUrl] = useState('');
   const [trackMetaLead] = useState(() => (
-    metaLeadContentName ? createMetaLeadTracker(metaLeadContentName, ctaLocation) : undefined
+    metaLeadContentName ? createMetaLeadTracker(metaLeadContentName, ctaLocation, { serverGa4: metaLeadContentName === 'book_sample' }) : undefined
   ));
   const [trackFormStart] = useState(() => (
     metaLeadContentName ? createFormStartTracker(metaLeadContentName, ctaLocation) : undefined
@@ -99,7 +100,7 @@ export function ResourceForm({
 
     try {
       const result = await submitSignup(
-        { email, interest: resolvedSignupInterest, ...(marketingConsent !== undefined ? { marketingConsent } : {}), ...collectUtm() },
+        { email, interest: resolvedSignupInterest, ...(marketingConsent !== undefined ? { marketingConsent } : {}), ...(isBookSample ? { analyticsConsent: ga4TrackingAllowed() } : {}), ...collectUtm() },
         {
           trackMetaLead,
           fallbackErrorMessage: 'We could not save your request. Please try again.',

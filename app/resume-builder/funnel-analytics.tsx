@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { readCampaignAttribution } from "../campaign-attribution";
-import { optionalTrackingAllowed } from "../marketing-pixels";
+import { ga4TrackingAllowed } from "../ga4-qa-session";
 import { linksToResumeEmailPage } from "./email-page-link";
 
 /*
@@ -20,6 +20,7 @@ import { linksToResumeEmailPage } from "./email-page-link";
 type FunnelParams = Record<string, string | number | boolean | undefined>;
 
 const ANONYMOUS_ID_KEY = "tradehustl3_funnel_anonymous_id";
+const inFlightFunnelKeys = new Set<string>();
 
 function getOrCreateAnalyticsId(
   storage: Storage,
@@ -73,7 +74,7 @@ function sendFirstPartyFunnelEvent(
 
     const dedupeKey = firstPartyDedupeKey(eventName, resumeId, step);
 
-    if (window.sessionStorage.getItem(dedupeKey) === "1") {
+    if (window.sessionStorage.getItem(dedupeKey) === "1" || inFlightFunnelKeys.has(dedupeKey)) {
       return true;
     }
 
@@ -84,6 +85,7 @@ function sendFirstPartyFunnelEvent(
       ...(step ? { step } : {}),
     };
 
+    inFlightFunnelKeys.add(dedupeKey);
     void fetch("/api/resume-builder/funnel-events", {
       method: "POST",
       credentials: "same-origin",
@@ -98,7 +100,7 @@ function sendFirstPartyFunnelEvent(
         resumeId,
         path: window.location.pathname,
         metadata,
-        analyticsConsent: optionalTrackingAllowed(),
+        analyticsConsent: ga4TrackingAllowed(),
         occurredAt: new Date().toISOString(),
       }),
     })
@@ -109,7 +111,8 @@ function sendFirstPartyFunnelEvent(
       })
       .catch(() => {
         // First-party telemetry must never interfere with the Resume Builder.
-      });
+      })
+      .finally(() => inFlightFunnelKeys.delete(dedupeKey));
     return true;
   } catch {
     // First-party telemetry must never interfere with the Resume Builder.
@@ -137,7 +140,7 @@ export function trackResumeCheckout(resumeId?: string): boolean {
  */
 export function analyticsCheckoutContext(): { analyticsConsent: boolean; anonymousId?: string } {
   try {
-    const analyticsConsent = optionalTrackingAllowed();
+    const analyticsConsent = ga4TrackingAllowed();
     if (!analyticsConsent) return { analyticsConsent };
     return { analyticsConsent, anonymousId: getOrCreateAnalyticsId(window.localStorage, ANONYMOUS_ID_KEY) };
   } catch {
@@ -240,6 +243,8 @@ export function trackResumeEmailEntered(value: string): void {
  * the sign-in steps. Guests are counted by `resume_guest_intake_started`.
  */
 export function trackResumeIntakeStarted(parameters: FunnelParams = {}): void {
+  // Canonical start: intake was actually opened (guest or signed in), once per browser session.
+  trackResumeFunnelEvent("resume_start_v2");
   const intakeKey = "tradehustl3_ga4_resume_intake_started";
   try {
     if (window.sessionStorage.getItem(intakeKey) !== "1") {
@@ -252,6 +257,7 @@ export function trackResumeIntakeStarted(parameters: FunnelParams = {}): void {
 
 /** `resume_guest_intake_started` = a signed-out visitor opened the intake (added Dec 4 2026). */
 export function trackResumeGuestIntakeStarted(parameters: FunnelParams = {}): void {
+  trackResumeFunnelEvent("resume_start_v2");
   trackResumeFunnelEvent("resume_guest_intake_started", parameters);
 }
 
