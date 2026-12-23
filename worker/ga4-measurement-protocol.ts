@@ -46,6 +46,7 @@ export const RESUME_GA4_ITEM = {
 /** Funnel milestones GA4 may receive. `purchase` is only ever sent from the verified Stripe webhook. */
 export const GA4_FUNNEL_EVENTS: ReadonlySet<string> = new Set([
   "resume_builder_start",
+  "resume_start_v2",
   "sign_up",
   "resume_intake_started",
   "resume_intake_complete",
@@ -192,7 +193,15 @@ export function ga4FunnelEvent(eventName: string, extra: Record<string, string> 
     params.value = RESUME_GA4_ITEM.price;
     params.items = [{ ...RESUME_GA4_ITEM }];
   }
-  return { name: eventName, params };
+  // D1 retains historical names; analytics now labels entry views and completed logins truthfully.
+  const name = eventName === "resume_builder_start" ? "resume_entry_view"
+    : eventName === "sign_up" ? "login" : eventName;
+  return { name, params };
+}
+
+/** Only the server’s atomic first verified login may emit this metric. Not public-funnel allowlisted. */
+export function ga4VerifiedRegistrationEvent(method: "code" | "magic_link"): Ga4Event {
+  return { name: "account_registered", params: { product: "resume_builder", method } };
 }
 
 export function ga4PurchaseEvent(transactionId: string, amountCents: number): Ga4Event {
