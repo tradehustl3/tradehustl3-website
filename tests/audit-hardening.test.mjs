@@ -50,7 +50,7 @@ test("optional tracking is excluded from private resume pages and honors user ch
   assert.match(pixels, /globalPrivacyControl/);
   assert.doesNotMatch(pixels, /"\/resume-builder\/review"/);
   assert.match(analytics, /\/resume-builder\/review/);
-  assert.match(analytics, /optionalTrackingAllowed/);
+  assert.match(analytics, /ga4TrackingAllowed/);
   assert.match(analytics, /page_path:\s*window\.location\.pathname/);
   assert.doesNotMatch(analytics, /page_path:\s*window\.location\.pathname\s*\+\s*window\.location\.search/);
   assert.match(analytics, /\['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'\]/);
