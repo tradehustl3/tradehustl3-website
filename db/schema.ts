@@ -7,6 +7,7 @@ export const subscribers = sqliteTable("subscribers", {
   source: text("source").notNull().default("website"),
   status: text("status").notNull().default("active"),
   createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP)`),
+  bookSampleAnalyticsClaimedAt: text("book_sample_analytics_claimed_at"),
 });
 
 export const leadDeliveryJobs = sqliteTable(
