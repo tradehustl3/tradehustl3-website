@@ -56,6 +56,40 @@ const WORK_HISTORY_AFTER_QUESTION =
   + "Offer rewordings of their duty as one resume line each, using only their own words and the duty types they tapped. "
   + "Never add a tool, number, employer, date or result.";
 
+/**
+ * Verbs the Suggestion check accepts without the Customer having used them, because
+ * they name no duty (worker/interview-suggestion-check.ts). A test runs each one
+ * through the check, so this list cannot promise more than the check allows.
+ */
+export const PLAIN_VERBS = ["Fixed", "Repaired", "Worked on", "Helped with", "Assisted with", "Supported", "Performed", "Handled", "Completed"] as const;
+
+/** Shown to the model only. Not an eval case, and tested against the Suggestion check. */
+export const WORDING_EXAMPLE = {
+  tapped: "Filter changes",
+  answer: "swapped out some filters at an apartment complex",
+  good: ["Swapped filters at an apartment complex", "Completed filter changes"],
+  bad: ["Replaced dirty HVAC filters to improve airflow"],
+} as const;
+
+/** Only the steps where most rejected Suggestions came from added words (ticket #481). */
+const WORDING_RULE_STEPS: readonly CoachStep[] = ["skills", "work-history"];
+
+function wordingRule(): string[] {
+  const quoted = (lines: readonly string[]) => lines.map((line) => `"${line}"`).join(" or ");
+  return [
+    "WORDING RULE FOR SUGGESTIONS: software drops any suggestion that uses a word they did not give you, so check every word before you answer.",
+    "- Use only words from whatTheyToldUs and theirAnswer, plus small joining words (the, a, and, on, in, at, for, with).",
+    `- To start a line you may also use one of these plain verbs: ${PLAIN_VERBS.join(", ")}. No other new verb.`,
+    "- Never make it sound like more than they said. If they helped, say helped.",
+    "- Do not swap in a synonym, spell out or shorten a word, or add a describing word, a reason or a result.",
+    "- Capitalize only the first word, unless they capitalized another.",
+    `- Example: they tapped "${WORDING_EXAMPLE.tapped}" and wrote "${WORDING_EXAMPLE.answer}". Good: ${quoted(WORDING_EXAMPLE.good)}. `
+      + `Bad: ${quoted(WORDING_EXAMPLE.bad)}, because it adds words they never said. Never reuse this example's words.`,
+    "- Two suggestions that follow this rule are better than four that do not. If their words are too thin to reword, return an empty suggestions list.",
+    "",
+  ];
+}
+
 export function coachSystemPrompt(step: CoachStep, options: { followUpAsked?: boolean } = {}): string {
   const asked = step === "work-history" && options.followUpAsked === true;
   return [
@@ -80,6 +114,7 @@ export function coachSystemPrompt(step: CoachStep, options: { followUpAsked?: bo
     "",
     `SUGGESTIONS: up to ${MAX_SUGGESTIONS[step]}, each under 60 characters. ${suggestionRule(step)}`,
     "",
+    ...(WORDING_RULE_STEPS.includes(step) ? wordingRule() : []),
     asked
       ? 'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "suggestions": [{"kind": "...", "value": "..."}]}'
       : 'Reply with JSON only, in this shape: {"coaching": "...", "example": "...", "followUp": "...", "suggestions": [{"kind": "...", "value": "..."}]}',
