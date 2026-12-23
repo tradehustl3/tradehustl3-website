@@ -381,3 +381,26 @@ to reverse the exclusion. This does not retroactively remove events from GA4.
 repository or retrieved context. No IDs are guessed or configured in this
 branch, and no production records have been modified. Supply and verify those
 three exact IDs before applying the production reporting configuration.
+
+
+## Candidate: verified Google performance event contract (2026-12-23)
+
+**Not deployed. No historical rewrite or backfill.** Compare only complete, audited post-cutover reporting windows; preserve historical raw D1, Stripe and GA4 data.
+
+| Metric | Canonical definition after approval/deployment | Exclude |
+| --- | --- | --- |
+| registrations | GA4 `account_registered`: server-only first successful verified account access, atomically claimed with existing nullable `users.last_login_at` in session issuance; consent/GPC/GA session required | Newsletter subscriptions; subsequent code or magic-link sign-ins; public funnel submissions; known smoke account |
+| resume_starts | GA4 `resume_start_v2`: actual guest or signed-in intake opened, at most once per browser session shared across the transition; first-party atomic claim before GA delivery | Homepage/trade marketing visibility and dedicated marketing page mount; legacy `resume_builder_start` is not intent |
+| leads | GA4 `generate_lead`, accepted resource/program request only; the book-sample form fires through the existing accepted-request tracker once, with no duplicate direct gtag; general interest emits `newsletter_signup` not registration | Historical duplicate count, mere impressions, and unverified attribution; never call this unique customers |
+| sessions | GA4 production sessions with confirmed QA exclusion | Unassigned/internal imports or any cohort whose test exclusions are not proven |
+| purchase_events | GA4 `purchase` for first verified, settled paid Resume Builder Stripe webhook; existing order ID and consented checkout identity unchanged | Browser success page, synthetic purchase, refunded/failed order; GA4 event counts are not Stripe paid orders or revenue |
+
+Legacy A01 first-party `resume_builder_start` and `sign_up` rows keep their existing meanings. Going forward, the Worker forwards their optional analytics equivalents as `resume_entry_view` and `login` diagnostics. Do not combine old and new events to inflate the metric. Both diagnostics maintain legacy D1 delivery-outcome/result names for A01. The public funnel rejects server-only `account_registered`. All registration telemetry is optional and does not alter authentication success.
+
+### Required QA and production validation before numeric dashboard inclusion
+
+Native internal-traffic settings remain untouched. A private operator audit is required before declaring production-only reporting; a network-based internal traffic filter by itself is not evidence that every QA visit, other employee network, automation or untagged historical session is excluded.
+
+Candidate marks authorized QA on a dedicated browser tab opened from `?th3_qa=1` **before** the first page loads; it suppresses GA tag loads, direct GA event calls and browser-reported consent for Measurement Protocol and checkout attribution, and persists for that tab. Start a completely separate clean tab for other traffic; do not reuse a running analytics-enabled tab for QA. A native test property/stream is preferred for intentional end-to-end GA event verification. Never send test conversions into the production property. First-party records are retained for operational evidence (existing known smoke-account guards remain); this marker does not prove exclusion of unmarked sessions or retrospective GA data.
+
+Collector must independently verify native filters and test procedure, compare audited GA4 event definitions with current code and 7/30-day complete property-timezone source rows, confirm matching native reporting and witnessed exclusions, and leave unknown when proof is missing. Exclude pre-cutover windows and no mixed legacy/canonical events. No fabricated zero. Existing historical dataset and QA IDs are retained. Purchase metrics require distinct transaction ID/reconciliation and no test orders; compare Stripe paid order ledger separately. The integration must remain HOLD for unverified counts; deployment approval and live verification are separate.
