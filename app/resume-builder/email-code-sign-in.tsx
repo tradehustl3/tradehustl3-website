@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { trackResumeEmailEntered, trackResumeFunnelEvent } from "./funnel-analytics";
+import { ga4TrackingAllowed } from "../ga4-qa-session";
 
 /**
  * The email + 6-digit code sign-in shared by the account entry (AccountStart)
@@ -90,7 +91,7 @@ export function EmailCodeSignIn({
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: sentTo, code: digits }),
+        body: JSON.stringify({ email: sentTo, code: digits, analyticsConsent: ga4TrackingAllowed() }),
       });
       const result = await response.json() as { message?: string };
       if (!response.ok) throw new Error(result.message || "That code could not be used.");
