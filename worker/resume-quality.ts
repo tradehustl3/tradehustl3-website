@@ -1,4 +1,5 @@
 import type { GeneratedResume, ResumeCertification, ResumeExperience } from "./resume-documents";
+import { factLines, isPlaceholderLine, withoutPlaceholder, stripPlaceholderLines } from "./resume-placeholders";
 import { overlappingRoleDates } from "./resume-experience-claims";
 
 export type FactProvenance = "upload" | "guided_intake" | "user_edit";
@@ -423,12 +424,13 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
   const provenance = sourceProvenance(root);
   const roles = Array.isArray(root.experience)
     ? root.experience.map(record).flatMap((role, sourceIndex) => {
-      const jobTitle = text(role.jobTitle, 160);
-      const bullets = roleBullets(role);
+      // Template placeholders ("Job Title", "Company Name") are not facts.
+      const jobTitle = withoutPlaceholder(text(role.jobTitle, 160));
+      const bullets = roleBullets(role).filter((bullet) => !isPlaceholderLine(bullet));
       if (!jobTitle && !bullets.length) return [];
       return [{
         sourceIndex,
-        employer: text(role.employer, 160),
+        employer: withoutPlaceholder(text(role.employer, 160)),
         jobTitle,
         location: text(role.location, 120),
         startDate: text(role.startDate, 50),
@@ -453,16 +455,17 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
   };
   const identity = {
     contact: {
-      fullName: text(contact.fullName, 120),
-      email: text(contact.email, 254).toLowerCase(),
-      phone: text(contact.phone, 80),
-      location: text(contact.cityState, 160),
+      fullName: withoutPlaceholder(text(contact.fullName, 120)),
+      email: withoutPlaceholder(text(contact.email, 254)).toLowerCase(),
+      phone: withoutPlaceholder(text(contact.phone, 80)),
+      location: withoutPlaceholder(text(contact.cityState, 160)),
     },
     // Explicit target title first; otherwise the most recent verified job title.
     targetTitle: text(targetJob.title, 120)
       || supportedTitle(text(targetTitle, 120))
       || roles.find((role) => role.jobTitle)?.jobTitle
-      || text(targetTitle, 120),
+      // A record title such as "Facilities Maintenance Resume" names the document, not a job.
+      || text(targetTitle, 120).replace(/\s*\bresume$/i, ""),
   };
   const trade = text(root.trade, 120) || text(tradeTrack, 120);
   const skillList = (values: string[]) => values.flatMap((value) => competencySegments(value, { ...identity, roles }, trade));
@@ -485,7 +488,8 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
       ...splitClaims(root.additionalDetails),
     ])),
     education: text(root.education, 2_500),
-    sourceResumeText: typeof root.sourceResumeText === "string" ? root.sourceResumeText.trim().slice(0, 100_000) : "",
+    // Blank-template lines ("YOUR NAME", "Describe your responsibilities here") are not evidence.
+    sourceResumeText: typeof root.sourceResumeText === "string" ? stripPlaceholderLines(root.sourceResumeText.slice(0, 100_000)) : "",
     metrics: numericClaims(metricSource),
     provenance,
   };
@@ -540,7 +544,8 @@ export function assessIntakeSubstance(intake: unknown, targetTitle = ""): Intake
   const hasTraining = meaningfulEvidence(source.education, 2);
   const hasNarrative = source.narrativeFacts.some((fact) =>
     !experienceLevelOnly(fact) && meaningfulEvidence(fact));
-  const uploadWords = normalized(source.sourceResumeText).split(" ").filter(Boolean).length;
+  // Headings and template lines are not resume content; count only fact lines.
+  const uploadWords = normalized(factLines(source.sourceResumeText).join(" ")).split(" ").filter(Boolean).length;
   const hasSourceResume = source.sourceResumeText.length >= 80 && uploadWords >= 12;
 
   const anchors = [

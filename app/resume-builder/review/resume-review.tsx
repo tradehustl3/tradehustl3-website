@@ -111,6 +111,8 @@ export function ResumeReview() {
   // Checkout can start from the fixed bar, far from the page-level notice, so its
   // failure is also shown right where the customer tapped.
   const [checkoutError, setCheckoutError] = useState("");
+  // Set when checkout is blocked because the resume needs more real details.
+  const [checkoutFix, setCheckoutFix] = useState<{ issues: string[]; intakeUrl: string } | null>(null);
   const [message, setMessageText] = useState("");
   const [messageTone, setMessageTone] = useState<MessageTone>("info");
   const [retryGeneration, setRetryGeneration] = useState(false);
@@ -377,6 +379,7 @@ export function ResumeReview() {
     if (!resumeId) return;
     setCheckingOut(true);
     setCheckoutError("");
+    setCheckoutFix(null);
     notify("");
     try {
       const response = await fetch(`/api/resume-builder/resumes/${encodeURIComponent(resumeId)}/checkout`, {
@@ -385,7 +388,11 @@ export function ResumeReview() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(analyticsCheckoutContext()),
       });
-      const result = await response.json() as { checkoutUrl?: string; message?: string };
+      const result = await response.json() as { checkoutUrl?: string; message?: string; code?: string; issues?: unknown; intakeUrl?: unknown };
+      if (result.code === "QUALITY_GATE_FAILED" && typeof result.intakeUrl === "string" && result.intakeUrl.startsWith("/resume-builder/")) {
+        const issues = Array.isArray(result.issues) ? result.issues.filter((item): item is string => typeof item === "string").slice(0, 4) : [];
+        setCheckoutFix({ issues, intakeUrl: result.intakeUrl });
+      }
       if (!response.ok || !result.checkoutUrl) throw new Error(result.message || "Secure checkout is temporarily unavailable.");
       window.location.assign(result.checkoutUrl);
     } catch (error) {
@@ -582,7 +589,14 @@ export function ResumeReview() {
                   {PACKAGE_INCLUDES.map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 <button className="rb-button rb-button-primary rb-button-full" type="button" disabled={checkingOut} onClick={() => void startCheckout()}>{checkoutLabel} <span aria-hidden="true">↗</span></button>
-                {checkoutError ? <p className="rb-unpaid-error" role="alert">{checkoutError} Nothing was charged.</p> : null}
+                {checkoutError && !checkoutFix ? <p className="rb-unpaid-error" role="alert">{checkoutError} Nothing was charged.</p> : null}
+                {checkoutFix ? (
+                  <div className="rb-unpaid-error" role="alert">
+                    <p>{checkoutError}</p>
+                    {checkoutFix.issues.length ? <ul>{checkoutFix.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul> : null}
+                    <a className="rb-button rb-button-secondary" href={checkoutFix.intakeUrl}>Add my details</a>
+                  </div>
+                ) : null}
                 <small>Secure checkout powered by Stripe · one-time $9.99 · no subscription. TRADE <i className="brand-hustl3">HUSTL3</i> does not receive or store your full card number. Need help? <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></small>
               </div>
             )}
@@ -661,7 +675,10 @@ export function ResumeReview() {
       {hasDraft && !resume.paid ? (
         <div className="rb-unlock-bar" role="region" aria-label="Unlock your resume package" hidden={unpaidCardVisible || working}>
           {checkoutError ? (
-            <p className="rb-unlock-bar-error" role="alert">{checkoutError}</p>
+            <p className="rb-unlock-bar-error" role="alert">
+              {checkoutError}
+              {checkoutFix ? <> <a href={checkoutFix.intakeUrl}>Add my details</a></> : null}
+            </p>
           ) : (
             <div className="rb-unlock-bar-copy">
               <strong>$9.99 <small>one-time</small></strong>
