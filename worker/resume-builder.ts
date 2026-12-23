@@ -941,7 +941,9 @@ async function enforceCheckoutQualityGate(
       runConsumed: false,
       qualityScore: gate.score,
       issues: gate.issues,
-      message: "This resume is not eligible for checkout yet. HUSTL3 BOT must produce a complete, verified resume before payment can open.",
+      action: "return_to_intake",
+      intakeUrl: `/resume-builder/intake?resume_id=${encodeURIComponent(resumeId)}`,
+      message: "This resume needs more of your real details before it can be unlocked. Add them, rebuild, and checkout will open. Nothing was charged.",
     }, 409);
   } catch (error) {
     console.error("Resume checkout quality preflight failed", errorKind(error));
