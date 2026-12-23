@@ -109,17 +109,12 @@ function CompleteResumeExample({ content }: { content: TradeLandingContent }) {
 }
 
 export function TradeLandingPage({ content }: { content: TradeLandingContent }) {
-  const worksiteImage = TRADE_WORKSITE_IMAGES[content.trade] ?? {
-    src: "/trade-hustl3-resume-builder-home-hero.webp",
-    alt: "Skilled tradespeople working across field and maintenance careers",
-    width: 1536,
-    height: 1024,
-  };
+  const worksiteImage = TRADE_WORKSITE_IMAGES[content.trade];
 
   const truth = JOBSITE_TRUTHS[content.trade];
   // Some trades use the same photo for the hero and the truth. Those show the
   // truth under the hero photo so the page never repeats a picture.
-  const truthInHero = truth?.image === worksiteImage.src;
+  const truthInHero = truth?.image === worksiteImage?.src;
 
   return (
     <main data-th3-page="" className={`rb-page ${styles.page}`}>
@@ -156,13 +151,16 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </div>
 
         <aside className={styles.heroProof} aria-labelledby="pricing-title">
-          <div className={styles.workspaceFrame}>
-            <Image src={worksiteImage.src} alt={worksiteImage.alt}
-              width={worksiteImage.width} height={worksiteImage.height} priority />
-            <span className={styles.previewBadge}>Preview before payment</span>
-          </div>
+          {worksiteImage ? (
+            <div className={styles.workspaceFrame}>
+              <Image src={worksiteImage.src} alt={worksiteImage.alt}
+                width={worksiteImage.width} height={worksiteImage.height} priority />
+              <span className={styles.previewBadge}>Preview before payment</span>
+            </div>
+          ) : null}
           {truth && truthInHero ? <div className={styles.truthCaption}><TruthText truth={truth} /></div> : null}
           <div className={styles.priceCard} id="resume-start">
+            {!worksiteImage ? <p>Preview before payment</p> : null}
             <p className={styles.eyebrow}>One completed resume package</p>
             <h2 id="pricing-title">{content.pricing.heading}</h2>
             <div className="rb-package-price" aria-label="$9.99 one-time">
