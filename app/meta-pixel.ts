@@ -34,13 +34,13 @@ function optionalTrackingAllowed(): boolean {
   }
 }
 
-function safelyTrack(eventName: AnalyticsEventName, parameters: Record<string, string>, standardMetaEvent?: "Lead" | "ViewContent"): boolean {
+function safelyTrack(eventName: AnalyticsEventName, parameters: Record<string, string>, standardMetaEvent?: "Lead" | "ViewContent", sendToGa4 = true): boolean {
   if (!optionalTrackingAllowed()) return false;
   const analyticsWindow = window as MetaPixelWindow;
   let tracked = false;
 
   try {
-    if (!isGa4QaSession() && typeof analyticsWindow.gtag === "function") {
+    if (sendToGa4 && !isGa4QaSession() && typeof analyticsWindow.gtag === "function") {
       analyticsWindow.gtag("event", eventName, parameters);
       tracked = true;
     }
@@ -99,12 +99,12 @@ export function createFormStartTracker(contentName: MetaLeadContentName, placeme
  * concurrent responses, retries, and rerenders safe without coupling the
  * forms to Meta's global API.
  */
-export function createMetaLeadTracker(contentName: MetaLeadContentName, placement?: string): MetaLeadTracker {
+export function createMetaLeadTracker(contentName: MetaLeadContentName, placement?: string, options: { serverGa4?: boolean } = {}): MetaLeadTracker {
   let hasTracked = false;
 
   return () => {
     if (hasTracked) return false;
-    const tracked = safelyTrack("generate_lead", { content_name: contentName, signup_source: contentName, ...(placement ? { offer_id: contentName, placement } : {}) }, "Lead");
+    const tracked = safelyTrack("generate_lead", { content_name: contentName, signup_source: contentName, ...(placement ? { offer_id: contentName, placement } : {}) }, "Lead", !options.serverGa4);
     if (tracked) hasTracked = true;
     return tracked;
   };
