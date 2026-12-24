@@ -16,8 +16,8 @@ import { SAFETY_CHECKLIST, studentPilotGuide } from "./student-pilot-guides";
 import { kitAllocationTotal, studentKitForReview } from "./student-school-ready-kits";
 import { catalogDisplayPhoto, catalogSelectedPicks, catalogPhotoHoldReason } from "./catalog-display-photo";
 
-const HUB_TITLE = "Trade School Tools & Apprentice Tool Guide | TRADE HUSTL3";
-const HUB_DESCRIPTION = "Plan a skilled-trades tool kit by trade and career stage, with safety-first student checklists, school-list examples and optional professional upgrades.";
+const HUB_TITLE = "Tool Picks for the Skilled Trades | TRADE HUSTL3";
+const HUB_DESCRIPTION = "Explore tools for 14 skilled-trade categories, organized by Enter, Earn, and Elevate, with practical product details and direct retailer links.";
 const shareImages = [{ url: HUB_OG_IMAGE, type: "image/jpeg", width: 1200, height: 630, alt: SITE_NAME }];
 const pageClassName = [styles.page, homeBodyFont.variable, homeDisplayFont.variable].join(" ");
 
