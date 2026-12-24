@@ -382,7 +382,7 @@
 .catalogGrade span { color: #ffdf7e; }
 .catalogStatus { color: #5e7185; font-size: .69rem; line-height: 1.3; margin: 0 0 8px; }
 .catalogDetails { margin: 0 0 12px; font-size: .84rem; color: #3e5971; }
-.catalogDetails summary { cursor: pointer; color: #173f6b; font-weight: 700; font-size: .82rem; }
+.catalogDetails summary { cursor: pointer; color: #173f6b; font-weight: 700; font-size: .82rem; min-height: 44px; box-sizing: border-box; padding: 10px 0; }
 .catalogDetails p { margin: 8px 0; }
 .catalogDetails .productFeatures { margin: 8px 0; }
 .catalogBuy,.catalogLinkPending { display: block; text-align: center; margin-top: auto; padding: 10px 7px; border-radius: 6px; font-weight: 800; font-size: .84rem; text-decoration: none; line-height: 1.2; }

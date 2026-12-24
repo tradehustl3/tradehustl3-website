@@ -51,3 +51,9 @@ test("product grids lead the hub and trade pages, with the school kit below indi
   assert.match(view, /className=\{styles.catalogGrade\}/);
   assert.match(view, /<details id="school-ready-kit-preview"/);
 });
+
+
+test("tool details retain a minimum 44px tap target for the production product grid", () => {
+  const css = readFileSync("app/tools/tool-store.module.css", "utf8");
+  assert.match(css, /\.catalogDetails summary\s*\{[^}]*min-height:\s*44px\b/);
+});
