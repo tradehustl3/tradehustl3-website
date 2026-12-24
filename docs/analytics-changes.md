@@ -3,6 +3,43 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## GA4: production only, QA exclusion, unique leads, purchase ledger (draft, not released)
+
+Draft for owner approval. Record the release date here; compare nothing across it.
+
+**Production only.** Before: any copy of the site, including GitHub browser tests on
+`127.0.0.1`, loaded the live GA4 tag (87 of 262 sessions, Dec 14-20). After: the tag and
+server-sent events run only on `tradehustl3.com`. Automated browsers are excluded too.
+Sessions will drop from the release date.
+
+**QA exclusion.** Before: `?th3_qa=1` covered one tab, so a sign-in link that opened a new
+tab was counted. After: it covers the whole browser for 12 hours through a first-party
+`th3_qa` cookie, which the server also enforces. `?th3_qa=0` ends it. Unmarked human QA
+still cannot be recognized.
+
+**Leads.** New event `lead_v2`: the first accepted, consented request per person across the
+book sample, Top 10 Trades, newsletter and program inquiries. `content_name` is the offer
+that came first. It starts at release with no backfill, so someone who signed up earlier
+counts once if they return. `generate_lead` and `book_sample_lead_v2` keep their meaning
+as diagnostics: never add them to `lead_v2`.
+
+**Purchases.** Every new paid order gets one row in `ga4_purchase_deliveries` saying whether
+its GA4 event was accepted, rejected, failed or could not be sent. GA4 still receives no
+refund events, and direct eBook sales are recorded as `no_ga_identity` because the Stripe
+payment link carries no GA identity. Revenue comes from Stripe, not GA4.
+
+Reconcile a complete window after release with
+`node tools/ga4/reconcile-purchases.mjs stripe.json ledger.json ga4.json`. The ledger file is
+the result rows of this read-only query:
+
+```sql
+SELECT order_ref, product, status FROM ga4_purchase_deliveries
+WHERE created_at >= '<window start, UTC>' AND created_at < '<window end, UTC>';
+```
+
+**Release:** export a D1 restore point, apply migration 0016, confirm both tables exist, then
+deploy. **Rollback:** roll back the code and leave both tables in place.
+
 ## HUSTL3 BOT small talk (December 2026)
 
 **Before:** "hey", "what's up" or "thanks" typed into the bot usually found no

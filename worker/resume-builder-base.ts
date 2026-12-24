@@ -11,6 +11,7 @@ import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
 import { enqueueDeliveryJob } from "./delivery-queue";
 import { requestIdHeaders } from "./api-contract";
 import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
+import { claimGa4Purchase, settleGa4Purchase } from "./ga4-purchase-ledger";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -2037,12 +2038,17 @@ async function handleResumeStripeWebhook(
       });
     }
     const ga4Identity = ga4IdentityFromStripeMetadata(metadata);
-    if (ga4Identity) {
+    const firstClaim = await claimGa4Purchase(env.DB, orderId, "resume_builder",
+      !ga4Identity ? "no_ga_identity" : ga4MeasurementProtocolConfigured(env) ? "claimed" : "not_configured");
+    if (ga4Identity && firstClaim) {
       sendGa4Event(ga4Identity, ga4PurchaseEvent(orderId, RESUME_PRICE_CENTS), {
         context: dependencies.recoveryContext,
         config: env,
         fetchImpl: dependencies.ga4Fetch,
-        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus),
+        onResult: async (result, httpStatus) => {
+          await settleGa4Purchase(env.DB, orderId, result, httpStatus);
+          await recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus);
+        },
       });
     }
   }

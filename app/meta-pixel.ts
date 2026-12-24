@@ -1,4 +1,4 @@
-import { isGa4QaSession } from "./ga4-qa-session";
+import { ga4TrackingAllowed } from "./ga4-qa-session";
 
 export type MetaLeadContentName = "newsletter" | "top_10_trades" | "book_sample";
 export type MetaViewContentName = MetaLeadContentName | "book_sample_reader";
@@ -40,7 +40,7 @@ function safelyTrack(eventName: AnalyticsEventName, parameters: Record<string, s
   let tracked = false;
 
   try {
-    if (sendToGa4 && !isGa4QaSession() && typeof analyticsWindow.gtag === "function") {
+    if (sendToGa4 && ga4TrackingAllowed() && typeof analyticsWindow.gtag === "function") {
       analyticsWindow.gtag("event", eventName, parameters);
       tracked = true;
     }

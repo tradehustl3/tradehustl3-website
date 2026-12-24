@@ -183,7 +183,7 @@ function installSpy() {
   const calls: unknown[][] = [];
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { gtag: (...args: unknown[]) => calls.push(args), fbq: (...args: unknown[]) => calls.push(args) },
+    value: { location: { hostname: "tradehustl3.com", search: "" }, localStorage: { getItem: () => null }, gtag: (...args: unknown[]) => calls.push(args), fbq: (...args: unknown[]) => calls.push(args) },
   });
   return calls;
 }

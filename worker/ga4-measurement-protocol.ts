@@ -20,6 +20,9 @@
  *   name, resume ID, resume content, or free-form client values are sent.
  */
 
+import { GA4_QA_COOKIE } from "../app/ga4-qa-session";
+import { SITE_URL } from "../app/site";
+
 export type Ga4Context = { waitUntil(promise: Promise<unknown>): void };
 
 export type Ga4Config = {
@@ -169,9 +172,23 @@ export function classifyGa4FunnelDelivery(
   return { outcome: "sent", identity };
 }
 
-/** The browser's opt-out lives in localStorage, so the client reports it; GPC is enforced server-side too. */
+function isProductionRequest(request: Request): boolean {
+  try {
+    return new URL(request.url).hostname === new URL(SITE_URL).hostname;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The browser's opt-out lives in localStorage, so the client reports it. GPC, the
+ * QA marker cookie and the production host are enforced server-side too.
+ */
 export function ga4ConsentGranted(request: Request, reportedConsent: unknown): boolean {
-  return reportedConsent === true && request.headers.get("Sec-GPC")?.trim() !== "1";
+  return reportedConsent === true
+    && request.headers.get("Sec-GPC")?.trim() !== "1"
+    && isProductionRequest(request)
+    && readCookie(request, GA4_QA_COOKIE) !== "1";
 }
 
 export function ga4CampaignParams(metadata: unknown): Record<string, string> {

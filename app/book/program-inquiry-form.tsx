@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useId, useRef, useState } from "react";
+import { ga4TrackingAllowed } from "../ga4-qa-session";
 import { trackProgramInquiry } from "../meta-pixel";
 import {
   PROGRAM_FORMATS,
@@ -55,6 +56,7 @@ export function ProgramInquiryForm({
           neededBy: field("neededBy"),
           message: field("message"),
           updatesOptIn: data.get("updatesOptIn") === "on",
+          analyticsConsent: ga4TrackingAllowed(),
           [PROGRAM_INQUIRY_HONEYPOT]: field(PROGRAM_INQUIRY_HONEYPOT),
         }),
       });
