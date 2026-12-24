@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import manifest from "../app/home-product-photos.json";
 import { clearedManifestPhoto, homeGuide } from "../app/home-guide";
-import { AMAZON_TRACKING_IDS, approvedPicks } from "../app/tools/tool-catalog";
+import { AMAZON_TRACKING_IDS, homepageApprovedPicks } from "../app/tools/tool-catalog";
 
 type Photo = { src: string; source: string; permission?: string };
 const photos: Record<string, Photo> = manifest;
@@ -32,7 +32,7 @@ test("every homepage product has a cleared photo and a tagged Amazon link", () =
 
 test("homepage never publishes a photo without a written-permission record", () => {
   const rendered = new Set(renderedProducts().map((p) => p.image.src));
-  for (const pick of approvedPicks()) {
+  for (const pick of homepageApprovedPicks()) {
     const photo = photos[pick.asin];
     if (!photo || pick.image?.permissionSource) continue;
     if (!photo.permission?.trim()) {
@@ -53,4 +53,8 @@ test("the Malco MSHC photo with its recorded permission still renders", () => {
   const malco = renderedProducts().find((p) => p.id === "malco-mshc");
   assert.ok(malco);
   assert.equal(malco.image.src, "/tools/products/malco-mshc-official.webp");
+});
+
+test("catalog-only photo permissions do not expand homepage affiliate links", () => {
+  assert.deepEqual([...new Set(renderedProducts().map((p) => p.id))], ["malco-mshc"]);
 });

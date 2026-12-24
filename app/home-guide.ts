@@ -19,14 +19,14 @@ export function clearedManifestPhoto(asin: string): ManifestPhoto | undefined {
 import {
   AMAZON_DISCLOSURE,
   amazonProductUrl,
-  approvedPicks,
+  homepageApprovedPicks,
   picksFor,
   toolStorePath,
   TOOL_STORE_TRADES,
   TOOL_TIERS,
 } from "./tools/tool-catalog";
 export function homeGuide() {
-  const selected = approvedPicks().map((p) => {
+  const selected = homepageApprovedPicks().map((p) => {
     const photo = clearedManifestPhoto(p.asin);
     return {
       ...p,

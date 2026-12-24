@@ -21,6 +21,8 @@ import type { TradeFamilySlug } from "../resources/credential-library";
 import type { ToolName } from "../tool-silhouettes";
 import { TOOL_TRADE_GUIDES, type ToolStoreTradeSlug } from "./trade-tool-guides";
 import { ADDITIONAL_TOOL_PICKS } from "./additional-tool-picks";
+import photoAuthorizations from "./tool-photo-authorizations.json";
+import { PROPOSED_PLACEMENTS } from "./tool-placement-review";
 export type { ToolStoreTradeSlug } from "./trade-tool-guides";
 
 export type ToolTier = "enter" | "earn" | "elevate";
@@ -71,6 +73,10 @@ export const AMAZON_TRACKING_IDS: Readonly<Record<ToolPlacement, string>> = {
 /** Amazon's required wording, with the legal entity named. Shown on every page that carries affiliate links. */
 export const AMAZON_DISCLOSURE = "As an Amazon Associate, TRADE HUSTL3 LLC earns from qualifying purchases.";
 
+export type ToolGrade = "G1" | "G2" | "G3";
+export const TOOL_GRADE_LABELS: Record<ToolGrade, string> = {
+  G1: "G1 · Starter-grade", G2: "G2 · Trade-grade", G3: "G3 · Professional-grade",
+};
 export type ToolPick = {
   /** Stable, unique, kebab-case; used in analytics. */
   id: string;
@@ -93,6 +99,12 @@ export type ToolPick = {
   featured?: boolean;
   /** Product identity/specification sources; prices and availability are not cached. */
   sources?: readonly string[];
+  proposedGrade?: ToolGrade;
+  gradeRationale?: string;
+  /** Separate from career stage; never treat a provisional grade as verified. */
+  editorialReview?: { grade: ToolGrade; score: number; evidence: string; verifiedOn: string; };
+  /** Retailer variant and exact tagged destination independently checked in the account. */
+  affiliateReview?: { asin: string; trackingId: string; verifiedOn: string; evidence: string; };
   /** ISO date the owner approved this pick; null keeps it a hidden draft. */
   approvedOn: string | null;
   /** ISO date the product identity and specifications were last checked. */
@@ -104,10 +116,10 @@ export type ToolPick = {
  * LHKNL’s product page links to the exact black two-pack ASIN. Its photo is
  * omitted until a usable product photo is cleared for publication.
  * The owner approved all 27 product selections on 2026-12-11. A product photo
- * still requires separate publication clearance. The hub, per-trade indexing,
- * and homepage gates only publish products with cleared images.
+ * still requires separate publication clearance. Editorial verification, photo
+ * rights and retailer attribution are independent publication gates.
  */
-export const TOOL_PICKS: readonly ToolPick[] = [
+const ORIGINAL_TOOL_PICKS: readonly ToolPick[] = [
   {
     id: "malco-mshc",
     name: "Malco C-RHEX Reversible Hex Driver",
@@ -125,7 +137,9 @@ export const TOOL_PICKS: readonly ToolPick[] = [
       alt: "Malco MSHC black reversible hex driver with red and yellow size rings",
       width: 600,
       height: 600,
-      source: "https://www.malcotools.com/product/malco-c-rhex-cleanable-reversible-magnetic-hex-driver-1-4-5-16-socket-with-2-shaft-length-mshc-single-pack/",
+      source: "https://www.malcotools.com/product/c-rhex-dual-sided-magnetic-hex-drivers/",
+      publicationApprovedOn: "2026-12-14",
+      permissionSource: "Recorded in home-product-photos.json: Malco marketing, website card; Malco_MSHC_CAT1.png supplied through MSHC Media Stack.",
     },
     approvedOn: "2026-12-09",
     lastCheckedOn: "2026-12-09",
@@ -148,7 +162,21 @@ export const TOOL_PICKS: readonly ToolPick[] = [
   ...ADDITIONAL_TOOL_PICKS,
 ];
 
-/** A trade page goes live with an approved product and cleared photo in every tier. */
+/** Reviewed placements are kept separate from historical selection records. */
+export const TOOL_PICKS: readonly ToolPick[] = ORIGINAL_TOOL_PICKS.map((pick) => {
+  const proposal = PROPOSED_PLACEMENTS[pick.id];
+  const archived = (photoAuthorizations.assets as Record<string, {src: string; source: string; width: number; height: number; sha256: string} | undefined>)[pick.asin];
+  // This fixed authorization snapshot covers only these exact archived files.
+  // The regression test binds each approved path to its recorded SHA-256.
+  const image = pick.image ?? (archived ? {
+    src: archived.src, source: archived.source, width: archived.width, height: archived.height,
+    alt: pick.name, publicationApprovedOn: photoAuthorizations.date,
+    permissionSource: photoAuthorizations.evidence + " " + photoAuthorizations.scope,
+  } : undefined);
+  return proposal ? { ...pick, image, placements: proposal.placements, proposedGrade: proposal.grade, gradeRationale: proposal.rationale } : { ...pick, image };
+});
+
+/** A trade page goes live with an editorially verified product in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
 /** The owner selected five starter essentials; keep each stage focused. */
 export const MAX_PICKS_PER_TIER = 5;
@@ -172,9 +200,47 @@ export function approvedPicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick
   return picks.filter((pick) => pick.approvedOn !== null);
 }
 
-/** Product selection approval does not grant rights to a manufacturer's photograph. */
+/** Preserve the already-live homepage photo and placement scope. Catalog-only
+ * owner photo authorization does not grant additional homepage affiliate links. */
+export function homepageApprovedPicks(): ToolPick[] {
+  return approvedPicks(ORIGINAL_TOOL_PICKS);
+}
+
+/** Owner selection, editorial quality, photo rights and affiliate attribution are separate gates. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+export function hasEditorialClearance(pick: ToolPick): boolean {
+  const review = pick.editorialReview;
+  return Boolean(pick.approvedOn && review && Object.hasOwn(TOOL_GRADE_LABELS, review.grade)
+    && Number.isFinite(review.score) && review.score >= 80 && review.score <= 100
+    && ISO_DATE.test(review.verifiedOn) && review.evidence.trim());
+}
+export function clearedProductPhoto(pick: ToolPick): ToolPick["image"] {
+  const image = pick.image;
+  return image?.publicationApprovedOn && ISO_DATE.test(image.publicationApprovedOn)
+    && image.permissionSource?.trim() && image.source.trim() && image.alt.trim()
+    && image.width > 0 && image.height > 0 ? image : undefined;
+}
 export function publishablePicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
-  return approvedPicks(picks).filter((pick) => Boolean(pick.image?.publicationApprovedOn && pick.image.permissionSource));
+  return picks.filter(hasEditorialClearance);
+}
+
+/** Account and site's eligibility must be documented before changing null.
+ * The existing tag is not proof that an account is approved or commissions accrue.
+ */
+export type AffiliateAccountReview = { trackingId: string; site: string; verifiedOn: string; evidence: string };
+export const AMAZON_ACCOUNT_REVIEW: AffiliateAccountReview | null = {
+  trackingId: AMAZON_STORE_ID, site: "tradehustl3.com", verifiedOn: "2026-12-18",
+  evidence: "Founder Zachary Ellis attested the tracking ID is active and tradehustl3.com is registered. Account status is founder-confirmed; Associates Central screenshot not independently inspected.",
+};
+export function verifiedAffiliateUrl(pick: ToolPick, placement: ToolPlacement, account: AffiliateAccountReview | null = AMAZON_ACCOUNT_REVIEW): string | undefined {
+  const review = pick.affiliateReview;
+  const tag = AMAZON_TRACKING_IDS[placement];
+  if (!hasEditorialClearance(pick) || !account || !review
+    || account.site !== "tradehustl3.com" || account.trackingId !== tag || review.trackingId !== tag
+    || !ISO_DATE.test(account.verifiedOn) || !account.evidence.trim()
+    || !ISO_DATE.test(review.verifiedOn) || !review.evidence.trim()
+    || review.asin !== pick.asin || !isValidAsin(review.asin)) return undefined;
+  return amazonProductUrl(pick.asin, placement);
 }
 
 export function picksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
@@ -235,6 +301,7 @@ export function catalogProblems(picks: readonly ToolPick[] = TOOL_PICKS): string
     if (pick.name.trim().length === 0) problems.push(`${pick.id}: missing name`);
     if (pick.image?.publicationApprovedOn && (!isoDate.test(pick.image.publicationApprovedOn) || !pick.image.permissionSource)) problems.push(`${pick.id}: cleared photos need a valid approval date and permission source`);
     if (pick.approvedOn !== null) {
+      if (pick.editorialReview && !hasEditorialClearance(pick)) problems.push(`${pick.id}: invalid editorial clearance`);
       if (!isoDate.test(pick.approvedOn)) problems.push(`${pick.id}: approvedOn must be YYYY-MM-DD`);
       if (pick.lastCheckedOn === null || !isoDate.test(pick.lastCheckedOn)) problems.push(`${pick.id}: approved picks need lastCheckedOn (YYYY-MM-DD)`);
       if (pick.why.trim().length < 40) problems.push(`${pick.id}: approved picks need a real "why" (40+ characters)`);
