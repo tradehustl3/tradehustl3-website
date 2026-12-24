@@ -197,10 +197,8 @@ test("the hub drops the older folded sections and groups guides and signups unde
   // All three signup forms stay: book sample, Top 10 guide, newsletter.
   for (const location of ["homepage_top_10_guide", "homepage_newsletter"]) assert.match(more, new RegExp(`data-cta-location="${location}"`));
   assert.match(more, /id="book-preview"/);
-  // The two catch-all folds, the duplicate quick start, book benefits and stage picker are gone.
-  // The tool-store card itself is live since the owner published picks Dec 22, 2026.
-  assert.match(html, /id="home-tools-title"/);
-  assert.doesNotMatch(html, /id="start-here"|id="lane-title"|Choose Your Path|data-location="hub_stage_picker"|id="resume-quick-start"|id="book-next-move"/);
+  // The two catch-all folds, the duplicate quick start, book benefits, second tools grid and stage picker are gone.
+  assert.doesNotMatch(html, /id="start-here"|id="lane-title"|Choose Your Path|data-location="hub_stage_picker"|id="resume-quick-start"|id="book-next-move"|id="home-tools-title"/);
   assert.doesNotMatch(html, /id="divisions-title"|Tools for your next career move|START WHERE YOU ARE/);
   // Schools, programs and employers keep a path through the footer.
   const footer = between(html, "<footer", "</footer>");
