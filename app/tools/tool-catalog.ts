@@ -13,8 +13,9 @@
  *   experience. No invented personal endorsements, prices, ratings or reviews.
  * - No prices anywhere on the site. Amazon prices change and Associates rules
  *   forbid showing stale ones; buttons say "Check price on Amazon".
- * - Use the exact product's photograph when available. Record its source;
- *   never substitute generated product photos or scrape Amazon image assets.
+ * - Use the exact product's photograph only when cleared for publication
+ *   (owner decision 2026-12-22). Otherwise cards show the original TRADE
+ *   HUSTL3 silhouette. Never scrape Amazon image assets.
  * - Amazon links go only through `amazonProductUrl`, so every link carries a tag.
  */
 import type { TradeFamilySlug } from "../resources/credential-library";
@@ -50,7 +51,7 @@ export const TOOL_STORE_TRADES: readonly ToolStoreTrade[] = Object.entries(TOOL_
   ...guide,
   slug: slug as ToolStoreTradeSlug,
   pageTitle: `${guide.name} Tools: Enter, Earn, Elevate | TRADE HUSTL3`,
-  description: `Plan your ${guide.name.toLowerCase()} tool kit by career stage. Explore starter essentials, working tools, and professional upgrades with TRADE HUSTL3.`,
+  description: `Plan your ${guide.name.toLowerCase()} tool kit by career stage: starter essentials, working tools and pro upgrades from TRADE HUSTL3.`,
   headline: `${guide.name} tools, by career stage.`,
 }));
 
@@ -103,9 +104,11 @@ export type ToolPick = {
  * The owner approved the Malco MSHC and rechargeable headlamp on 2026-12-09.
  * LHKNL’s product page links to the exact black two-pack ASIN. Its photo is
  * omitted until a usable product photo is cleared for publication.
- * The owner approved all 27 product selections on 2026-12-11. A product photo
- * still requires separate publication clearance. The hub, per-trade indexing,
- * and homepage gates only publish products with cleared images.
+ * The owner approved all 27 product selections on 2026-12-11. On 2026-12-22
+ * he directed approved picks to publish now with original TRADE HUSTL3
+ * silhouette images where no cleared product photo exists, holding three
+ * products (see additional-tool-picks.ts). A manufacturer photograph still
+ * requires separate publication clearance before it is shown.
  */
 export const TOOL_PICKS: readonly ToolPick[] = [
   {
@@ -148,7 +151,7 @@ export const TOOL_PICKS: readonly ToolPick[] = [
   ...ADDITIONAL_TOOL_PICKS,
 ];
 
-/** A trade page goes live with an approved product and cleared photo in every tier. */
+/** A trade page goes live with an approved product in every tier. */
 export const MIN_PICKS_PER_TIER = 1;
 /** The owner selected five starter essentials; keep each stage focused. */
 export const MAX_PICKS_PER_TIER = 5;
@@ -172,9 +175,19 @@ export function approvedPicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick
   return picks.filter((pick) => pick.approvedOn !== null);
 }
 
-/** Product selection approval does not grant rights to a manufacturer's photograph. */
+/** A cleared manufacturer photograph, when one exists, is preferred on the card. */
+export function clearedPhoto(pick: ToolPick): ToolPick["image"] | undefined {
+  return pick.image?.publicationApprovedOn && pick.image.permissionSource ? pick.image : undefined;
+}
+
+/**
+ * Owner decision 2026-12-22: approved picks publish now, using the original
+ * TRADE HUSTL3 silhouette where no cleared product photo exists. Approval
+ * still does not grant rights to a manufacturer's photograph — uncleared
+ * photos are never rendered (see clearedPhoto).
+ */
 export function publishablePicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {
-  return approvedPicks(picks).filter((pick) => Boolean(pick.image?.publicationApprovedOn && pick.image.permissionSource));
+  return approvedPicks(picks);
 }
 
 export function picksFor(trade: ToolStoreTradeSlug, tier: ToolTier, picks: readonly ToolPick[] = TOOL_PICKS): ToolPick[] {

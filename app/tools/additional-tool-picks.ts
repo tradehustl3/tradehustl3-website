@@ -79,7 +79,7 @@ export const ADDITIONAL_TOOL_PICKS: readonly ToolPick[] = [
     placements: placements({ elevate: ["plumbing"] }),
     why: "Add a dedicated straight pipe wrench when your work includes suitable threaded pipe. Choose the wrench size for the pipe and access; this is a gripping tool for pipe rather than finished fixture surfaces.",
     whoFor: "Plumbers working with threaded pipe", silhouette: "pipewrench", features: ["12-inch wrench", "Straight pattern", "Threaded-pipe work"],
-    sources: ["https://store.ridgid.com/us/en/parts/31015", "https://mprtools.com/products/ridgid-31015-model-12-heavy-duty-straight-pipe-wrench-12-inch-plumbing-wrench-red-small"], approvedOn: OWNER_APPROVED, lastCheckedOn: CHECKED,
+    sources: ["https://store.ridgid.com/us/en/parts/31015", "https://mprtools.com/products/ridgid-31015-model-12-heavy-duty-straight-pipe-wrench-12-inch-plumbing-wrench-red-small"], approvedOn: null /* held by owner Dec 22, 2026 — do not publish */, lastCheckedOn: CHECKED,
   },
   {
     id: "stanley-fatmax-25", name: "STANLEY FATMAX 25-Foot Tape Measure", brand: "STANLEY", model: "33-725", asin: "B00002PV66",
@@ -156,7 +156,7 @@ export const ADDITIONAL_TOOL_PICKS: readonly ToolPick[] = [
     placements: placements({ earn: ["commercial-driving"] }),
     why: "Add a dual-head gauge for compatible inner and outer tire valves. The selected listing measures 10–160 PSI; confirm the vehicle’s required pressures, valve access, and your fleet’s inspection procedure.",
     whoFor: "Drivers performing authorized tire inspections", silhouette: "gauge", features: ["Dual head", "10–160 PSI", "Single gauge"],
-    sources: ["https://www.amazon.com/dp/B000CONUJM", "https://www.acehardware.com/departments/automotive-rv-and-marine/tire-maintenance/tire-pressure-gauges/2023946"], approvedOn: OWNER_APPROVED, lastCheckedOn: CHECKED,
+    sources: ["https://www.amazon.com/dp/B000CONUJM", "https://www.acehardware.com/departments/automotive-rv-and-marine/tire-maintenance/tire-pressure-gauges/2023946"], approvedOn: null /* held by owner Dec 22, 2026 — do not publish */, lastCheckedOn: CHECKED,
   },
   {
     id: "noco-gb150", name: "NOCO Boost 12V Jump Starter", brand: "NOCO", model: "GB150", asin: "B015TKSSB8",
@@ -177,7 +177,7 @@ export const ADDITIONAL_TOOL_PICKS: readonly ToolPick[] = [
     placements: placements({ elevate: ["roadwork-heavy-equipment"] }),
     why: "Measure longer runs for job planning and quantity estimates with a feet-and-inches measuring wheel. Surface conditions affect a rolled measurement; use the specified survey or layout method for work requiring it.",
     whoFor: "Jobsite planning & outdoor measurements", silhouette: "tape", features: ["Feet + inches", "12½-inch wheel", "Mechanical counter"],
-    sources: ["https://www.keson.com/product/", "https://carpentersequip.com/best-measuring-wheels/"], approvedOn: OWNER_APPROVED, lastCheckedOn: CHECKED,
+    sources: ["https://www.keson.com/product/", "https://carpentersequip.com/best-measuring-wheels/"], approvedOn: null /* held by owner Dec 22, 2026 — do not publish */, lastCheckedOn: CHECKED,
   },
   {
     id: "autel-al519", name: "Autel AutoLink OBDII Code Reader", brand: "Autel", model: "AL519", asin: "B07PQH6HSQ",
