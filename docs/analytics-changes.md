@@ -3,6 +3,43 @@
 Record every change to what a tracked event means, so reports never compare
 periods with different definitions as if they were the same.
 
+## GA4: production only, QA exclusion, unique leads, purchase ledger (draft, not released)
+
+Draft for owner approval. Record the release date here; compare nothing across it.
+
+**Production only.** Before: any copy of the site, including GitHub browser tests on
+`127.0.0.1`, loaded the live GA4 tag (87 of 262 sessions, Dec 14-20). After: the tag and
+server-sent events run only on `tradehustl3.com`. Automated browsers are excluded too.
+Sessions will drop from the release date.
+
+**QA exclusion.** Before: `?th3_qa=1` covered one tab, so a sign-in link that opened a new
+tab was counted. After: it covers the whole browser for 12 hours through a first-party
+`th3_qa` cookie, which the server also enforces. `?th3_qa=0` ends it. Unmarked human QA
+still cannot be recognized.
+
+**Leads.** New event `lead_v2`: the first accepted, consented request per person across the
+book sample, Top 10 Trades, newsletter and program inquiries. `content_name` is the offer
+that came first. It starts at release with no backfill, so someone who signed up earlier
+counts once if they return. `generate_lead` and `book_sample_lead_v2` keep their meaning
+as diagnostics: never add them to `lead_v2`.
+
+**Purchases.** Every new paid order gets one row in `ga4_purchase_deliveries` saying whether
+its GA4 event was accepted, rejected, failed or could not be sent. GA4 still receives no
+refund events, and direct eBook sales are recorded as `no_ga_identity` because the Stripe
+payment link carries no GA identity. Revenue comes from Stripe, not GA4.
+
+Reconcile a complete window after release with
+`node tools/ga4/reconcile-purchases.mjs stripe.json ledger.json ga4.json`. The ledger file is
+the result rows of this read-only query:
+
+```sql
+SELECT order_ref, product, status FROM ga4_purchase_deliveries
+WHERE created_at >= '<window start, UTC>' AND created_at < '<window end, UTC>';
+```
+
+**Release:** export a D1 restore point, apply migration 0016, confirm both tables exist, then
+deploy. **Rollback:** roll back the code and leave both tables in place.
+
 ## HUSTL3 BOT small talk (December 2026)
 
 **Before:** "hey", "what's up" or "thanks" typed into the bot usually found no
@@ -381,3 +418,32 @@ to reverse the exclusion. This does not retroactively remove events from GA4.
 repository or retrieved context. No IDs are guessed or configured in this
 branch, and no production records have been modified. Supply and verify those
 three exact IDs before applying the production reporting configuration.
+
+
+## Candidate: verified Google performance event contract (2026-12-23)
+
+**Not deployed. No historical rewrite or backfill.** Compare only complete, audited post-cutover reporting windows; preserve historical raw D1, Stripe and GA4 data.
+
+| Metric | Canonical definition after approval/deployment | Exclude |
+| --- | --- | --- |
+| registrations | GA4 `account_registered`: server-only first successful verified account access, atomically claimed with existing nullable `users.last_login_at` in session issuance; consent/GPC/GA session required | Newsletter subscriptions; subsequent code or magic-link sign-ins; public funnel submissions; known smoke account |
+| resume_starts | GA4 `resume_start_v2`: actual guest or signed-in intake opened, at most once per browser session shared across the transition; first-party atomic claim before GA delivery | Homepage/trade marketing visibility and dedicated marketing page mount; legacy `resume_builder_start` is not intent |
+| leads | GA4 `book_sample_lead_v2` for actual seven-page sample acceptance, server-only claim per subscriber; other `generate_lead` resource/program events remain legacy diagnostics until their own durable dedupe is verified. General interest emits `newsletter_signup` not registration | Historical duplicate count, mere impressions, and unverified attribution; never call this unique customers. **HOLD:** per-instance browser dedupe does not prove durable server dedupe across reload/replay/new instances. |
+| sessions | GA4 production sessions with confirmed QA exclusion | Unassigned/internal imports or any cohort whose test exclusions are not proven |
+| purchase_events | GA4 `purchase` for first verified, settled paid Resume Builder Stripe webhook; existing order ID and consented checkout identity unchanged | Browser success page, synthetic purchase, refunded/failed order; GA4 event counts are not Stripe paid orders or revenue |
+
+Legacy A01 first-party `resume_builder_start` and `sign_up` rows keep their existing meanings. Going forward, the Worker forwards their optional analytics equivalents as `resume_entry_view` and `login` diagnostics. Do not combine old and new events to inflate the metric. Both diagnostics maintain legacy D1 delivery-outcome/result names for A01. The public funnel rejects server-only `account_registered`. All registration telemetry is optional and does not alter authentication success.
+
+### Required QA and production validation before numeric dashboard inclusion
+
+Native internal-traffic settings remain untouched. A private operator audit is required before declaring production-only reporting; a network-based internal traffic filter by itself is not evidence that every QA visit, other employee network, automation or untagged historical session is excluded.
+
+Candidate marks authorized QA on a dedicated browser tab opened from `?th3_qa=1` **before** the first page loads; it suppresses GA tag loads, direct GA event calls and browser-reported consent for Measurement Protocol and checkout attribution, and persists for that tab. Start a completely separate clean tab for other traffic; do not reuse a running analytics-enabled tab for QA. A native test property/stream is preferred for intentional end-to-end GA event verification. Never send test conversions into the production property. First-party records are retained for operational evidence (existing known smoke-account guards remain); this marker does not prove exclusion of unmarked sessions or retrospective GA data.
+
+The `/api/subscribe` handler still upserts subscribers by email and repeat accepted submissions still deliver normally. Migration 0015 adds only a nullable consented-analytics claim timestamp on the existing subscriber row. The actual seven-page sample branch claims once atomically and emits `book_sample_lead_v2` via consented GA identity; no raw email leaves the Worker. An opt-out, no GA session or smoke account does not consume the claim. A failed/ambiguous network send is not replayed, so the metric remains best-effort GA event count; verify native ingestion. Browser Meta lead behavior remains while browser GA lead emission is suppressed for this exact offer; no delivery, marketing or CRM workflow changes. Other offers/program requests still lack durable acceptance claims. **Keep dashboard `leads` unknown** until the agreed broader metric's remaining offers and native ingestion/exclusion gates are proven, or approve a narrower explicitly labeled book sample lead count.
+
+Collector must independently verify native filters and test procedure, compare audited GA4 event definitions with current code and 7/30-day complete property-timezone source rows, confirm matching native reporting and witnessed exclusions, and leave unknown when proof is missing. Exclude pre-cutover windows and no mixed legacy/canonical events. No fabricated zero. Existing historical dataset and QA IDs are retained. Purchase metrics require distinct transaction ID/reconciliation and no test orders; compare Stripe paid order ledger separately. The integration must remain HOLD for unverified counts; deployment approval and live verification are separate.
+
+### Additive schema release/rollback (owner approval only)
+
+Before deploy, verify the current D1 migration inventory and make a schema/backup evidence record. Apply only forward migration 0015 using the repository's normal migration procedure; verify the nullable column exists and all existing rows and delivery data remain intact (for example PRAGMA table_info and pre/post record counts). A code rollback to the preceding commit must leave this nullable column and claims in place: the old code ignores it. Never drop the column, reset its values or backfill old rows merely to retry an uncertain analytics delivery. Missing migration is fail-closed for the new canonical event only; fulfillment remains unchanged. Test against the isolated database and verify native GA ingestion without creating a real customer conversion.

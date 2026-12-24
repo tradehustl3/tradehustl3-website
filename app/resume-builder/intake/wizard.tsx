@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleResume } from "../sample-resume";
 import { brandText } from "../../brand-text";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Hustl3Bot } from "../hustl3-bot";
@@ -24,10 +25,10 @@ import {
   emptyRole,
   emptyWizardData,
   fieldValueHasContent,
+  draftBody,
   fromIntake,
   roleDates,
   roleHasContent,
-  toIntake,
   type WizardData,
 } from "./wizard-data";
 import {
@@ -45,11 +46,12 @@ import {
   type UploadedResumeIssue,
 } from "./resume-upload";
 
-import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
+import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS, writeResumeDraft } from "./draft-save";
 import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type GuestDraft } from "./guest-draft";
 import { EmailCodeSignIn } from "../email-code-sign-in";
 import { trackResumeGuestIntakeStarted, trackResumeGuestStepViewed, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
+import { guestStepsUnchanged, type WizardHandoff } from "../interview/interview-handoff";
 
 type User = { email: string; fullName: string | null };
 type ResumeStatus = {
@@ -85,7 +87,17 @@ function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolean) => void } = {}) {
+export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
+  onGuestChange?: (guest: boolean) => void;
+  /** Answers from the Interview session (#462). Read once, when the wizard first loads. */
+  handoff?: WizardHandoff;
+  /**
+   * A guest who came from the Interview session saved with their email. Returns
+   * true when the interview takes over again (work history and contact, #463).
+   */
+  onGuestSaved?: (resumeId: string) => boolean;
+} = {}) {
+  const [handoffAtMount] = useState(handoff);
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
   // Signed-out visitor working the first steps before saving with an email code.
@@ -117,17 +129,12 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   const saveSequence = useRef(0);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [draftSaver] = useState(() => createDraftSaver(async (serialized, id) => {
-    const response = await fetch(id ? `/api/resume-builder/resumes/${encodeURIComponent(id)}` : "/api/resume-builder/resumes", {
-      method: id ? "PUT" : "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: serialized,
-    });
-    const result = await response.json() as { resumeId?: string; message?: string };
-    if (!response.ok || !result.resumeId) throw new Error(result.message || "We could not save your progress.");
-    setResumeId(result.resumeId);
+    const savedId = await writeResumeDraft(serialized, id);
+    setResumeId(savedId);
     const url = new URL(window.location.href);
-    url.searchParams.set("resume_id", result.resumeId);
+    url.searchParams.set("resume_id", savedId);
     window.history.replaceState(null, "", url.toString());
-    return result.resumeId;
+    return savedId;
   }));
   const dataRef = useRef(data);
   useEffect(() => {
@@ -147,6 +154,14 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           // Guest start: work the trade and experience steps in this browser,
           // then save with the email code. Nothing reaches the server until then.
           if (!active) return;
+          if (handoffAtMount) {
+            // The interview already counted this guest start; continue from its answers.
+            setGuest(true);
+            setData(handoffAtMount.data);
+            setStep(handoffAtMount.step);
+            if (handoffAtMount.openSavePrompt) openSavePrompt("continue");
+            return;
+          }
           const saved = loadGuestDraft();
           const guestData = applyGuestDraft(emptyWizardData(), saved);
           const guestTrade = requestedTrade ?? (saved?.trade || null) ?? recallIntakeTrade();
@@ -168,6 +183,21 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         setGuest(false);
         trackResumeIntakeStarted();
 
+        if (handoffAtMount) {
+          const fromInterview: WizardData = {
+            ...handoffAtMount.data,
+            // The name typed on the interview's contact card wins; the account name fills a blank.
+            contact: { ...handoffAtMount.data.contact, fullName: handoffAtMount.data.contact.fullName || (account.user.fullName ?? "") },
+          };
+          clearGuestDraft();
+          clearIntakeTrade();
+          setData(fromInterview);
+          setResumeId(handoffAtMount.resumeId);
+          setStep(Math.min(handoffAtMount.step, LAST_STEP));
+          // Saves go to the draft the interview created (PUT), or create one (POST).
+          draftSaver.hydrate(handoffAtMount.resumeId, "");
+          return;
+        }
         let nextData = emptyWizardData();
         nextData.contact.fullName = account.user.fullName ?? "";
         // Answers from a guest start (for example, signed in through the email link instead of the code).
@@ -217,7 +247,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             ? `We pulled your resume. ${issueCount} item${issueCount === 1 ? "" : "s"} need your confirmation before you continue.`
             : "We pulled the information from your resume. Nothing needs to be re-entered.");
         }
-        draftSaver.hydrate(existingId, existingId ? JSON.stringify(buildBody(nextData, account.user.email)) : "");
+        draftSaver.hydrate(existingId, existingId ? JSON.stringify(draftBody(nextData, account.user.email)) : "");
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "We could not load your workspace.");
       } finally {
@@ -227,6 +257,8 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     return () => {
       active = false;
     };
+    // openSavePrompt only sets state and records analytics; the load runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftSaver]);
 
   const update = useCallback((patch: Partial<WizardData> | ((prev: WizardData) => WizardData)) => {
@@ -245,7 +277,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     const sequence = ++saveSequence.current;
     setSaveState("saving");
     try {
-      const id = await draftSaver.save(JSON.stringify(buildBody(next, user.email)));
+      const id = await draftSaver.save(JSON.stringify(draftBody(next, user.email)));
       if (sequence === saveSequence.current) { setSaveState("saved"); setError(""); }
       return id;
     } catch (saveError) {
@@ -355,7 +387,10 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
       setSavePrompt(null);
       if (reason === "continue") {
         const target = Math.min(GUEST_STEP_LIMIT, LAST_STEP);
-        if (!await persistLatest(target)) return;
+        const savedId = await persistLatest(target);
+        if (!savedId) return;
+        // Back to the interview only if nothing was changed here first, so no edit is lost.
+        if (handoffAtMount && guestStepsUnchanged(handoffAtMount.data, dataRef.current) && onGuestSaved?.(savedId)) return;
         resetStepUi();
         setStep(target);
         return;
@@ -944,18 +979,13 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           onClick={startFromScratch} disabled={importBusy}>
           Start from scratch
         </button>
-        <p className="rb-section-hint">Answer a few guided questions about your trade and field experience.</p>
+        <p className="rb-section-hint">Choose your trade, then tell us about your experience.</p>
       </>
     );
 
     return (
       <>
         <h1 ref={headingRef} tabIndex={-1}>How do you want to start?</h1>
-        <p className="rb-wiz-lead">
-          {guest
-            ? "Start from scratch with the guided intake, no email needed yet. Or save with your email and upload the resume you already have."
-            : "Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake."}
-        </p>
         <div className="rb-start-grid">
           <section className="rb-start-upload" aria-labelledby="upload-title">
             {/* Guests start from scratch first: it needs no email, while upload does. */}
@@ -965,8 +995,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               <div className="rb-upload-zone rb-guest-upload">
                 <strong id="upload-title">Upload your existing resume</strong>
                 <p>
-                  Save your progress with your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
-                  history, dates, trade direction, skills, certifications, and education, and shows only what needs fixing.
+                  Verify your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT fills in your details for you to review.
                 </p>
                 <button type="button" className="rb-button rb-button-secondary" onClick={() => openSavePrompt("upload")}>
                   Save and upload resume
@@ -1032,6 +1061,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             )}
             {guest ? null : <p className="rb-or-divider"><span>OR</span></p>}
             {guest ? null : scratchChoice}
+            <SampleResume />
           </section>
 
           <section className="rb-start-trades" aria-labelledby="trade-select-title">
@@ -1365,15 +1395,6 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
 }
 
 // ============================================================ subcomponents
-
-function buildBody(data: WizardData, email: string) {
-  return {
-    trade: data.trade,
-    title: data.targetJob.title.trim() || (data.trade ? `${data.trade} Resume` : ""),
-    targetJobPosting: data.targetJob.posting.trim(),
-    intake: toIntake(data, email),
-  };
-}
 
 function meaningfulIntakeText(value: string, minimumWords = 2): boolean {
   return value.trim().split(/\s+/).filter(Boolean).length >= minimumWords;

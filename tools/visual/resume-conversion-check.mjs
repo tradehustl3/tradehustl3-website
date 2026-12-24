@@ -37,6 +37,10 @@ try {
       const item = pending.get(message.id); pending.delete(message.id); clearTimeout(item.timeout);
       if (message.error) item.reject(new Error(message.error.message)); else item.resolve(message.result);
     }
+    if (message.method === "Network.responseReceived" && /pdf|layout-sample/.test(message.params.response.url)) {
+      const { url, status, mimeType } = message.params.response;
+      console.log("Local preview asset", new URL(url).pathname, status, mimeType);
+    }
     if (message.method === "Network.requestWillBeSent") {
       const request = message.params.request;
       if (request.url.startsWith(baseUrl) && request.url.includes("/api/") && request.method !== "GET") writes.push(request);
@@ -76,6 +80,24 @@ try {
   await mkdir(outDir, { recursive: true });
   await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable");
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+
+  if (!before) {
+    for (const width of [320, 390, 412, 1440]) {
+      await send("Emulation.setDeviceMetricsOverride", { width, height: width > 720 ? 900 : 844, deviceScaleFactor: 1, mobile: width <= 720 });
+      await navigate("/resume-builder/review?resume_id=layout-sample");
+      await waitFor(`document.querySelector('.rb-preview-panel canvas[data-drawn="true"]')`);
+      await screenshot(`resume-review-${width}`);
+      const bounds = await evaluate(`document.querySelector('.rb-preview-panel canvas').getBoundingClientRect().toJSON()`);
+      console.log("Review sheet", width, bounds);
+      check(`${width}px first resume sheet visible and fitted`, bounds.top >= 0 && bounds.top < 690 && bounds.width > 0 && bounds.left >= 0 && bounds.right <= width + 1);
+      check(`${width}px review fits viewport`, await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"));
+      check(`${width}px single page keeps zoom without redundant page arrows`, await evaluate(`document.querySelectorAll('.rb-pdf-controls button').length === 3`));
+      await evaluate(`document.querySelector('.rb-review-jumps a').click()`);
+      await waitFor(`location.hash === '#review-settings'`);
+      await evaluate(`document.querySelector('.rb-adjust summary').click()`);
+      check(`${width}px customization opens without overflow`, await evaluate("document.querySelector('.rb-adjust').open && document.documentElement.scrollWidth <= innerWidth + 1"));
+    }
+  }
 
   for (const width of [320, 360, 390, 430, 1440]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: width > 720 ? 900 : 844, deviceScaleFactor: 1, mobile: width <= 720 });
@@ -117,7 +139,8 @@ try {
     await navigate("/resume-builder/start");
     // Require both styles and hydration, including completion of the account
     // lookup, so an unstyled SSR page can never masquerade as visual evidence.
-    await waitFor("getComputedStyle(document.querySelector('.rb-start-value-row')).display === 'grid'");
+    const layout = width <= 720 ? ".rb-start-value-row" : ".rb-start-card";
+    await waitFor(`getComputedStyle(document.querySelector('${layout}')).display === 'grid'`);
     await waitFor("document.querySelector('.rb-account-form button')?.disabled === false");
     await screenshot(`start-${width}`);
     if (!before) {
@@ -139,6 +162,12 @@ try {
     await navigate("/resume-builder/intake");
     await waitFor("document.querySelector('.rb-start-upload button')");
     await screenshot("guest-intake-mobile");
+    await evaluate("document.querySelector('.rb-start-upload .rb-sample-open').focus(); document.activeElement.click()");
+    await waitFor("document.querySelector('.rb-sample-dialog').open");
+    check("intake sample fits the phone", await evaluate("document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.rb-sample-dialog').scrollWidth <= document.querySelector('.rb-sample-dialog').clientWidth + 1"));
+    await evaluate("document.querySelector('.rb-sample-dialog-heading button').click()");
+    await waitFor("!document.querySelector('.rb-sample-dialog').open");
+    check("closing the intake sample restores focus", await evaluate("document.activeElement.matches('.rb-sample-open')"));
     check("guest Account never shows completed", await evaluate("document.querySelector('.rb-steps li').classList.contains('rb-step-pending')"));
     check("guest has scratch before upload and no file/contact controls", await evaluate(`(() => { const buttons = [...document.querySelectorAll('.rb-start-upload button')].map(el => el.textContent.trim()); return buttons[0] === 'Start from scratch' && buttons[1] === 'Save and upload resume' && !document.querySelector('input[type=file], input[autocomplete=name]'); })()`));
     await evaluate("document.querySelector('.rb-trade-card').click()"); await sleep(100);

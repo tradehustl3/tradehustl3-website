@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,14 +7,14 @@ import { homeBodyFont, homeDisplayFont } from "../home-fonts";
 import { HUB_OG_IMAGE, SITE_NAME, SITE_URL } from "../site";
 import { ToolSilhouette, type ToolName } from "../tool-silhouettes";
 import {
-  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, TOOL_GRADE_LABELS, clearedProductPhoto, verifiedAffiliateUrl, approvedPicks, publishablePicks,
+  AMAZON_DISCLOSURE, TOOL_STORE_TRADES, TOOL_TIERS, TOOL_GRADE_LABELS, clearedProductPhoto, verifiedAffiliateUrl, approvedPicks,
   isTradeLive, picksFor, reviewPicksFor, toolCatalogReviewEnabled, toolStorePath, toolStoreTrade,
   type ToolPick, type ToolPlacement, type ToolStoreTradeSlug, type ToolTier,
 } from "./tool-catalog";
 import styles from "./tool-store.module.css";
 import { SAFETY_CHECKLIST, studentPilotGuide } from "./student-pilot-guides";
 import { kitAllocationTotal, studentKitForReview } from "./student-school-ready-kits";
-import { catalogDisplayPhoto } from "./catalog-display-photo";
+import { catalogDisplayPhoto, catalogSelectedPicks, catalogPhotoHoldReason } from "./catalog-display-photo";
 
 const HUB_TITLE = "Trade School Tools & Apprentice Tool Guide | TRADE HUSTL3";
 const HUB_DESCRIPTION = "Plan a skilled-trades tool kit by trade and career stage, with safety-first student checklists, school-list examples and optional professional upgrades.";
@@ -62,26 +62,15 @@ function Disclosure({ live }: { live: boolean }) {
   return (
     <aside className={styles.disclosure} id="affiliate-disclosure" aria-label="About our tool recommendations">
       <strong>Clear recommendations. Clear relationships.</strong>
-      <p>{live ? AMAZON_DISCLOSURE + " Retailers handle payment, shipping, and returns. " : "Specific product picks are being reviewed. These free checklists help you plan your kit today. "}When affiliate links are available, we may earn a commission from qualifying purchases at no extra cost to you.</p>
+      <p>{AMAZON_DISCLOSURE} {live ? "Retailers handle payment, shipping, and returns. " : "These informational picks and photos are separate from verified retailer links. "}When affiliate links are available, we may earn a commission from qualifying purchases at no extra cost to you.</p>
     </aside>
   );
 }
 function StoreFooter() {
   return (
-    <>
-    <SiteSignature />
-    <footer data-th3-footer="" className={styles.footer}>
-      <div className={styles.footerInner}>
-        <div><Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i></Link><p>Built by Hustle, Backed by Trades</p><span>ENTER • EARN • ELEVATE</span></div>
-        <nav aria-label="Footer links">
-          <Link href="/book">Book &amp; Teacher’s Guide</Link><Link href="/resources">Free career resources</Link>
-          <Link href="/tools#affiliate-disclosure">Affiliate disclosure</Link><Link href="/contact">Support</Link>
-          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
-        </nav>
-      </div>
-      <p className={styles.legal}>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Built for the people who build, maintain, repair, and move America</p>
-    </footer>
-    </>
+    <ResourceFooter>
+        <Link href="/tools#affiliate-disclosure">Affiliate disclosure</Link>
+      </ResourceFooter>
   );
 }
 function PickCard({ pick, placement, location, review = false, trade, tier }: { pick: ToolPick; placement: ToolPlacement; location: string; review?: boolean; trade?: ToolStoreTradeSlug; tier?: ToolTier }) {
@@ -95,7 +84,7 @@ function PickCard({ pick, placement, location, review = false, trade, tier }: { 
   return (
     <article data-th3-card="" className={styles.catalogPick} data-product-id={pick.id}>
       <div className={styles.catalogProductPhoto}>
-        {photo ? <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 44vw, (max-width: 1120px) 30vw, 280px" /> : <span className={styles.photoPending}>Exact product photo pending</span>}
+        {photo ? <Image src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} sizes="(max-width: 760px) 44vw, (max-width: 1120px) 30vw, 280px" /> : <span className={styles.photoPending}>{catalogPhotoHoldReason(pick) ?? "Exact product photo pending"}</span>}
         {review && photo?.status === "candidate" && <span className={styles.photoReviewLabel}>Photo for owner review</span>}
       </div>
       <div className={styles.catalogProductCopy}>
@@ -117,7 +106,7 @@ function PickCard({ pick, placement, location, review = false, trade, tier }: { 
   );
 }
 function CatalogPicks({ review = false }: { review?: boolean }) {
-  const picks = review ? approvedPicks() : publishablePicks();
+  const picks = review ? approvedPicks() : catalogSelectedPicks();
   const hasLinks = !review && picks.some((pick) => verifiedAffiliateUrl(pick, "tools_hub"));
   if (picks.length === 0) return null;
   return (
@@ -144,7 +133,7 @@ function CatalogSafetyNotice() {
   return <aside className={styles.catalogSafetyNotice}><strong>Safety First</strong><p>Follow your school&apos;s or employer&apos;s tool list and use required protection.</p><a href="#safety">Safety guide</a></aside>;
 }
 function TierSection({ trade, tier, review = false }: { trade: ToolStoreTradeSlug; tier: (typeof TOOL_TIERS)[number]; review?: boolean }) {
-  const picks = review ? reviewPicksFor(trade, tier.id) : picksFor(trade, tier.id, publishablePicks());
+  const picks = review ? reviewPicksFor(trade, tier.id) : picksFor(trade, tier.id, catalogSelectedPicks());
   return (
     <section className={styles.catalogSection} id={`stage-${tier.id}`} data-tier={tier.id} aria-labelledby={`tier-${tier.id}`}>
       <div className={styles.catalogStageHeading}><div><p>{tier.label}</p><h2 id={`tier-${tier.id}`}>{tier.question}</h2></div><span>{picks.length} {picks.length === 1 ? "product" : "products"}</span></div>
@@ -257,8 +246,8 @@ function Stages() {
 
 export function ToolStoreHub() {
   const review = toolCatalogReviewEnabled();
-  const live = publishablePicks().length > 0;
-  const hasLinks = !review && publishablePicks().some((pick) => verifiedAffiliateUrl(pick, "tools_hub"));
+  const live = catalogSelectedPicks().length > 0;
+  const hasLinks = !review && catalogSelectedPicks().some((pick) => verifiedAffiliateUrl(pick, "tools_hub"));
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath()}#webpage`,
     url: `${SITE_URL}${toolStorePath()}`, name: HUB_TITLE, description: HUB_DESCRIPTION, isPartOf: { "@id": `${SITE_URL}/#website` },
@@ -286,10 +275,10 @@ export function ToolStoreHub() {
             <span className={styles.tradeKicker}>{trade.focus}</span>
             <h3>{trade.name}</h3>
             <ul className={styles.tradeStages}>{TOOL_TIERS.map((tier) => {
-              const picks = review ? reviewPicksFor(trade.slug, tier.id) : picksFor(trade.slug, tier.id, publishablePicks());
+              const picks = review ? reviewPicksFor(trade.slug, tier.id) : picksFor(trade.slug, tier.id, catalogSelectedPicks());
               return <li key={tier.id}><b>{tier.label}</b><span>{picks[0]?.name ?? tier.question}</span></li>;
             })}</ul>
-            <span className={styles.tradeLink}>{review || isTradeLive(trade.slug) ? "Explore all three stages" : "Explore the starter guide"} <span aria-hidden="true">→</span></span>
+            <span className={styles.tradeLink}>{review || catalogSelectedPicks().some((pick) => pick.placements.some((p) => p.trade === trade.slug)) ? "Explore all three stages" : "Explore the starter guide"} <span aria-hidden="true">→</span></span>
           </Link>
         ))}</div>
       </section>
@@ -300,7 +289,7 @@ export function ToolStoreHub() {
         <div>
           <details><summary>What tools does a new HVAC helper need?</summary><p>Ask for the employer’s tool list before buying. Start with basic hand tools, a tape measure, and a work light if they’re not provided. Wait on specialty meters and gauges until you know what the job requires and how to use them.</p></details>
           <details><summary>Do I need a full tool set to get started?</summary><p>Start with your school or employer’s requirements and what they provide. Buy the essentials for your assigned work, then add tools as you learn and your responsibilities grow.</p></details>
-          <details><summary>How do I buy a tool?</summary><p>{hasLinks ? "Use the Check price on Amazon button on eligible products. The retailer handles current pricing, checkout, shipping and returns." : "Specific product recommendations and shopping links are being finalized."} The book and Resume Builder are available now.</p></details>
+          <details><summary>How do I buy a tool?</summary><p>{hasLinks ? "Use the Check price on Amazon button on eligible products. The retailer handles current pricing, checkout, shipping and returns." : "These selected tools are an informational catalog. Retailer links will appear after exact destinations are verified."} The book and Resume Builder are available now.</p></details>
           <details><summary>How are tool recommendations chosen?</summary><p>The guides combine Zachary Ellis’s HVAC and facilities maintenance background with product specifications and task-based research for other trades. Specific product picks are reviewed before publication. Choose tools suited to your tasks, required training, and workplace procedures.</p></details>
         </div>
       </section>
@@ -312,10 +301,9 @@ export function ToolStoreHub() {
 export function ToolStoreTradePage({ slug }: { slug: ToolStoreTradeSlug }) {
   const trade = toolStoreTrade(slug);
   const review = toolCatalogReviewEnabled();
-  const live = isTradeLive(slug);
-  const showPicks = live || review;
+  const showPicks = review || catalogSelectedPicks().some((pick) => pick.placements.some((p) => p.trade === slug));
   const pilot = studentPilotGuide(slug);
-  const hasLinks = !review && live && publishablePicks().some((pick) => pick.placements.some((p) => p.trade === slug) && verifiedAffiliateUrl(pick, "tools_trade_page"));
+  const hasLinks = !review && catalogSelectedPicks().some((pick) => pick.placements.some((p) => p.trade === slug) && verifiedAffiliateUrl(pick, "tools_trade_page"));
   const structuredData = {
     "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${SITE_URL}${toolStorePath(slug)}#webpage`,
     url: `${SITE_URL}${toolStorePath(slug)}`, name: pilot?.title ?? trade.pageTitle, description: pilot?.answer ?? trade.description, isPartOf: { "@id": `${SITE_URL}/#website` },

@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReviewForm } from "./review-form";
@@ -30,11 +30,7 @@ export default function ReviewsPage() {
 
       <ReviewForm />
 
-      <SiteSignature />
-      <footer data-th3-footer="" className={styles.footer}>
-        <p>TRADE <i className="brand-hustl3">HUSTL3</i> LLC · Atlanta, Georgia</p>
-        <div><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/contact">Support</Link></div>
-      </footer>
+      <ResourceFooter />
     </main>
   );
 }

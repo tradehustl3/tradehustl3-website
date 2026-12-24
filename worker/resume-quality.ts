@@ -1,4 +1,5 @@
 import type { GeneratedResume, ResumeCertification, ResumeExperience } from "./resume-documents";
+import { factLines, isPlaceholderLine, withoutPlaceholder, stripPlaceholderLines } from "./resume-placeholders";
 import { overlappingRoleDates } from "./resume-experience-claims";
 
 export type FactProvenance = "upload" | "guided_intake" | "user_edit";
@@ -124,7 +125,11 @@ function textList(value: unknown, maxItems = 80): string[] {
   return Array.from(new Set(value.map((item) => text(item, 240)).filter(Boolean))).slice(0, maxItems);
 }
 
-function normalized(value: string): string {
+/**
+ * Lower-case words separated by single spaces, for comparing claims. Also turns
+ * "ten" and "thirty" into digits so "OSHA ten" matches "OSHA 10".
+ */
+export function normalized(value: string): string {
   return value.toLowerCase()
     .replace(/\bten\b/g, "10")
     .replace(/\bthirty\b/g, "30")
@@ -148,11 +153,14 @@ type ResumeIdentity = {
 
 // Title and trade labels are compared singular/plural-insensitively so
 // "Facilities" and "Facility Maintenance" match the same identity.
+/** One normalized word in singular form: "facilities" → "facility", "units" → "unit". */
+export function singularWord(word: string): string {
+  return word.length > 4 && word.endsWith("ies") ? `${word.slice(0, -3)}y`
+    : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+
 function identityKey(value: string): string {
-  return normalized(value).split(" ")
-    .map((word) => word.length > 4 && word.endsWith("ies") ? `${word.slice(0, -3)}y`
-      : word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word)
-    .join(" ");
+  return normalized(value).split(" ").map(singularWord).join(" ");
 }
 
 // Trade / department labels. Standalone, "Plumbing" or "Electrical" can be a real
@@ -165,7 +173,11 @@ const TRADE_LABEL_KEYS = new Set([
 ].map(identityKey));
 
 // A segment whose final word is a role noun is a job title, not a capability.
-const ROLE_NOUN_RE = /\b(?:technician|tech|mechanic|supervisor|manager|foreman|forewoman|foreperson|superintendent|electrician|plumber|pipefitter|fitter|steamfitter|carpenter|welder|fabricator|installer|operator|engineer|specialist|director|lead|helper|apprentice|journeyman|journeyperson|laborer|labourer|custodian|janitor|porter|millwright|estimator|inspector|coordinator|administrator|assistant|associate|worker|handyman)\s*(?:i{1,3}|iv|[1-4])?$/;
+/** Words that make a phrase a job title. */
+export const ROLE_NOUNS: readonly string[] = [
+  "technician", "tech", "mechanic", "supervisor", "manager", "foreman", "forewoman", "foreperson", "superintendent", "electrician", "plumber", "pipefitter", "fitter", "steamfitter", "carpenter", "welder", "fabricator", "installer", "operator", "engineer", "specialist", "director", "lead", "helper", "apprentice", "journeyman", "journeyperson", "laborer", "labourer", "custodian", "janitor", "porter", "millwright", "estimator", "inspector", "coordinator", "administrator", "assistant", "associate", "worker", "handyman",
+];
+const ROLE_NOUN_RE = new RegExp(`\\b(?:${ROLE_NOUNS.join("|")})\\s*(?:i{1,3}|iv|[1-4])?$`);
 
 // Separators that join header identity ("Title | Trade", "Title · Trade", "Trade / Title").
 const IDENTITY_SEPARATOR_RE = /\s*[|·•▪◦●/]\s*|\s+[—–-]\s+/;
@@ -412,12 +424,13 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
   const provenance = sourceProvenance(root);
   const roles = Array.isArray(root.experience)
     ? root.experience.map(record).flatMap((role, sourceIndex) => {
-      const jobTitle = text(role.jobTitle, 160);
-      const bullets = roleBullets(role);
+      // Template placeholders ("Job Title", "Company Name") are not facts.
+      const jobTitle = withoutPlaceholder(text(role.jobTitle, 160));
+      const bullets = roleBullets(role).filter((bullet) => !isPlaceholderLine(bullet));
       if (!jobTitle && !bullets.length) return [];
       return [{
         sourceIndex,
-        employer: text(role.employer, 160),
+        employer: withoutPlaceholder(text(role.employer, 160)),
         jobTitle,
         location: text(role.location, 120),
         startDate: text(role.startDate, 50),
@@ -442,16 +455,17 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
   };
   const identity = {
     contact: {
-      fullName: text(contact.fullName, 120),
-      email: text(contact.email, 254).toLowerCase(),
-      phone: text(contact.phone, 80),
-      location: text(contact.cityState, 160),
+      fullName: withoutPlaceholder(text(contact.fullName, 120)),
+      email: withoutPlaceholder(text(contact.email, 254)).toLowerCase(),
+      phone: withoutPlaceholder(text(contact.phone, 80)),
+      location: withoutPlaceholder(text(contact.cityState, 160)),
     },
     // Explicit target title first; otherwise the most recent verified job title.
     targetTitle: text(targetJob.title, 120)
       || supportedTitle(text(targetTitle, 120))
       || roles.find((role) => role.jobTitle)?.jobTitle
-      || text(targetTitle, 120),
+      // A record title such as "Facilities Maintenance Resume" names the document, not a job.
+      || text(targetTitle, 120).replace(/\s*\bresume$/i, ""),
   };
   const trade = text(root.trade, 120) || text(tradeTrack, 120);
   const skillList = (values: string[]) => values.flatMap((value) => competencySegments(value, { ...identity, roles }, trade));
@@ -474,7 +488,8 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
       ...splitClaims(root.additionalDetails),
     ])),
     education: text(root.education, 2_500),
-    sourceResumeText: typeof root.sourceResumeText === "string" ? root.sourceResumeText.trim().slice(0, 100_000) : "",
+    // Blank-template lines ("YOUR NAME", "Describe your responsibilities here") are not evidence.
+    sourceResumeText: typeof root.sourceResumeText === "string" ? stripPlaceholderLines(root.sourceResumeText.slice(0, 100_000)) : "",
     metrics: numericClaims(metricSource),
     provenance,
   };
@@ -529,7 +544,8 @@ export function assessIntakeSubstance(intake: unknown, targetTitle = ""): Intake
   const hasTraining = meaningfulEvidence(source.education, 2);
   const hasNarrative = source.narrativeFacts.some((fact) =>
     !experienceLevelOnly(fact) && meaningfulEvidence(fact));
-  const uploadWords = normalized(source.sourceResumeText).split(" ").filter(Boolean).length;
+  // Headings and template lines are not resume content; count only fact lines.
+  const uploadWords = normalized(factLines(source.sourceResumeText).join(" ")).split(" ").filter(Boolean).length;
   const hasSourceResume = source.sourceResumeText.length >= 80 && uploadWords >= 12;
 
   const anchors = [
@@ -607,7 +623,7 @@ const CREDENTIAL_FILLER = new Set([
   "section", "hour", "hours", "hr", "technician", "tech", "program", "training", "trained", "completion", "completed",
   "course", "outreach", "credential", "holder", "valid", "current", "active", "and", "of", "the", "in", "for", "with",
 ]);
-const CREDENTIAL_WORDS = new Set(["certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence", "endorsement", "endorsements"]);
+export const CREDENTIAL_WORDS: ReadonlySet<string> = new Set(["certification", "certifications", "certificate", "certified", "cert", "card", "license", "licensed", "licence", "endorsement", "endorsements"]);
 const CREDENTIAL_MARKERS = new Set(["osha", "epa", "cdl", "nate", "nccer", "cwi", "cco", "camt", "hazmat", "twic", "608", "609", "journeyman"]);
 const CREDENTIAL_DETAIL = new Set([
   "universal", "type", "i", "ii", "iii", "iv", "class", "a", "b", "c", "d", "core", "specialty", "journeyman", "master",
@@ -635,11 +651,16 @@ function heldCredentialTexts(sourceResumeText: string): string[] {
 
 type CredentialEvidence = { text: string; tokens: Set<string>; structured: boolean };
 
+/** A credential the customer entered directly, as evidence. */
+function structuredEvidence(text: string): CredentialEvidence {
+  return { text, tokens: new Set(normalized(text).split(" ")), structured: true };
+}
+
 function credentialEvidence(source: CanonicalSourceRecord, includeInProgress = false): CredentialEvidence[] {
   // Education the customer entered ("HVAC Technical Certificate — Sample College") also states a credential.
   const structured = [...sourceCredentialList([...source.certifications, ...source.licenses, ...source.safety]), source.education]
     .filter(Boolean)
-    .map((text) => ({ text, tokens: new Set(normalized(text).split(" ")), structured: true }));
+    .map(structuredEvidence);
   const uploadedParts = includeInProgress
     ? (source.sourceResumeText ?? "").split(/\n|;|•|\||\.\s/)
     : heldCredentialTexts(source.sourceResumeText ?? "");
@@ -741,6 +762,14 @@ export function unsupportedCredentialPhrases(text: string, evidence: readonly st
   return unsupported;
 }
 
+/**
+ * The same credential rule for things the Customer stated directly (Interview
+ * session answers), which count as structured evidence.
+ */
+export function credentialMentionSupportedByStatements(claim: string, statements: readonly string[]): boolean {
+  return credentialMentionSupportedBy(claim, statements.filter(Boolean).map(structuredEvidence), IN_PROGRESS.test(claim));
+}
+
 function credentialMentionSupportedBy(claim: string, evidence: CredentialEvidence[], inProgress: boolean): boolean {
   const tokens = normalized(claim).split(" ").filter(Boolean);
   const saysCredential = tokens.some((token) => CREDENTIAL_WORDS.has(token));
@@ -781,7 +810,7 @@ function significantWords(value: string): string[] {
  * of significantWords ("TIG" vs "SMAW", "PLC", "RTU"). Each one in a claim must
  * appear in the evidence itself.
  */
-const TRADE_ACRONYMS = new Set([
+export const TRADE_ACRONYMS: ReadonlySet<string> = new Set([
   "tig", "mig", "plc", "plcs", "cnc", "vfd", "vfds", "bas", "bms", "rtu", "rtus", "ahu", "ahus", "fcu", "fcus",
   "mep", "nec", "cdl", "ups", "hmi", "dcs", "scada", "smaw", "gmaw", "gtaw", "fcaw", "saw",
 ]);

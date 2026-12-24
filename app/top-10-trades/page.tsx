@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -158,16 +158,7 @@ export default function TopTenTradesPage() {
 
       <FindYourLaneArticle />
 
-      <SiteSignature />
-      <footer data-th3-footer="" className={styles.footer}>
-        <Link className={styles.footerBrand} href="/">TRADE <i className="brand-hustl3">HUSTL3</i> LLC</Link>
-        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <nav aria-label="Footer links">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/contact">Support</Link>
-        </nav>
-      </footer>
+      <ResourceFooter />
     </main>
   );
 }

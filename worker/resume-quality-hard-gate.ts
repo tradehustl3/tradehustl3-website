@@ -13,6 +13,7 @@ import {
   normalizeResumeValue,
   semanticDedupe,
 } from "./resume-section-classifier";
+import { isPlaceholderLine, withoutPlaceholder } from "./resume-placeholders";
 
 export type CriticalResumeGateResult = {
   ready: boolean;
@@ -229,6 +230,31 @@ export function hardenResumeStructure(
   };
 }
 
+// The fallback summary used when nothing else is supported. On its own it is not a resume.
+const BARE_SUMMARY = /^skilled trades professional with verified work experience\.?$/i;
+
+/**
+ * The finished resume must be worth showing and selling: a real name, and either real work
+ * history or training plus at least two real skills. This checks the hardened output, so it
+ * holds even when every unsupported line was removed after the intake check passed.
+ */
+export function thinResumeIssues(generated: GeneratedResume): string[] {
+  const issues: string[] = [];
+  if (!withoutPlaceholder(generated.basics.fullName)) {
+    issues.push("Add your full name so it can go at the top of the resume.");
+  }
+  const hasWork = generated.experience.some((role) => withoutPlaceholder(role.jobTitle) && role.bullets.some((bullet) => !isPlaceholderLine(bullet)));
+  const skills = generated.skills.filter((skill) => !isPlaceholderLine(skill)).length;
+  const hasFoundation = generated.education.length + generated.certifications.length + generated.additionalInformation.length > 0;
+  if (!hasWork && !(hasFoundation && skills >= 2)) {
+    issues.push("Add at least one job, apprenticeship or hands-on training, with real duties, tools or skills, so there is enough to build the resume.");
+  }
+  if (!clean(generated.summary) || BARE_SUMMARY.test(clean(generated.summary))) {
+    if (!hasWork) issues.push("Add real work, training or skill details so the summary can describe you.");
+  }
+  return issues;
+}
+
 function missingCriticalFacts(generated: GeneratedResume, intake: unknown, title: string): string[] {
   const source = canonicalSourceRecord(intake, title);
   const issues: string[] = [];
@@ -265,12 +291,26 @@ export function hardenResumeCriticalFacts(
     ...hardened,
     basics: {
       ...hardened.basics,
-      fullName: source.contact.fullName || hardened.basics.fullName,
-      targetTitle: source.targetTitle || hardened.basics.targetTitle,
+      // A placeholder the model echoed back ("YOUR NAME") is never a name.
+      fullName: source.contact.fullName || withoutPlaceholder(hardened.basics.fullName),
+      targetTitle: source.targetTitle || withoutPlaceholder(hardened.basics.targetTitle).replace(/\s*\bresume$/i, ""),
       email: source.contact.email || undefined,
       phone: source.contact.phone || undefined,
       location: source.contact.location || undefined,
     },
+  };
+
+  // Placeholder lines never print, wherever the model put them.
+  hardened = {
+    ...hardened,
+    summary: isPlaceholderLine(hardened.summary) ? "" : hardened.summary,
+    skills: hardened.skills.filter((skill) => !isPlaceholderLine(skill)),
+    additionalInformation: hardened.additionalInformation.filter((item) => !isPlaceholderLine(item)),
+    experience: hardened.experience.flatMap((role) => {
+      const jobTitle = withoutPlaceholder(role.jobTitle);
+      const bullets = role.bullets.filter((bullet) => !isPlaceholderLine(bullet));
+      return jobTitle && bullets.length ? [{ ...role, jobTitle, employer: withoutPlaceholder(role.employer) || undefined, bullets }] : [];
+    }),
   };
 
   if (source.education) {
@@ -293,7 +333,7 @@ export function evaluateCriticalResumeGate(
   const hardened = hardenResumeCriticalFacts(generated, intake, title);
   const deterministicIssues = validateResumeAgainstSource(hardened, source)
     .map((issue) => issue.message);
-  const criticalIssues = missingCriticalFacts(hardened, intake, title);
+  const criticalIssues = [...missingCriticalFacts(hardened, intake, title), ...thinResumeIssues(hardened)];
   const postStructureIssues = validatePostStructure(hardened).map((issue) => issue.message);
   const score = scoreResume(hardened, source);
   const issues = Array.from(new Set([

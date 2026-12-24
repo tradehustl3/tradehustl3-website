@@ -15,8 +15,8 @@ jobs:
   snapshot:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -27,32 +27,30 @@ jobs:
         run: npm run lint && npm run typecheck && npm test
       - if: github.base_ref == 'main'
         run: npm run build
-      - run: node tools/visual/render-snapshot.mjs visual-snapshot / /book /resume-builder/start /resume-builder/hvac /resume-builder/electrician /resume-builder/plumbing /resume-builder/welding-fabrication /resume-builder/automotive-diesel-fleet-maintenance /resume-builder/roofing-exterior-trades /resources/certifications /educators /tools /tools/hvac /tools/electrical /tools/plumbing /tools/construction-carpentry /tools/facilities-maintenance /tools/welding-fabrication /tools/general-labor /tools/commercial-driving /tools/warehouse-logistics /tools/industrial-maintenance /tools/landscaping /tools/roadwork-heavy-equipment /tools/roofing-exterior /tools/automotive-diesel
+      - run: node tools/visual/render-snapshot.mjs visual-snapshot / /book /resume-builder/start /resume-builder/hvac /resume-builder/electrician /resume-builder/plumbing /resume-builder/welding-fabrication /resume-builder/automotive-diesel-fleet-maintenance /resume-builder/roofing-exterior-trades /resources /resources/certifications /educators /tools /tools/hvac /tools/electrical /tools/plumbing /tools/construction-carpentry /tools/facilities-maintenance /tools/welding-fabrication /tools/general-labor /tools/commercial-driving /tools/warehouse-logistics /tools/industrial-maintenance /tools/landscaping /tools/roadwork-heavy-equipment /tools/roofing-exterior /tools/automotive-diesel
         env:
           TH3_TOOL_CATALOG_REVIEW: "1"
       # Resume style samples rendered with the real bundled fonts, so a change to a
       # look can be reviewed (and the carousel's sample images refreshed) from the artifact.
       - run: npx tsx tools/visual/render-template-thumbnails.ts visual-snapshot/resume-template-samples
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-snapshot
           path: visual-snapshot
           retention-days: 14
 
-  # Screenshots the rendered pages and force-pushes them (plus the HTML/CSS
-  # needed to reopen them) to a review-only branch, so they can be viewed on
-  # GitHub from any device. Runs no project code, so it alone gets write access.
+  # Keep review files on the Actions run. Pushing a separate review branch
+  # triggers an extra Cloudflare Workers build for each PR update.
   publish:
     needs: snapshot
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: tools/visual
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: visual-snapshot
           path: visual-snapshot
@@ -60,10 +58,9 @@ jobs:
         run: |
           (cd visual-snapshot && python3 -m http.server 8765 >/dev/null 2>&1 &)
           sleep 2
-          node tools/visual/screenshot.mjs http://127.0.0.1:8765/ review/screenshots index.html book.html resume-builder-start.html resume-builder-hvac.html resume-builder-electrician.html resume-builder-plumbing.html resume-builder-welding-fabrication.html resume-builder-automotive-diesel-fleet-maintenance.html resume-builder-roofing-exterior-trades.html resources-certifications.html educators.html tools.html tools-hvac.html tools-electrical.html tools-plumbing.html
-      - name: Publish to review branch
+          node tools/visual/screenshot.mjs http://127.0.0.1:8765/ review/screenshots index.html book.html resume-builder-start.html resume-builder-hvac.html resume-builder-electrician.html resume-builder-plumbing.html resume-builder-welding-fabrication.html resume-builder-automotive-diesel-fleet-maintenance.html resume-builder-roofing-exterior-trades.html resources.html resources-certifications.html educators.html tools.html tools-hvac.html tools-electrical.html tools-plumbing.html
+      - name: Prepare review bundle
         env:
-          BRANCH: visual-review/${{ github.head_ref }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           mkdir -p review/bundle/_next/static
@@ -74,10 +71,17 @@ jobs:
           # Resume style samples (real fonts), reviewable and copyable into public/resume-templates.
           [ -d visual-snapshot/resume-template-samples ] && cp -r visual-snapshot/resume-template-samples review/
           printf 'Visual review for %s\nScreenshots: screenshots/\nResume style samples: resume-template-samples/\n' "$SHA" > review/README.md
-          cd review
-          git init -q -b review
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Visual review for $SHA"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "review:refs/heads/$BRANCH"
+      - name: Upload visual review
+        id: review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-review
+          path: review
+          if-no-files-found: error
+          retention-days: 14
+      - name: Link review in run summary
+        env:
+          REVIEW_URL: ${{ steps.review.outputs.artifact-url }}
+        run: |
+          echo "### [Download visual review (ZIP)]($REVIEW_URL)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Includes desktop and mobile screenshots, resume samples, and the HTML bundle. Available for 14 days." >> "$GITHUB_STEP_SUMMARY"

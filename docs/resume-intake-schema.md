@@ -20,19 +20,21 @@ unchanged (currently `4`).
 | Version | Meaning |
 | --- | --- |
 | absent / `0` | Written before versioning. Same shape as version 1. |
-| `1` | Current. `contact`, `career`, `fieldValue`, `experience[]`, `education`, `additionalDetails`, `sourceResumeText`, `targetJob`, `meta`. |
+| `1` | `contact`, `career`, `fieldValue`, `experience[]`, `education`, `additionalDetails`, `sourceResumeText`, `targetJob`, `meta`. |
+| `2` | Current (ticket #464). Version 1 plus the optional `meta.intakeMode: "interview"`, written when the answers came from an Interview session and kept on later wizard saves. Such an intake keeps `meta.source: "guided_intake"`, so every server reader treats it as a guided intake. |
 
 Behavior:
 
 - The browser writes `schemaVersion` (`INTAKE_SCHEMA_VERSION` in
   `app/resume-builder/intake/wizard-data.ts`).
 - The server is authoritative. On every create/update it stamps the current version, so an
-  unversioned intake from an older cached browser is saved as version 1. That is safe
-  because versions 0 and 1 have the same shape.
+  unversioned or version 1 intake from an older cached browser is saved as version 2. That
+  is safe because versions 0, 1 and 2 differ only by the optional `meta.intakeMode`.
 - The server refuses (HTTP 400, "Refresh the page and try again.") an intake whose version
   is newer than it understands, instead of storing it under the wrong label.
 - Readers use `intakeSchemaVersion(intake)`, which returns `0` when the field is missing or
-  invalid. `fromIntake` reads versions 0 and 1 the same way.
+  invalid. `fromIntake` reads versions 0, 1 and 2 the same way; only an intake whose
+  `meta.intakeMode` is exactly `"interview"` is marked as one from an Interview session.
 
 When the shape changes in the future: bump `INTAKE_SCHEMA_VERSION`, teach `fromIntake` (and
 any server reader) to upgrade older versions on read, and describe the new version in the

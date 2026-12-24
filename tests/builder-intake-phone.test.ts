@@ -89,3 +89,13 @@ test("the phone audit walks the intake at every size, as a guest and signed in",
   assert.match(audit, /parts have no 3D edge/);
   assert.doesNotMatch(audit, /rb-account-form[^"`]*submit|requestSubmit/, "the audit never sends the email form");
 });
+
+test("intake reuses the expandable sample after both start options", () => {
+  const wizard = read("app/resume-builder/intake/wizard.tsx");
+  const start = wizard.slice(wizard.indexOf('<section className="rb-start-upload"'), wizard.indexOf('<section className="rb-start-trades"'));
+  assert.match(start, /\{guest \? null : scratchChoice\}\s*<SampleResume \/>/);
+  assert.match(css, /\.rb-intake-page \.rb-sample-open img \{[^}]*box-shadow:/);
+  const narrow = mediaBlock(css, "@media (max-width: 900px)", ".rb-intake-page .rb-sample-open");
+  assert.match(narrow, /\.rb-intake-page \.rb-sample-open \{[^}]*flex-direction: row/);
+  assert.match(css, /\.rb-intake-page \.rb-sample-dialog-heading \{ flex-wrap: wrap;/);
+});

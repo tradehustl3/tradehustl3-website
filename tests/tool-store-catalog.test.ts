@@ -185,7 +185,7 @@ test("recorded Malco website permission does not imply affiliate or editorial cl
   assert.equal(photo?.src, "/tools/products/malco-mshc-official.webp");
   assert.ok(photo && existsSync("public" + photo.src));
   assert.equal(verifiedAffiliateUrl(malco, "homepage"), undefined);
-  assert.ok(homeGuide().trades.every((trade) => trade.stages.every((stage) => stage.length === 0)));
+  assert.deepEqual([...new Set(homeGuide().trades.flatMap((trade) => trade.stages.flat().map((entry) => entry.id)))], ["malco-mshc"], "preserve the existing homepage link only");
   assert.deepEqual(liveTrades(), []);
 });
 

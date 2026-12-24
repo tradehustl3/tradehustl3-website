@@ -29,7 +29,10 @@ test("accountPending never changes the Account step on the account page itself",
 test("the intake reports guest state to the progress bar", () => {
   const shell = read("app/resume-builder/intake/intake-shell.tsx");
   assert.match(shell, /<FlowSteps current=\{2\} accountPending=\{guest\} \/>/);
-  assert.match(shell, /<ResumeWizard onGuestChange=\{setGuest\} \/>/);
+  // #462: the wizard also receives the Interview session's answers (handoff); both intakes report guest state.
+  // #463: and hands a guest back to the interview after the email save (onGuestSaved).
+  assert.match(shell, /<ResumeWizard onGuestChange=\{setGuest\} handoff=\{handoff\} onGuestSaved=\{returnToInterview\} \/>/);
+  assert.match(shell, /<InterviewSession\s+onGuestChange=\{setGuest\}/);
   const wizard = read("app/resume-builder/intake/wizard.tsx");
   assert.match(wizard, /useEffect\(\(\) => \{ onGuestChange\?\.\(guest\); \}, \[guest, onGuestChange\]\);/);
 });
@@ -67,7 +70,7 @@ test("start page sample resume is larger and shown on the smallest phones", () =
   assert.match(css, /\.rb-start-value-row \{ display: grid; grid-template-columns: 180px minmax\(0, 1fr\);/);
   // Phones stack it full width above the steps (see tests/builder-start-phone.test.ts).
   assert.match(css, /\.rb-start-page \.rb-start-value-row \{ grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(css, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 300px\);/);
+  assert.match(css, /\.rb-start-page \.rb-start-sample \{ width: min\(100%, 480px\);/);
   assert.doesNotMatch(css, /\.rb-start-sample \{ display: none; \}/);
 });
 

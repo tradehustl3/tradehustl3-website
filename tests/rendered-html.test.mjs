@@ -187,7 +187,9 @@ test("Top 10 Trades leads with the book and links the optional Resume Builder di
 
   assert.equal(html.includes('href="/resume-builder"'), false);
   assert.equal(html.includes('href="/#resume-start"'), false);
-  assert.equal(html.match(/href="\/resume-builder\/start"/g)?.length ?? 0, 1);
+  const [article, footer] = html.split('<footer data-th3-footer=""');
+  assert.equal(article.match(/href="\/resume-builder\/start"/g)?.length ?? 0, 1);
+  assert.equal(footer.match(/href="\/resume-builder\/start"/g)?.length ?? 0, 1);
   assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="top-10-header")[^>]*>/);
   assert.match(html, /<a(?=[^>]*href="\/book")(?=[^>]*data-cta="buy-the-book")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
   assert.match(html, /<a(?=[^>]*href="\/resume-builder\/start")(?=[^>]*data-cta="resume-builder")(?=[^>]*data-cta-location="find-your-lane-article")[^>]*>/);
@@ -1035,8 +1037,9 @@ test("a Top 10 credential cannot unlock the book sample, and vice versa", async 
 
 test("keeps the direct eBook available after launch", async () => {
   const html = await (await renderPath("/book")).text();
-  assert.match(html, /DIRECT eBOOK/i);
-  assert.match(html, /\$9\.99/i);
+  // Match the actual offer even when React separates adjacent text nodes.
+  const rendered = html.replaceAll("<!-- -->", "");
+  assert.match(rendered, /<span>DIRECT eBOOK<\/span>\s*<strong>\$9\.99<\/strong>/i);
   assert.doesNotMatch(html, /\$9\.00/i);
   assert.match(html, /Available now/i);
   assert.match(html, /secure PDF delivered by email after payment/i);

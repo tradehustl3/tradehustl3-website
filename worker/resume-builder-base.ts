@@ -1,3 +1,4 @@
+import type { CriticalResumeGateResult } from "./resume-quality-hard-gate";
 import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
@@ -10,6 +11,7 @@ import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
 import { enqueueDeliveryJob } from "./delivery-queue";
 import { requestIdHeaders } from "./api-contract";
 import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
+import { claimGa4Purchase, settleGa4Purchase } from "./ga4-purchase-ledger";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -26,6 +28,7 @@ import {
   ga4MeasurementProtocolConfigured,
   ga4IdentityFromStripeMetadata,
   ga4PurchaseEvent,
+  ga4VerifiedRegistrationEvent,
   sendGa4Event,
 } from "./ga4-measurement-protocol";
 import { groundResumePrefill } from "./resume-extraction-grounding";
@@ -99,6 +102,7 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv {
 }
 
 export interface ResumeBuilderDependencies {
+  finalResumeGate?: (draft: GeneratedResume, intake: unknown, title: string) => CriticalResumeGateResult;
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
   /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
@@ -755,7 +759,7 @@ async function requestMagicLink(request: Request, env: ResumeBuilderEnv): Promis
   return json(generic);
 }
 
-async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promise<Response> {
+async function confirmMagicLink(request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies): Promise<Response> {
   if (request.method !== "POST") return methodNotAllowed("POST");
   if (!hasTrustedOrigin(request)) return json({ ok: false, message: "Request origin rejected." }, 403);
   const body = await parseJsonBody(request, 3_000);
@@ -779,9 +783,10 @@ async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promis
   // One sign-in per email: the matching code can no longer be used.
   await env.DB.prepare("DELETE FROM auth_tokens WHERE user_id = ? AND purpose = 'login_code'").bind(token.user_id).run();
 
-  const sessionCookie = await issueResumeSession(env, token.user_id, SESSION_TTL_SECONDS);
+  const { sessionCookie, firstVerifiedLogin } = await issueResumeSessionOutcome(env, token.user_id, SESSION_TTL_SECONDS);
   const user = await env.DB.prepare("SELECT email, full_name FROM users WHERE user_id = ?")
     .bind(token.user_id).first<{ email: string; full_name: string | null }>();
+  await trackVerifiedRegistration(request, env, dependencies, body?.analyticsConsent, user?.email, firstVerifiedLogin, "magic_link");
 
   return json(
     { ok: true, user: { email: user?.email ?? "", fullName: user?.full_name ?? null } },
@@ -797,7 +802,7 @@ async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promis
  * per email and per IP rate limits, and the code is deleted after
  * LOGIN_CODE_MAX_FAILURES wrong attempts.
  */
-async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise<Response> {
+async function verifyLoginCode(request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies): Promise<Response> {
   if (request.method !== "POST") return methodNotAllowed("POST");
   if (!hasTrustedOrigin(request)) return json({ ok: false, message: "Request origin rejected." }, 403);
   const body = await parseJsonBody(request, 2_000);
@@ -835,9 +840,10 @@ async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise
 
   // One sign-in per email: the matching link can no longer be used.
   await env.DB.prepare("DELETE FROM auth_tokens WHERE user_id = ? AND purpose IN ('login', 'login_code')").bind(user.user_id).run();
-  const sessionCookie = await issueResumeSession(env, user.user_id, SESSION_TTL_SECONDS);
+  const { sessionCookie, firstVerifiedLogin } = await issueResumeSessionOutcome(env, user.user_id, SESSION_TTL_SECONDS);
   const profile = await env.DB.prepare("SELECT email, full_name FROM users WHERE user_id = ?")
     .bind(user.user_id).first<{ email: string; full_name: string | null }>();
+  await trackVerifiedRegistration(request, env, dependencies, body?.analyticsConsent, profile?.email, firstVerifiedLogin, "code");
 
   return json(
     { ok: true, user: { email: profile?.email ?? "", fullName: profile?.full_name ?? null } },
@@ -852,9 +858,15 @@ async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise
  * value. The raw token exists only in that cookie.
  */
 export async function issueResumeSession(env: ResumeBuilderEnv, userId: string, ttlSeconds: number): Promise<string> {
+  return (await issueResumeSessionOutcome(env, userId, ttlSeconds)).sessionCookie;
+}
+
+async function issueResumeSessionOutcome(env: ResumeBuilderEnv, userId: string, ttlSeconds: number) {
   const rawSession = randomToken();
   const sessionHash = await sha256Hex(rawSession);
-  await env.DB.batch([
+  // The D1 batch is atomic: at most one session issuance can claim the first verified login.
+  const [first] = await env.DB.batch([
+    env.DB.prepare("UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE user_id = ? AND last_login_at IS NULL").bind(userId),
     env.DB.prepare(
       "UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND revoked_at IS NULL",
     ).bind(userId),
@@ -863,7 +875,35 @@ export async function issueResumeSession(env: ResumeBuilderEnv, userId: string, 
     ).bind(sessionHash, userId, nowSeconds() + ttlSeconds),
     env.DB.prepare("UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE user_id = ?").bind(userId),
   ]);
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawSession)}; Max-Age=${ttlSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+  return {
+    sessionCookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawSession)}; Max-Age=${ttlSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+    firstVerifiedLogin: (first as D1MutationResult | undefined)?.meta?.changes === 1,
+  };
+}
+
+/** Consent and QA exclusion fail closed; analytics never prevent account access. */
+async function trackVerifiedRegistration(
+  request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies,
+  consent: unknown, email: string | undefined, first: boolean, method: "code" | "magic_link",
+): Promise<void> {
+  if (!first || !email || isSmokeTestEmail(email)) return;
+  try {
+    const delivery = classifyGa4FunnelDelivery(request, consent, undefined, env);
+    const event = ga4VerifiedRegistrationEvent(method);
+    if (delivery.outcome === "sent" && delivery.identity) {
+      sendGa4Event(delivery.identity, event, {
+        context: dependencies.recoveryContext,
+        config: env,
+        fetchImpl: dependencies.ga4Fetch,
+        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, event.name, result, httpStatus),
+      });
+    }
+    const recorded = recordGa4DeliveryOutcome(env.DB, event.name, delivery.outcome);
+    if (dependencies.recoveryContext) dependencies.recoveryContext.waitUntil(recorded);
+    else await recorded;
+  } catch {
+    // Auth success is not contingent on optional analytics.
+  }
 }
 
 async function getCurrentUser(request: Request, env: ResumeBuilderEnv): Promise<Response> {
@@ -1998,12 +2038,17 @@ async function handleResumeStripeWebhook(
       });
     }
     const ga4Identity = ga4IdentityFromStripeMetadata(metadata);
-    if (ga4Identity) {
+    const firstClaim = await claimGa4Purchase(env.DB, orderId, "resume_builder",
+      !ga4Identity ? "no_ga_identity" : ga4MeasurementProtocolConfigured(env) ? "claimed" : "not_configured");
+    if (ga4Identity && firstClaim) {
       sendGa4Event(ga4Identity, ga4PurchaseEvent(orderId, RESUME_PRICE_CENTS), {
         context: dependencies.recoveryContext,
         config: env,
         fetchImpl: dependencies.ga4Fetch,
-        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus),
+        onResult: async (result, httpStatus) => {
+          await settleGa4Purchase(env.DB, orderId, result, httpStatus);
+          await recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus);
+        },
       });
     }
   }
@@ -3899,6 +3944,7 @@ async function generateResume(
   const generationId = crypto.randomUUID();
   const newObjectKeys = generationObjectKeys(user.userId, resumeId, generationId);
   const configuredModel = resumeAiModel(env);
+  let gate: CriticalResumeGateResult | undefined;
   try {
     let generated: ResumeModelResult;
     try {
@@ -3916,6 +3962,15 @@ async function generateResume(
       }
       generated = recovered;
     }
+
+    // A rejected draft must never become a paid correction on retry. Validate
+    // before rendering or committing generated_json, inside the refund path.
+    gate = dependencies.finalResumeGate?.(generated.resume, JSON.parse(resume.intake_json), resume.title);
+    if (gate && !gate.ready) {
+      throw new ResumeGenerationError("QUALITY_GATE_FAILED", "Final resume check failed.", gate.issues);
+    }
+    const hardened = gate && JSON.stringify(gate.resume) !== JSON.stringify(generated.resume);
+    if (gate) generated.resume = { ...generated.resume, ...gate.resume };
 
     let docx: Uint8Array;
     let pdf: Uint8Array;
@@ -3984,6 +4039,7 @@ async function generateResume(
       runsTotal: RESUME_TOTAL_AI_RUNS,
       correctionsRemaining: entitlement ? Math.max(0, RESUME_TOTAL_AI_RUNS - runsUsed) : 0,
       previewUrl: `/api/resume-builder/resumes/${resumeId}/files/preview`,
+      ...(hardened && gate ? { qualityHardened: true, qualityScore: gate.score } : {}),
       sourceRecovery: generated.model === "verified-source-recovery",
       downloads: entitlement ? {
         pdf: `/api/resume-builder/resumes/${resumeId}/files/pdf`,
@@ -4020,6 +4076,15 @@ async function generateResume(
       ).bind(entitlement.entitlement_id));
     }
     await env.DB.batch(failureStatements);
+    if (gate && !gate.ready) {
+      return json({
+        ok: false, code: "QUALITY_GATE_FAILED", retryable: false, action: "return_to_intake",
+        paymentSafe: true, runConsumed: false, qualityScore: gate.score,
+        issues: gate.issues, missing: gate.issues,
+        intakeUrl: `${INTAKE_PATH}?resume_id=${encodeURIComponent(resumeId)}`,
+        message: "HUSTL3 BOT stopped this draft because it is not complete enough to show as a paid-quality preview. Review the intake and rebuild.",
+      }, 422);
+    }
     return json({
       ok: false,
       code: failure.code,
@@ -4204,6 +4269,7 @@ async function serveProtectedPreview(resume: ResumeRecord): Promise<Response> {
 
 const FUNNEL_EVENT_NAMES = new Set([
   "resume_builder_start",
+  "resume_start_v2",
   // Entry steps on the way to the email box (added Nov 11 2026). On the hub,
   // `resume_builder_start` only means the section scrolled into view.
   "resume_start_click",
@@ -4237,6 +4303,9 @@ const FUNNEL_METADATA_KEYS = new Set([
   "device",
   "auth_method",
   "step",
+  // Which intake the visitor used (added Dec 20 2026, ticket #462). Only the
+  // Interview session sends it; the Guided wizard's events are unchanged.
+  "intake_mode",
 ]);
 
 /** Allowed values per metadata key; keys not listed accept any short string. */
@@ -4244,6 +4313,7 @@ const FUNNEL_METADATA_VALUES: Record<string, ReadonlySet<string>> = {
   auth_method: new Set(["code", "magic_link"]),
   // Only the guest steps; must match the first four keys of WIZARD_STEPS.
   step: new Set(["trade", "experience", "field-value", "target-job"]),
+  intake_mode: new Set(["interview"]),
 };
 
 function funnelString(value: unknown, maxLength: number): string | null {
@@ -4332,6 +4402,27 @@ async function recordFunnelEvent(
     if (user && isSmokeTestEmail(user.email)) return json({ ok: true, recorded: false }, 202);
   }
 
+  // The canonical start is once per browser session across guest/signed-in
+  // intake. Atomically claim before optional GA delivery, even if a browser retry
+  // or simultaneous callbacks send twice. Legacy first-party rows are untouched.
+  let canonicalStartId: string | null = null;
+  if (eventName === "resume_start_v2") {
+    const sessionId = funnelString(payload.sessionId, 128);
+    const anonymousId = funnelString(payload.anonymousId, 128);
+    if (!sessionId || !anonymousId) return json({ ok: false, message: "Missing start identity." }, 400);
+    const eventId = crypto.randomUUID();
+    const result = await env.DB.prepare(
+      `INSERT INTO funnel_events (event_id, event_name, anonymous_id, user_id, resume_id, session_id, path, metadata, occurred_at)
+       SELECT ?, 'resume_start_v2', ?, NULL, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM funnel_events
+         WHERE event_name = 'resume_start_v2' AND session_id = ? AND anonymous_id = ?)`,
+    ).bind(eventId, anonymousId, funnelString(payload.resumeId, 128), sessionId,
+      funnelString(payload.path, 512), funnelMetadata(payload.metadata), new Date().toISOString(),
+      sessionId, anonymousId).run() as D1MutationResult;
+    if ((result.meta?.changes ?? 0) !== 1) return json({ ok: true, recorded: false }, 202);
+    canonicalStartId = eventId;
+  }
+
   if (GA4_FUNNEL_EVENTS.has(eventName)) {
     // Forward only when the event can join the visitor's existing GA session.
     // Without a session_id, GA4 opens a new session that has no page_view, which
@@ -4351,7 +4442,8 @@ async function recordFunnelEvent(
           context: dependencies.recoveryContext,
           config: env,
           fetchImpl: dependencies.ga4Fetch,
-          onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, event.name, result, httpStatus),
+          // Outcome and result use the same first-party name, even when the GA diagnostic name differs.
+          onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, eventName, result, httpStatus),
         });
       }
     }
@@ -4361,6 +4453,7 @@ async function recordFunnelEvent(
     else await recorded;
   }
 
+  if (canonicalStartId) return json({ ok: true, eventId: canonicalStartId }, 201);
   if (!storeEvent) return json({ ok: true, recorded: false }, 202);
 
   // occurred_at is the server receive time. This endpoint is public, so a
@@ -4457,8 +4550,8 @@ export async function handleResumeBuilderRoute(
   try {
     if (pathname === "/api/resume-builder/funnel-events") return await recordFunnelEvent(request, env, dependencies);
     if (pathname === "/api/resume-builder/auth/request") return await requestMagicLink(request, env);
-    if (pathname === "/api/resume-builder/auth/confirm") return await confirmMagicLink(request, env);
-    if (pathname === "/api/resume-builder/auth/verify-code") return await verifyLoginCode(request, env);
+    if (pathname === "/api/resume-builder/auth/confirm") return await confirmMagicLink(request, env, dependencies);
+    if (pathname === "/api/resume-builder/auth/verify-code") return await verifyLoginCode(request, env, dependencies);
     if (pathname === "/api/resume-builder/auth/logout") return await logout(request, env);
     if (pathname === "/api/resume-builder/me") return await getCurrentUser(request, env);
     if (pathname === "/api/resume-builder/resume-import") return await importResume(request, env, dependencies);

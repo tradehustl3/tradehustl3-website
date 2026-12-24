@@ -111,6 +111,8 @@ export function ResumeReview() {
   // Checkout can start from the fixed bar, far from the page-level notice, so its
   // failure is also shown right where the customer tapped.
   const [checkoutError, setCheckoutError] = useState("");
+  // Set when checkout is blocked because the resume needs more real details.
+  const [checkoutFix, setCheckoutFix] = useState<{ issues: string[]; intakeUrl: string } | null>(null);
   const [message, setMessageText] = useState("");
   const [messageTone, setMessageTone] = useState<MessageTone>("info");
   const [retryGeneration, setRetryGeneration] = useState(false);
@@ -377,6 +379,7 @@ export function ResumeReview() {
     if (!resumeId) return;
     setCheckingOut(true);
     setCheckoutError("");
+    setCheckoutFix(null);
     notify("");
     try {
       const response = await fetch(`/api/resume-builder/resumes/${encodeURIComponent(resumeId)}/checkout`, {
@@ -385,7 +388,11 @@ export function ResumeReview() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(analyticsCheckoutContext()),
       });
-      const result = await response.json() as { checkoutUrl?: string; message?: string };
+      const result = await response.json() as { checkoutUrl?: string; message?: string; code?: string; issues?: unknown; intakeUrl?: unknown };
+      if (result.code === "QUALITY_GATE_FAILED" && typeof result.intakeUrl === "string" && result.intakeUrl.startsWith("/resume-builder/")) {
+        const issues = Array.isArray(result.issues) ? result.issues.filter((item): item is string => typeof item === "string").slice(0, 4) : [];
+        setCheckoutFix({ issues, intakeUrl: result.intakeUrl });
+      }
       if (!response.ok || !result.checkoutUrl) throw new Error(result.message || "Secure checkout is temporarily unavailable.");
       window.location.assign(result.checkoutUrl);
     } catch (error) {
@@ -489,7 +496,7 @@ export function ResumeReview() {
         </section>
       ) : (
         <section className="rb-review-grid">
-          <div className="rb-preview-panel">
+          <div className="rb-preview-panel" id="review-preview">
             {coverLetter?.available ? (
               <div className="rb-preview-tabs" role="tablist" aria-label="Package preview">
                 <button
@@ -511,12 +518,17 @@ export function ResumeReview() {
 
             {activePreview === "resume" ? (
               <>
-                <div className="rb-preview-toolbar"><div><span className="rb-status-dot" />{resume.paid ? "Clean paid resume" : "Protected watermarked preview"}</div><small>{resume.paid ? "Watermark removed · clean files below" : "Gray lines unlock after purchase"}</small></div>
+                <div className="rb-preview-toolbar"><div><span className="rb-status-dot" />{resume.paid ? "Clean paid resume" : "Protected watermarked preview"}</div><small>{resume.paid ? "Watermark removed · clean files below" : "Gray lines unlock after purchase"}</small>
+                <nav className="rb-review-jumps" aria-label="Review shortcuts">
+                  <a href="#review-settings">Customize</a>
+                  <a href="#review-quality">Score {resume.qualityScore.total}/100 <span aria-hidden="true">↓</span></a>
+                </nav>
+                </div>
                 {renderStyleCarousel(
                   <ProtectedPdfPreview key={`${resume.previewUrl}-${resume.runsUsed}-${resume.paid}-${resume.theme}-${previewRevision}`} src={resumePreviewSrc} title={resume.paid ? "Clean paid resume" : "Watermarked resume preview with locked lines"} />,
                 )}
                 {!resume.paid ? renderLockNote(lockedBullets > 0
-                  ? `${lockedBullets} of your experience bullet${lockedBullets === 1 ? " is" : "s are"} locked in this preview.`
+                  ? `${lockedBullets} experience bullet${lockedBullets === 1 ? " is" : "s are"} locked in this preview.`
                   : "This preview is watermarked.") : null}
               </>
             ) : coverPreviewReady && coverLetter?.previewUrl ? (
@@ -538,14 +550,15 @@ export function ResumeReview() {
           </div>
 
           <aside className="rb-review-sidebar">
-            <div className="rb-review-status"><p className="rb-kicker">{resume.paid ? "Review + refine" : "Preview before you pay"}</p><h2>{resume.paid ? "Make it sound like you." : "Review the whole package."}</h2><p className="rb-review-desc">{resume.paid ? "Check names, dates, certifications, job duties, contact information, and your included matching cover letter before downloading." : "Your resume is ready. The preview shows your header, summary, skills, credentials and first highlights; gray bars mark the lines that unlock after purchase. Build the included cover-letter preview, then pay once to unlock every line and the clean PDF + Word files."}</p>
-              <span className="rb-theme-label">Writing focus</span>
-              {renderWritingFocus()}
+            <div className="rb-review-status" id="review-settings"><p className="rb-kicker">{resume.paid ? "Review + refine" : "Preview before you pay"}</p><h2>{resume.paid ? "Make it sound like you." : "Customize your resume"}</h2><p className="rb-review-desc">{resume.paid ? "Check names, dates, certifications, job duties, contact information, and your included matching cover letter before downloading." : "Preview your resume and cover letter for free. Pay once to unlock the gray lines and download both files in PDF and Word."}</p>
               <details className="rb-adjust">
-                <summary>Adjust font, size &amp; color</summary>
+                <summary>Font, size, spacing &amp; color</summary>
                 <StyleControls key={`${resume.theme}-${JSON.stringify(resume.style)}`} resumeId={resumeId} style={resume.style ?? defaultStyle(resume.theme)} disabled={working || themeSaving} onBusy={setStyleSaving} onSaved={async () => { await load(resumeId); setPreviewRevision(value => value + 1); }} />
               </details>
-              <small className="rb-theme-note">Swipe the preview to change the look. Switching the look is always free and never changes your wording.</small>
+              <span className="rb-theme-label">Writing focus</span>
+              {renderWritingFocus()}
+              <small className="rb-theme-note">Switch styles for free without changing your wording.</small>
+              <a className="rb-preview-return" href="#review-preview">Back to preview <span aria-hidden="true">↑</span></a>
             </div>
 
 
@@ -576,7 +589,14 @@ export function ResumeReview() {
                   {PACKAGE_INCLUDES.map((item) => <li key={item}>{item}</li>)}
                 </ul>
                 <button className="rb-button rb-button-primary rb-button-full" type="button" disabled={checkingOut} onClick={() => void startCheckout()}>{checkoutLabel} <span aria-hidden="true">↗</span></button>
-                {checkoutError ? <p className="rb-unpaid-error" role="alert">{checkoutError} Nothing was charged.</p> : null}
+                {checkoutError && !checkoutFix ? <p className="rb-unpaid-error" role="alert">{checkoutError} Nothing was charged.</p> : null}
+                {checkoutFix ? (
+                  <div className="rb-unpaid-error" role="alert">
+                    <p>{checkoutError}</p>
+                    {checkoutFix.issues.length ? <ul>{checkoutFix.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul> : null}
+                    <a className="rb-button rb-button-secondary" href={checkoutFix.intakeUrl}>Add my details</a>
+                  </div>
+                ) : null}
                 <small>Secure checkout powered by Stripe · one-time $9.99 · no subscription. TRADE <i className="brand-hustl3">HUSTL3</i> does not receive or store your full card number. Need help? <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></small>
               </div>
             )}
@@ -594,7 +614,7 @@ export function ResumeReview() {
 
       {hasDraft ? (
         <section className={`rb-review-details${resume.bulletEditor.length ? "" : " rb-review-details-single"}`} aria-label="Resume quality and bullet workshop">
-          <section className="rb-quality-card" aria-labelledby="resume-quality-title">
+          <section className="rb-quality-card" id="review-quality" aria-labelledby="resume-quality-title">
             <div className="rb-quality-head">
               <div><p className="rb-kicker">Resume quality score</p><h2 id="resume-quality-title">{resume.qualityScore.total}<span>/100</span></h2></div>
               <strong>{resume.qualityScore.label}</strong>
@@ -655,7 +675,10 @@ export function ResumeReview() {
       {hasDraft && !resume.paid ? (
         <div className="rb-unlock-bar" role="region" aria-label="Unlock your resume package" hidden={unpaidCardVisible || working}>
           {checkoutError ? (
-            <p className="rb-unlock-bar-error" role="alert">{checkoutError}</p>
+            <p className="rb-unlock-bar-error" role="alert">
+              {checkoutError}
+              {checkoutFix ? <> <a href={checkoutFix.intakeUrl}>Add my details</a></> : null}
+            </p>
           ) : (
             <div className="rb-unlock-bar-copy">
               <strong>$9.99 <small>one-time</small></strong>

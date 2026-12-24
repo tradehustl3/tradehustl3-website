@@ -163,3 +163,54 @@ test("hard gate still accepts an entry-level candidate with training and hands-o
   const result = evaluateCriticalResumeGate(entryLevelResume, entryLevelIntake, "HVAC Apprentice");
   assert.equal(result.ready, true);
 });
+
+test("HVAC Excellence survives final review once and is restored only from supplied facts", () => {
+  const verified = { ...intake, fieldValue: { ...intake.fieldValue, certifications: ["EPA 608", "HVAC Excellence"] } };
+  for (const draft of [incomplete, { ...incomplete, certifications: [{ name: "HVAC Excellence" }, { name: "HVAC Excellence" }] }]) {
+    const result = evaluateCriticalResumeGate(draft, verified, intake.targetJob.title);
+    assert.equal(result.ready, true);
+    assert.deepEqual(result.issues, []);
+    assert.equal(result.resume.certifications.filter(c => c.name === "HVAC Excellence").length, 1);
+  }
+  assert.ok(!evaluateCriticalResumeGate(incomplete, intake, intake.targetJob.title).resume.certifications.some(c => c.name === "HVAC Excellence"));
+});
+
+test("a rejected first build leaves the retry free to use Lead on Field Pro", async () => {
+  const { handleResumeBuilderRoute } = await import("../worker/resume-builder");
+  const { harness, modelReturns } = await import("./helpers/resume-generation-harness");
+  const saved = { ...intake, fieldValue: { ...intake.fieldValue, certifications: ["EPA 608", "HVAC Excellence"] } };
+  const h = harness(saved, intake.targetJob.title, "HVAC & Refrigeration");
+  const tracks: string[] = [];
+  const build = (draft: GeneratedResume, writingTrack: string) => handleResumeBuilderRoute(
+    new Request("https://tradehustl3.com/api/resume-builder/resumes/resume-1/generate", {
+      method: "POST",
+      headers: {
+        Origin: "https://tradehustl3.com", "Content-Type": "application/json",
+        Cookie: "tradehustl3_resume_session=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      },
+      body: JSON.stringify({ writingTrack }),
+    }),
+    {
+      DB: h.DB as unknown as D1Database, BOOKS: h.BOOKS as unknown as R2Bucket,
+      RESUME_AI_PROVIDER: "gemini", RESUME_AI_BRIDGE_URL: "https://resume-ai-bridge.example.run.app",
+      RESUME_AI_BRIDGE_SECRET: "bridge-secret",
+    },
+    {
+      geminiFetch: modelReturns(draft),
+      createDocx: async (_, _theme, track) => { tracks.push(String(track)); return new Uint8Array([1]); },
+      createPdf: async (_, _preview, _theme, track) => { tracks.push(String(track)); return new Uint8Array([2]); },
+    },
+  );
+  const failed = await build({ ...incomplete, summary: "My maintenance experience includes HVAC diagnostics and plumbing repair." }, "plain");
+  assert.equal(failed?.status, 422, await failed?.clone().text());
+  assert.equal((await failed?.json() as { runConsumed: boolean }).runConsumed, false);
+  assert.equal(h.state.status, "draft");
+  assert.equal(h.state.generatedJson, null);
+  assert.deepEqual(tracks, []);
+  const retry = await build(incomplete, "lead");
+  assert.equal(retry?.status, 200, await retry?.clone().text());
+  assert.equal(h.state.track, "lead");
+  assert.deepEqual(tracks, ["lead", "lead", "lead"]);
+  assert.match(String(h.state.generatedJson), /HVAC Excellence/);
+  assert.equal((await build(incomplete, "plain"))?.status, 402);
+});

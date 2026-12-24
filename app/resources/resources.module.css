@@ -44,6 +44,59 @@
 .textLink:hover { color: var(--red); }
 
 /* Trade grid */
+.page.resourceHub {
+  --line: #c8daeb;
+  background: linear-gradient(#f1f7fdf2, #f1f7fdf2),
+    url("/optimized/th3-logo-512.webp") center top / 400px 400px repeat;
+}
+.hubHero {
+  background: linear-gradient(100deg, #071c38 12%, #071c38cc 58%, #071c3890),
+    url("/optimized/th3-logo-512.webp") right 6% center / auto 88% no-repeat,
+    var(--th3-3d-hero-texture), var(--navy);
+  background-blend-mode: normal, screen, normal, normal, normal, normal;
+  color: white;
+  border-bottom: 4px solid var(--red);
+  box-shadow: 0 8px 18px #02264a26;
+}
+.hubHero .heroInner { box-sizing: border-box; }
+.hubHero .h1 { text-shadow: 0 3px #041328, 0 6px 14px #00132b80; }
+.hubHero .stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr 1fr;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+}
+.hubHero .stats div {
+  justify-content: flex-end;
+  padding: 14px;
+  background: #071d39e6;
+  border: 1px solid #416588;
+  border-radius: 12px;
+  box-shadow: var(--th3-3d-lifted);
+}
+@media (max-width: 900px) {
+  .hubHero {
+    background-size: auto, min(70vw, 400px) auto, auto, auto, auto, auto;
+    background-position: center, right top, center, center, center, center;
+    background-blend-mode: normal, soft-light, normal, normal, normal, normal;
+  }
+  .hubHero .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hubHero .stats dt { font-size: 14px; overflow-wrap: anywhere; }
+  .hubHero .stats dd { font-size: 36px; }
+  .hubHero .heroInner { padding: 32px 16px; }
+  .resourceHub .section { padding: 36px 16px 12px; }
+}
+.resourceHub .tradeGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 28px 20px;
+}
+.resourceHub .tradeCard {
+  box-shadow: var(--th3-3d-slab);
+  padding: 16px;
+}
+.resourceHub .tradeName { font-size: 26px; }
+.resourceHub .tradeDesc { font-size: 16px; }
 .tradeGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
 .tradeCard { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); text-decoration: none; }
 .tradeCard:hover { border-color: var(--navy); }
@@ -53,14 +106,53 @@
 .pill { font-size: 13px; font-weight: 700; background: var(--cream); color: var(--navy); padding: 5px 10px; border-radius: 999px; }
 .pillDark { background: var(--navy); color: var(--gold); }
 
-/* Key-credential badge on trade cards: original artwork, not issuer logos. */
-.credBadge { display: flex; align-items: center; gap: 12px; min-height: 104px; box-sizing: border-box; padding: 12px 14px; border-radius: 10px; background: var(--navy); color: var(--cream); box-shadow: inset 0 0 0 2px var(--gold); position: relative; overflow: hidden; }
-.credBadge::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--gold); }
-.credBadge[data-kind="license"]::before { background: var(--red); }
-.credBadge[data-kind="training-card"]::before { background: var(--sky); }
-.credBadge[data-kind="qualification"]::before { background: #fff; }
-.credBadgeIcon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin-left: 4px; border-radius: 50%; background: var(--navy-deep); color: var(--gold); box-shadow: inset 0 0 0 2px var(--navy-line); }
-.credBadgeText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* Keep the entire example visible, including the edges of the card. */
+.credBadge {
+  display: block;
+  margin: 0 -10px 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--navy);
+  box-shadow: var(--th3-3d-raised);
+  color: white;
+}
+.artStage {
+  display: grid;
+  grid-template-rows: clamp(170px, 18vw, 210px) auto;
+  background: var(--th3-3d-hero-texture), var(--navy);
+}
+.artFrame { position: relative; min-width: 0; }
+.artFrame img {
+  box-sizing: border-box;
+  object-fit: contain !important;
+  padding: 8px;
+}
+.artStage[data-art="worksite"] img { padding: 0; }
+.artStage[data-art="symbol"] .artFrame {
+  background-color: #0b2543;
+  background-image: linear-gradient(#77c4ff14 1px, transparent 1px), linear-gradient(90deg, #77c4ff14 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.artCaption {
+  text-align: center;
+  padding: 9px 10px;
+  background: #031831;
+  color: #e8f5ff;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.resourceHub .tradeCard .tradeName { min-height: 2.1em; display: flex; align-items: center; }
+@media (max-width: 680px) {
+  .resourceHub .tradeCard .tradeName { min-height: 0; }
+}
+.credBadgeText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px;
+  border-top: 3px solid var(--red);
+}
 .credBadgeEyebrow { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--gold); }
 .credBadgeName { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 800; font-size: 19px; line-height: 1.05; text-transform: uppercase; overflow-wrap: break-word; }
 .credBadgeReq { font-size: 12px; font-weight: 600; color: var(--sky); }
@@ -155,8 +247,8 @@
 .footerInner { max-width: 1200px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: flex-start; }
 .footerInner p { margin: 0; line-height: 1.6; max-width: 560px; }
 .footerTag { font-family: var(--font-home-display), Impact, sans-serif; font-weight: 700; letter-spacing: 2px; color: var(--gold); }
-.footerInner nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.footerInner nav a { color: var(--sky); padding: 8px 0; }
+.footerInner > nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.footerInner > nav a { color: var(--sky); padding: 8px 0; }
 
 @media (max-width: 640px) {
   .guide { padding: 20px; }
@@ -198,9 +290,6 @@
 .footerResources a:hover,.footerResources a:focus-visible {border-color:#f8bc42;background:#1d4266;}
 .footerContact {font-size:15px;color:#d8e4f1;}
 .footerContact a {color:#ffce63;text-underline-offset:3px;}
-.footerDisclosure {display:flex;align-items:center;gap:15px;padding:18px;text-align:left;border:2px solid #657d99;border-radius:14px;background:repeating-linear-gradient(135deg,#102c49,#102c49 5px,#0b2440 5px,#0b2440 10px);}
-.footerDisclosure span {flex:none;color:#ffca48;font-size:32px;font-weight:900;}
-.footerDisclosure p {max-width:none;font-size:14px;line-height:1.5;color:#edf3f9;}
 .footerLegal {display:flex!important;justify-content:center;flex-wrap:wrap;gap:8px 20px;}
 .footerLegal a {color:#d6e3f2!important;font-size:13px;}
 .footerCopyright {max-width:none!important;font-size:13px;color:#c7d5e3;}
@@ -209,7 +298,64 @@
  .footerResources {grid-template-columns:repeat(2,minmax(0,1fr));}
  .footerResources a {min-height:96px;}
  .footerMotto {letter-spacing:.02em;}
- .footerDisclosure {padding:14px;}
 }
 
 .footerMovement { --brand-text-red: var(--brand-red); background: #ffffff; color: #122b43; }
+
+/* Keep the shared footer independent of the host page's grid and palette. */
+.footer[data-th3-footer] {
+  --sky: #d8e6f1;
+  --gold: #f1c357;
+  display: block;
+  width: 100%;
+  padding: 0;
+  font-family: var(--th3-ui, Arial, sans-serif);
+}
+.footerInner > p { align-self: center; }
+.footer a:focus-visible { outline: 3px solid #ffc756; outline-offset: 2px; }
+@media print { .footer[data-th3-footer] { display: none; } }
+
+.footerStandards {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #49647f;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #102c49, #071a30);
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+.footerStandards h2 {
+  margin: 0 0 18px;
+  font: 800 clamp(20px, 3vw, 26px)/1.2 var(--th3-ui, Arial, sans-serif);
+  color: white;
+}
+.footerStandards .standards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  color: #e4eaf2;
+}
+.footerStandards .standards strong { color: #ffce63; }
+.footerInner :global(.th3-signature) {
+  padding: 16px 0;
+  background: transparent;
+  border-bottom: 1px solid #49647f;
+}
+@media (max-width: 920px) {
+  .footerStandards .standards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .footerStandards .standards { grid-template-columns: 1fr; }
+  .footerInner :global(.th3-signature) > div,
+  .footerInner :global(.th3-signature) nav { justify-content: center; }
+}
+
+.footer .footerLogo,
+.footer .footerContact a,
+.footer .footerLegal a,
+.footer .footerMovement {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+.footer .footerLogo,
+.footer .footerContact a { line-height: max(44px, 1.05em); }
+.footer .footerLegal a { line-height: 28px; }

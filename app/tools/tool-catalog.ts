@@ -200,6 +200,12 @@ export function approvedPicks(picks: readonly ToolPick[] = TOOL_PICKS): ToolPick
   return picks.filter((pick) => pick.approvedOn !== null);
 }
 
+/** Preserve the already-live homepage photo and placement scope. Catalog-only
+ * owner photo authorization does not grant additional homepage affiliate links. */
+export function homepageApprovedPicks(): ToolPick[] {
+  return approvedPicks(ORIGINAL_TOOL_PICKS);
+}
+
 /** Owner selection, editorial quality, photo rights and affiliate attribution are separate gates. */
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function hasEditorialClearance(pick: ToolPick): boolean {

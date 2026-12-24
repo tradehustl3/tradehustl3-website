@@ -7,6 +7,7 @@ export const subscribers = sqliteTable("subscribers", {
   source: text("source").notNull().default("website"),
   status: text("status").notNull().default("active"),
   createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP)`),
+  bookSampleAnalyticsClaimedAt: text("book_sample_analytics_claimed_at"),
 });
 
 export const leadDeliveryJobs = sqliteTable(
@@ -386,5 +387,29 @@ export const bookProgramInquiries = sqliteTable(
     check("book_program_inquiries_copies_check", sql`${table.copies} BETWEEN 1 AND 10000`),
     index("book_program_inquiries_created_idx").on(table.createdAt),
     index("book_program_inquiries_email_idx").on(table.email, table.createdAt),
+  ],
+);
+
+/** One GA4 lead per person, keyed by a hash of the email (drizzle/0016). */
+export const ga4LeadClaims = sqliteTable("ga4_lead_claims", {
+  leadKey: text("lead_key").primaryKey(),
+  offer: text("offer").notNull(),
+  claimedAt: text("claimed_at").notNull(),
+});
+
+/** What happened to each paid order's GA4 purchase event (drizzle/0016). */
+export const ga4PurchaseDeliveries = sqliteTable(
+  "ga4_purchase_deliveries",
+  {
+    orderRef: text("order_ref").primaryKey(),
+    product: text("product").notNull(),
+    status: text("status").notNull(),
+    httpStatus: integer("http_status"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    check("ga4_purchase_deliveries_product_check", sql`${table.product} IN ('resume_builder', 'ebook')`),
+    check("ga4_purchase_deliveries_status_check", sql`${table.status} IN ('claimed', 'no_ga_identity', 'not_configured', 'accepted', 'rejected', 'failed')`),
   ],
 );
