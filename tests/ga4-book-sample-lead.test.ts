@@ -55,7 +55,7 @@ test("the seven-page sample browser tracker preserves Meta without an extra GA l
   const saved = Object.getOwnPropertyDescriptor(globalThis, "window");
   const ga: unknown[] = [], meta: unknown[] = [];
   try {
-    Object.defineProperty(globalThis,"window",{configurable:true,value:{gtag:(...args:unknown[])=>ga.push(args),fbq:(...args:unknown[])=>meta.push(args)}});
+    Object.defineProperty(globalThis,"window",{configurable:true,value:{location: { hostname: "tradehustl3.com", search: "" }, localStorage: { getItem: () => null },gtag:(...args:unknown[])=>ga.push(args),fbq:(...args:unknown[])=>meta.push(args)}});
     const tracker = createMetaLeadTracker("book_sample","homepage_book_preview",{serverGa4:true});
     assert.equal(tracker(),true);
     assert.equal(tracker(),false);

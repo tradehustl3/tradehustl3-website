@@ -19,6 +19,8 @@ function installPixelSpy() {
   Object.defineProperty(globalThis, "window", {
     configurable: true,
     value: {
+      location: { hostname: "tradehustl3.com", search: "" },
+      localStorage: { getItem: () => null },
       fbq: (...args: PixelCall) => calls.push(args),
       gtag: (...args: GtagCall) => gaCalls.push(args),
     },

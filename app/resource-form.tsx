@@ -100,7 +100,7 @@ export function ResourceForm({
 
     try {
       const result = await submitSignup(
-        { email, interest: resolvedSignupInterest, ...(marketingConsent !== undefined ? { marketingConsent } : {}), ...(isBookSample ? { analyticsConsent: ga4TrackingAllowed() } : {}), ...collectUtm() },
+        { email, interest: resolvedSignupInterest, ...(marketingConsent !== undefined ? { marketingConsent } : {}), analyticsConsent: ga4TrackingAllowed(), ...collectUtm() },
         {
           trackMetaLead,
           fallbackErrorMessage: 'We could not save your request. Please try again.',

@@ -26,6 +26,7 @@ import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
 import { recordBookSampleGa4Lead } from "./ga4-book-sample-lead";
+import { ga4LeadOfferForInterest, recordAcceptedGa4Lead } from "./ga4-lead";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
 interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, HelpChatEnv, InterviewCoachEnv {
@@ -547,6 +548,11 @@ async function subscribe(request: Request, env: Env, ctx: ExecutionContext): Pro
          status = 'active'`,
     ).bind(email, interest, source).run();
 
+    // The request is stored, so it is an accepted lead whatever email delivery does next.
+    await recordAcceptedGa4Lead(request, env, ctx, {
+      email, offer: ga4LeadOfferForInterest(interest), analyticsConsent: body.analyticsConsent,
+    });
+
     const marketingRequested = body.marketingConsent !== false;
     const confirmationRequired = marketingRequested && doubleOptInTemplateId(env) !== null;
     const confirmNote = confirmationRequired
@@ -857,6 +863,9 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       syncContact: (contact) => syncBrevoContact(env, { ...contact, utmSource: "", utmMedium: "", utmCampaign: "" }),
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "brevo_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
+      recordLead: (inquiry, analyticsConsent) => recordAcceptedGa4Lead(request, env, ctx, {
+        email: inquiry.email, offer: "school_program_inquiry", analyticsConsent,
+      }),
       queueCrmLead: (inquiry) => {
         const { firstName, lastName } = splitName(inquiry.contactName);
         return queueCrmSync(env.DB, env, {

@@ -109,6 +109,30 @@ test("a consented funnel event is stored and forwarded to GA4 without identifier
   assert.doesNotMatch(JSON.stringify(calls[0].body), /resume-secret-id|anon-1/);
 });
 
+test("localhost and preview hosts send nothing to GA4, even with consent, GA cookies and the API secret", async () => {
+  const send = async (origin: string) => {
+    const { DB, sqlite } = sqliteD1();
+    const { calls, fetchImpl } = captureFetch();
+    const { ctx, settle } = context();
+    const production = funnelPost({ eventName: "resume_builder_start", anonymousId: "anon-1", analyticsConsent: true });
+    const response = await handleResumeBuilderRoute(
+      new Request(production.url.replace("https://tradehustl3.com", origin), production),
+      { DB, GA4_MEASUREMENT_PROTOCOL_API_SECRET: API_SECRET },
+      { recoveryContext: ctx, ga4Fetch: fetchImpl },
+    );
+    await settle();
+    assert.equal(response?.status, 201, origin);
+    assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM funnel_events").get() as { n: number }).n, 1, `${origin} reached the send decision`);
+    return calls.length;
+  };
+  assert.equal(await send("https://tradehustl3.com"), 1, "control: production sends");
+  for (const origin of [
+    "http://localhost:5173", "http://127.0.0.1:5174", "http://[::1]:5173",
+    "https://tradehustl3-website.example.workers.dev", "https://abc12345-tradehustl3-website.example.workers.dev",
+    "https://preview.tradehustl3.com", "https://tradehustl3.com.example.net",
+  ]) assert.equal(await send(origin), 0, origin);
+});
+
 test("opted-out, GPC, and missing-consent funnel events are stored but never sent to GA4", async () => {
   for (const [body, headers] of [
     [{ analyticsConsent: false }, {}],
@@ -256,6 +280,7 @@ test("consented checkout carries only GA ids in Stripe metadata", async () => {
     assert.equal(response?.status, 200);
     assert.equal(forms[0].get("metadata[ga_client_id]"), "1234567890.1700000000");
     assert.equal(forms[0].get("metadata[ga_session_id]"), "1760650000");
+    for (const field of ["success_url", "cancel_url"]) assert.equal(new URL(forms[0].get(field) ?? "").hostname, "tradehustl3.com", field);
   });
 });
 
@@ -298,10 +323,10 @@ function paidEvent(eventId: string, metadata: Record<string, string>): string {
   });
 }
 
-async function deliverWebhook(env: Record<string, unknown>, payload: string, dependencies: Record<string, unknown>): Promise<Response | null> {
+async function deliverWebhook(env: Record<string, unknown>, payload: string, dependencies: Record<string, unknown>, origin = "https://tradehustl3.com"): Promise<Response | null> {
   const t = String(Math.floor(Date.now() / 1000));
   const signature = createHmac("sha256", WEBHOOK_SECRET).update(`${t}.${payload}`).digest("hex");
-  return handleResumeBuilderRoute(new Request("https://tradehustl3.com/api/resume-builder/stripe/webhook", {
+  return handleResumeBuilderRoute(new Request(`${origin}/api/resume-builder/stripe/webhook`, {
     method: "POST",
     headers: { "Stripe-Signature": `t=${t},v1=${signature}`, "Content-Type": "application/json" },
     body: payload,
@@ -338,6 +363,33 @@ test("verified Stripe payment sends one GA4 purchase, and replays do not double-
   assert.doesNotMatch(JSON.stringify(calls[0].body), /account@example\.com|resume-1|user-1/);
   const results = sqlite.prepare("SELECT event_name, result, http_status FROM ga4_delivery_results").all() as Array<Record<string, unknown>>;
   assert.deepEqual(results.map((row) => ({ ...row })), [{ event_name: "purchase", result: "accepted", http_status: 204 }]);
+  assert.deepEqual({ ...sqlite.prepare("SELECT order_ref, product, status FROM ga4_purchase_deliveries").get() }, { order_ref: "order-1", product: "resume_builder", status: "accepted" });
+});
+
+test("the purchase event comes from Stripe's webhook alone: no browser, cookies or page hostname needed", async () => {
+  assert.equal(typeof window, "undefined");
+  // The second address is not a production host: the webhook must not consult the visitor hostname gate.
+  for (const origin of ["https://tradehustl3.com", "https://webhook.example"]) {
+    const { DB } = seedPendingOrder();
+    const { calls, fetchImpl } = captureFetch();
+    const { ctx, settle } = context();
+    const env = { DB, STRIPE_RESUME_WEBHOOK_SECRET: WEBHOOK_SECRET, GA4_MEASUREMENT_PROTOCOL_API_SECRET: API_SECRET };
+    const metadata = { ga_client_id: "1234567890.1700000000", ga_session_id: "1760650000" };
+    assert.equal((await deliverWebhook(env, paidEvent("evt_host", metadata), { recoveryContext: ctx, ga4Fetch: fetchImpl }, origin))?.status, 200);
+    await settle();
+    assert.deepEqual(calls.map((call) => call.body.events[0].name), ["purchase"], origin);
+  }
+});
+
+test("two simultaneous Stripe deliveries for one order send one GA4 purchase", async () => {
+  const { DB } = seedPendingOrder();
+  const { calls, fetchImpl } = captureFetch();
+  const { ctx, settle } = context();
+  const env = { DB, STRIPE_RESUME_WEBHOOK_SECRET: WEBHOOK_SECRET, GA4_MEASUREMENT_PROTOCOL_API_SECRET: API_SECRET };
+  const metadata = { ga_client_id: "1234567890.1700000000", ga_session_id: "1760650000" };
+  await Promise.all(["evt_a", "evt_b"].map((id) => deliverWebhook(env, paidEvent(id, metadata), { recoveryContext: ctx, ga4Fetch: fetchImpl })));
+  await settle();
+  assert.equal(calls.length, 1);
 });
 
 test("verified payment with a consented client id but no GA session still reports the purchase", async () => {
@@ -362,6 +414,7 @@ test("verified payment without consented GA ids still fulfills but sends nothing
   assert.equal((await deliverWebhook(env, paidEvent("evt_2", {}), { ga4Fetch: fetchImpl }))?.status, 200);
   assert.equal((sqlite.prepare("SELECT COUNT(*) AS n FROM entitlements WHERE source_order_id = 'order-1'").get() as { n: number }).n, 1);
   assert.equal(calls.length, 0);
+  assert.equal((sqlite.prepare("SELECT status FROM ga4_purchase_deliveries WHERE order_ref = 'order-1'").get() as { status: string }).status, "no_ga_identity");
 });
 
 test("a missing Measurement Protocol secret is logged instead of dropping events silently", () => {

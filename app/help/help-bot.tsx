@@ -1,5 +1,6 @@
 "use client";
 
+import { ga4TrackingAllowed } from "../ga4-qa-session";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,8 +28,8 @@ type AnalyticsWindow = Window & {
  * before any tap), so follow-ups and link clicks can be tied back to a chip.
  * Event definitions: docs/help-bot-chips.md.
  */
-function trackHelp(action: string, topic: string, extra: Record<string, string> = {}) {
-  (window as AnalyticsWindow).gtag?.("event", "help_bot", {
+export function trackHelp(action: string, topic: string, extra: Record<string, string> = {}) {
+  if (ga4TrackingAllowed()) (window as AnalyticsWindow).gtag?.("event", "help_bot", {
     help_action: action,
     help_topic: topic,
     help_chip_set: HELP_CHIP_SET_VERSION,

@@ -219,6 +219,8 @@ export type ProgramInquiryDependencies = {
   logEvent(event: string, severity: "warning" | "error", details: Record<string, unknown>): void;
   /** Queues the inquiry as a Zoho CRM Lead (worker/zoho-crm.ts). Never throws. */
   queueCrmLead?(inquiry: ProgramInquiry): Promise<unknown>;
+  /** Counts the stored inquiry as a GA4 lead when analytics is allowed (worker/ga4-lead.ts). Never throws. */
+  recordLead?(inquiry: ProgramInquiry, analyticsConsent: unknown): Promise<void>;
 };
 
 const SUCCESS_MESSAGE = "Thanks. Your request is in. We'll reply by email with the options available for your program.";
@@ -313,6 +315,7 @@ export async function handleProgramInquiry(
     inquiry.neededBy || null,
     inquiry.message || null,
   ).run();
+  await deps.recordLead?.(inquiry, body.analyticsConsent);
 
   try {
     await sendPartnersNotification(env, inquiry, inquiryId);

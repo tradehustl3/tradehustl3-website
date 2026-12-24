@@ -389,3 +389,27 @@ export const bookProgramInquiries = sqliteTable(
     index("book_program_inquiries_email_idx").on(table.email, table.createdAt),
   ],
 );
+
+/** One GA4 lead per person, keyed by a hash of the email (drizzle/0016). */
+export const ga4LeadClaims = sqliteTable("ga4_lead_claims", {
+  leadKey: text("lead_key").primaryKey(),
+  offer: text("offer").notNull(),
+  claimedAt: text("claimed_at").notNull(),
+});
+
+/** What happened to each paid order's GA4 purchase event (drizzle/0016). */
+export const ga4PurchaseDeliveries = sqliteTable(
+  "ga4_purchase_deliveries",
+  {
+    orderRef: text("order_ref").primaryKey(),
+    product: text("product").notNull(),
+    status: text("status").notNull(),
+    httpStatus: integer("http_status"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    check("ga4_purchase_deliveries_product_check", sql`${table.product} IN ('resume_builder', 'ebook')`),
+    check("ga4_purchase_deliveries_status_check", sql`${table.status} IN ('claimed', 'no_ga_identity', 'not_configured', 'accepted', 'rejected', 'failed')`),
+  ],
+);
