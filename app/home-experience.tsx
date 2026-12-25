@@ -9,7 +9,7 @@ import { sampleResume, SAMPLE_RESUME_LABEL } from "../docs/pr186/sample-resume";
 
 const parts = [
   <div key="0">
-    <p className="fine" style={{ fontWeight: 700, fontSize: "0.82rem", lineHeight: 1.35 }}>{SAMPLE_RESUME_LABEL}</p>
+    <p className="fine" style={{ fontWeight: 700, fontSize: "0.82rem", lineHeight: 1.35, color: "#0a2443", backgroundColor: "#fff", padding: "2px 4px", borderRadius: 3 }}>{SAMPLE_RESUME_LABEL}</p>
     <div className="person">{sampleResume.basics.fullName}</div>
     <div className="role">HVAC Apprentice</div>
     <div className="contact">
