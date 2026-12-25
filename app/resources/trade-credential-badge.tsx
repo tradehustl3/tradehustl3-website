@@ -50,8 +50,8 @@ const tradeArt: Record<TradeFamilySlug, TradeArt> = {
     kind: "credential", caption: "Forklift credential example · Texas DWC",
   },
   "industrial-warehouse-maintenance": {
-    src: "/trade-icons/lockout-tagout.svg",
-    kind: "symbol", caption: "Lockout padlock and warning tag",
+    src: "/credentials/loto-nps-example.webp",
+    kind: "credential", caption: "Lockout/Tagout training certificate example · NPS",
   },
   "landscaping-grounds-maintenance": {
     src: "/trade-icons/arborist.svg",

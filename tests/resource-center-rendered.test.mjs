@@ -55,7 +55,7 @@ test("/resources renders the hub with trades, credentials, and sourced BLS data"
     ["general-labor-trade-helpers", "/trade-landings/general-labor-traffic-control-worksite.webp", "Work zone traffic control", "OSHA 10"],
     ["commercial-driving-transportation", "/credentials/cdl.webp", "Class A commercial license example", "CDL Class A / B"],
     ["warehouse-logistics-material-handling", "/credentials/forklift-tdi-example.webp", "Forklift credential example · Texas DWC", "Forklift operator"],
-    ["industrial-warehouse-maintenance", "/trade-icons/lockout-tagout.svg", "Lockout padlock and warning tag", "Lockout / Tagout"],
+    ["industrial-warehouse-maintenance", "/credentials/loto-nps-example.webp", "Lockout/Tagout training certificate example · NPS", "Lockout / Tagout"],
     ["landscaping-grounds-maintenance", "/trade-icons/arborist.svg", "Tree care and arboriculture", "ISA Certified Arborist"],
     ["roadwork-paving-concrete-heavy-equipment", "/trade-landings/heavy-equipment-crane-hvac-hero.webp", "Heavy equipment crane lift", "CDL Class A / B"],
     ["roofing-exterior-trades", "/trade-icons/roofing.svg", "Roof shingles and roofline", "OSHA 10 / 30"],
