@@ -46,8 +46,8 @@ const tradeArt: Record<TradeFamilySlug, TradeArt> = {
     kind: "credential", caption: "Class A commercial license example",
   },
   "warehouse-logistics-material-handling": {
-    src: "/trade-icons/forklift.svg",
-    kind: "symbol", caption: "Forklift and pallet handling",
+    src: "/credentials/forklift-tdi-example.webp",
+    kind: "credential", caption: "Forklift credential example · Texas DWC",
   },
   "industrial-warehouse-maintenance": {
     src: "/trade-icons/lockout-tagout.svg",
