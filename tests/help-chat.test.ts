@@ -24,12 +24,18 @@ import {
   type HelpChatDependencies,
   type HelpChatEnv,
 } from "../worker/help-chat";
+import { handleResumeAiBridge, resetAccessTokenCacheForTests } from "../services/resume-ai-bridge/app.mjs";
 import { allowedPrices, allowedSitePaths, helpChatSystemPrompt, sitemapPaths } from "../worker/help-chat-prompt";
 
 const ORIGIN = "https://tradehustl3.com";
 const ON: HelpChatEnv = { HELP_BOT_AI_ENABLED: "true", RESUME_AI_BRIDGE_URL: "https://bridge.example", RESUME_AI_BRIDGE_SECRET: "s", ANTHROPIC_API_KEY: "k" };
 
+/** TEST-ONLY model reply. The bridge always asks Gemini for JSON, so the text is `{"reply": "..."}`. */
 function geminiReply(text: string, status = 200): typeof fetch {
+  return geminiRaw(JSON.stringify({ reply: text }), status);
+}
+
+function geminiRaw(text: string, status = 200): typeof fetch {
   return (async () => new Response(JSON.stringify(status === 200
     ? { candidates: [{ content: { parts: [{ text }] } }] }
     : { error: { message: "boom" } }), { status })) as unknown as typeof fetch;
@@ -40,6 +46,8 @@ function claudeReply(text: string, status = 200): typeof fetch {
     ? { content: [{ type: "text", text }] }
     : { error: { message: "boom" } }), { status })) as unknown as typeof fetch;
 }
+
+type ForwardedRequest = { generationConfig: { responseSchema: { required: string[] } } };
 
 type Harness = { deps: HelpChatDependencies; logs: Array<{ event: string; detail: Record<string, unknown> }>; buckets: string[]; modelCalls: string[]; bodies: string[] };
 
@@ -222,6 +230,56 @@ test("the bot uses Claude first by default, with a cached prompt and its own mod
   const geminiModel = harness();
   await handleHelpChat(post(ONE), { ...ON, HELP_BOT_AI_PROVIDER: "gemini", GEMINI_MODEL: "shared-g", HELP_BOT_GEMINI_MODEL: "bot-g" }, geminiModel.deps);
   assert.equal(JSON.parse(geminiModel.bodies[0]).model, "bot-g");
+});
+
+const BRIDGE_SECRET = "test-only-bridge-secret-0123456789";
+
+/** The real bridge handler, with TEST-ONLY Google credentials and a TEST-ONLY model reply behind it. */
+function throughBridge(modelText: string): { fetch: typeof fetch; statuses: number[]; forwarded: ForwardedRequest[] } {
+  const statuses: number[] = [];
+  const forwarded: ForwardedRequest[] = [];
+  const bridgeEnv = { NODE_ENV: "test" as const, RESUME_AI_BRIDGE_SECRET: BRIDGE_SECRET, GOOGLE_CLOUD_PROJECT_ID: "test-only-project" };
+  const google = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).startsWith("http://metadata.google.internal/")) return Response.json({ access_token: "test-only-token" });
+    forwarded.push(JSON.parse(String(init?.body)));
+    return Response.json({ candidates: [{ content: { parts: [{ text: modelText }] } }] });
+  };
+  return {
+    statuses,
+    forwarded,
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await handleResumeAiBridge(new Request(input, init), bridgeEnv, { fetch: google });
+      statuses.push(response.status);
+      return response;
+    }) as typeof fetch,
+  };
+}
+
+test("the real bridge accepts the help chat's request, and the visitor sees only the reply text (#480)", async (t) => {
+  t.mock.method(console, "log", () => {});
+  resetAccessTokenCacheForTests();
+  const bridge = throughBridge(JSON.stringify({ reply: "Hey, welcome in. What trade are you in?" }));
+  const h = harness({ geminiFetch: bridge.fetch });
+  const res = await handleHelpChat(post(ONE), { ...ON, RESUME_AI_BRIDGE_SECRET: BRIDGE_SECRET, ANTHROPIC_API_KEY: "" }, h.deps);
+  assert.deepEqual(bridge.statuses, [200]);
+  assert.deepEqual(await res.json(), { ok: true, reply: "Hey, welcome in. What trade are you in?" });
+  assert.deepEqual(bridge.forwarded[0].generationConfig.responseSchema.required, ["reply"]);
+  resetAccessTokenCacheForTests();
+});
+
+test("a Gemini reply that is not the expected JSON goes to Claude, then to the FAQ answer (#480)", async () => {
+  // TEST-ONLY malformed model replies.
+  for (const raw of ["Hey there.", "", "null", "[]", "{}", '{"reply":5}', '{"reply":"  "}', '{"reply":"cut off']) {
+    const backup = harness({ geminiFetch: geminiRaw(raw) });
+    const res = await handleHelpChat(post(ONE), { ...ON, HELP_BOT_AI_PROVIDER: "gemini" }, backup.deps);
+    assert.deepEqual(await res.json(), { ok: true, reply: "Hey there. What trade are you in?" }, raw);
+    assert.deepEqual(backup.modelCalls, ["gemini", "claude"], raw);
+
+    const alone = harness({ geminiFetch: geminiRaw(raw) });
+    const failed = await (await handleHelpChat(post(ONE), { ...ON, ANTHROPIC_API_KEY: "" }, alone.deps)).json() as Record<string, unknown>;
+    assert.equal(failed.fallback, true, raw);
+    assert.equal(alone.logs[0].detail.reason, "gemini_bad_output", raw);
+  }
 });
 
 test("provider order is the bot's own, skips what isn't configured, and ignores the Resume Builder setting", () => {

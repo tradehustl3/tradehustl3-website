@@ -28,6 +28,11 @@ typed questions show approved answers from `app/help/knowledge-base.ts`.
     bridge settings is skipped. `RESUME_AI_PROVIDER` has no effect on the bot.
   - Model: `HELP_BOT_CLAUDE_MODEL` / `HELP_BOT_GEMINI_MODEL`, otherwise the shared
     `CLAUDE_MODEL` / `GEMINI_MODEL`, otherwise the code defaults.
+  - The AI bridge needs a response schema and always returns JSON, so the Gemini call
+    asks for `{"reply": "..."}` and only the reply text goes on to the guard. Anything
+    else counts as a failure (`gemini_bad_output`) and the next provider is tried.
+  - The bridge serves only its own `GEMINI_MODEL`. Setting `HELP_BOT_GEMINI_MODEL` to a
+    different model makes every Gemini call fail.
   - The Claude system prompt is sent with prompt caching, so the repeated prompt
     costs less after the first message in a few minutes.
 - The prompt includes a guide to every public page (built from the same list as the
