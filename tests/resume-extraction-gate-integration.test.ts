@@ -16,7 +16,7 @@ Metro Facilities — Maintenance Technician — Atlanta, GA
 January 2016 - March 2019
 Completed electrical, plumbing, HVAC, and building repairs using CMMS work orders.
 EDUCATION
-Atlanta Technical College — HVAC Technical Certificate
+Example Training School 1 — HVAC Technical Certificate
 CERTIFICATIONS & LICENSES
 EPA 608 Universal
 OSHA 10
@@ -57,7 +57,7 @@ const completePrefill = {
     software: ["Salesforce", "UpKeep"],
     safety: ["Lockout/Tagout", "respirator fit", "silica safety training"],
   },
-  education: "Atlanta Technical College — HVAC Technical Certificate",
+  education: "Example Training School 1 — HVAC Technical Certificate",
   additionalDetails: "",
 };
 
@@ -157,8 +157,8 @@ test("source-first import restores complete structure before accepting AI enrich
   assert.equal(payload.prefill?.roles?.[0]?.employer, "American Campus Communities");
   assert.equal(payload.prefill?.roles?.[1]?.employer, "Cooler Heating & Air");
   assert.equal(payload.prefill?.roles?.[2]?.employer, "Metro Facilities");
-  assert.match(payload.prefill?.education ?? "", /Atlanta Technical College/);
-  // "HVAC Technical Certificate" appears only as the Atlanta Technical College
+  assert.match(payload.prefill?.education ?? "", /Example Training School 1/);
+  // "HVAC Technical Certificate" appears only as the Example Training School 1
   // education entry; Phase 2 keeps education out of certifications.
   assert.deepEqual(payload.prefill?.fieldValue?.certifications, [
     "EPA 608 Universal Certification",

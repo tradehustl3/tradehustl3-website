@@ -5,15 +5,17 @@ import { PICKER_TEMPLATES, TEMPLATE_LABELS } from "../worker/resume-templates";
 import { RESUME_BUILDER_PRICE } from "./site";
 import type { HomeGuide } from "./home-guide";
 import { SocialProfiles } from "./footer-enhancements";
+import { sampleResume, SAMPLE_RESUME_LABEL } from "../docs/pr186/sample-resume";
 
 const parts = [
   <div key="0">
-    <div className="person">Jordan Davis</div>
+    <p className="fine" style={{ fontWeight: 700, fontSize: "0.82rem", lineHeight: 1.35 }}>{SAMPLE_RESUME_LABEL}</p>
+    <div className="person">{sampleResume.basics.fullName}</div>
     <div className="role">HVAC Apprentice</div>
     <div className="contact">
-      Atlanta, GA · (404) 555-0146
+      {sampleResume.basics.location} · {sampleResume.basics.phone}
       <br />
-      jordan.davis@example.com
+      {sampleResume.basics.email}
     </div>
   </div>,
   <div key="1">
@@ -33,7 +35,7 @@ const parts = [
       <b>Maintenance Helper</b>
       <span>2025 – Present</span>
     </div>
-    <div className="company">Peachtree Ridge Apartments · Atlanta, GA</div>
+    <div className="company">Example Apartments (fictional) · Example City, USA</div>
     <ul>
       <li>
         Replaced filters across 48 apartments each month and logged completion
@@ -52,7 +54,7 @@ const parts = [
       <b>Warehouse Associate</b>
       <span>2023 – 2025</span>
     </div>
-    <div className="company">Southline Supply · Marietta, GA</div>
+    <div className="company">Example Supply (fictional) · Example City, USA</div>
     <ul>
       <li>
         Matched incoming HVAC parts to packing slips and organized orders for
@@ -62,13 +64,13 @@ const parts = [
   </div>,
   <div key="4">
     <h3>Education</h3>
-    <b>HVAC Fundamentals Certificate</b>
+    <b>HVAC Fundamentals Certificate (illustrative)</b>
     <br />
-    Metro Technical Institute · 2025
+    Example Technical School (fictional) · 2025
   </div>,
   <div key="5">
     <h3>Certifications</h3>
-    EPA Section 608 Universal · OSHA 10-Hour Construction Safety Training
+    EPA Section 608 Universal (illustrative) · OSHA 10-Hour Construction Safety Training (illustrative)
   </div>,
 ];
 const orders = [

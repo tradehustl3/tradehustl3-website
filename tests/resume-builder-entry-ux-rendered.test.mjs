@@ -53,7 +53,7 @@ test("hub renders a phone sticky button to the builder entry", async () => {
 
 test("start page keeps the guest start, sample and price above the email box", async () => {
   const html = await render("/resume-builder/start");
-  assert.match(html, /<figcaption>Sample resume · Field Pro style<\/figcaption>/);
+  assert.match(html, /<figcaption>Sample Resume — For Demonstration Purposes Only · Field Pro style<\/figcaption>/);
   assert.ok(html.indexOf('src="/resume-templates/plain.png"') < html.indexOf('type="email"'));
   assert.ok(html.indexOf('data-cta="resume-builder-guest-start"') < html.indexOf('type="email"'));
 });

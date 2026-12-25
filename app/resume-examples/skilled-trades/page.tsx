@@ -314,6 +314,7 @@ export default function SkilledTradesResumeExamplesPage() {
         <header className={styles.sectionIntro}>
           <p className="rb-kicker">ROLE-BY-ROLE STARTING POINTS</p>
           <h2 id="examples-title">Seven trade-specific resume examples</h2>
+          <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
           <p>Each example gives you a summary shape, accomplishment bullets, core skills, and a credential line. Follow the structure, then make every word yours.</p>
         </header>
         <div className={styles.tradeGrid}>

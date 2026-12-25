@@ -128,6 +128,7 @@ export function StyleCarousel({ looks, current, busy, disabled, onPick, children
         <p className="rb-carousel-status" role="status"><span className={`rb-status-dot${live ? "" : " rb-status-dot-wait"}`} />{status}</p>
         {live ? children : (
           <div className={`rb-carousel-sample rb-carousel-sample-${direction === 1 ? "next" : "prev"}`} key={shown}>
+            <p>Sample Resume — For Demonstration Purposes Only</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/resume-templates/${shown}.png`} width={371} height={480} alt={`Sample resume in the ${label.label} style`} />
           </div>

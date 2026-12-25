@@ -115,8 +115,8 @@ export const INDUSTRIAL_MAINTENANCE_LANDING: TradeLandingContent = {
     kicker: "/ FILL-IN PLANT TECH RESUME",
     heading: "INDUSTRIAL MAINTENANCE RESUME EXAMPLE",
     intro: "A clean layout to follow. Bracketed text is instruction, not a real person's work history.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "INDUSTRIAL MAINTENANCE TECHNICIAN",
     sections: [
       { label: "Professional summary", body: "Multi-craft technician with [years] in [industry]. Skilled in [mechanical strength] and [electrical or controls strength] on [equipment types]." },

@@ -35,12 +35,12 @@ import { generateThroughRoute, modelFails as recoveryFetch, modelReturns as retu
 const sessionCookie = "tradehustl3_resume_session=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const encoder = new TextEncoder();
 
-const NAME = "Marcus Reed";
+const NAME = "John Doe";
 const TARGET_TITLE = "Maintenance Supervisor";
 const TRADE = "Facilities Maintenance";
 const CITY_STATE = "Tampa, FL";
 const PHONE = "(813) 555-0142";
-const EMAIL = "marcus.reed@example.com";
+const EMAIL = "john.doe@example.com";
 
 // The shape that produced the defect: the header line is pipe-separated like a
 // skill row, so it was classified as skills before any section heading.
@@ -256,7 +256,7 @@ const THEMES: ResumeTheme[] = ["plain", "navy", "lead"];
 const COMPETENCY_HEADING: Record<ResumeTheme, string> = {
   plain: "CORE SKILLS",
   navy: "AREAS OF EXPERTISE",
-  lead: "LEADERSHIP & OPERATIONS COMPETENCIES",
+  lead: "TECHNICAL & OPERATIONS COMPETENCIES",
 };
 
 function decodeXml(value: string): string {
