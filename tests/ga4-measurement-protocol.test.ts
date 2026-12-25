@@ -304,6 +304,56 @@ test("checkout without consent, with legacy '{}' body, or with GPC adds no GA me
   }
 });
 
+test("browser QA marker is a Stripe review hint, suppresses GA ids, and does not alter checkout", async () => {
+  const { DB, sqlite } = sqliteD1();
+  seedPreviewedResume(sqlite);
+  await withStripe(async (forms) => {
+    const response = await handleBaseResumeBuilderRoute(
+      checkoutRequest(JSON.stringify({ analyticsConsent: true, anonymousId: "anon-1" }), `${GA_COOKIES}; th3_qa=1`),
+      checkoutEnv(DB),
+    );
+    assert.equal(response?.status, 200);
+    assert.equal(forms[0].get("metadata[th3_qa_marker]"), "browser_requested");
+    assert.equal(forms[0].get("payment_intent_data[metadata][th3_qa_marker]"), "browser_requested");
+    assert.equal(forms[0].get("metadata[ga_client_id]"), null);
+    assert.equal(forms[0].get("metadata[ga_session_id]"), null);
+    assert.equal(forms[0].get("line_items[0][price]"), "price_test");
+    assert.equal(forms[0].get("mode"), "payment");
+    assert.deepEqual({ ...sqlite.prepare("SELECT status, amount_total FROM resume_orders").get() }, { status: "pending", amount_total: 999 });
+  });
+});
+
+test("only the protected smoke account gets a verified smoke marker", async () => {
+  const { DB, sqlite } = sqliteD1();
+  seedPreviewedResume(sqlite);
+  sqlite.prepare("UPDATE users SET email = ? WHERE user_id = 'user-1'").run("smoke-test@tradehustl3.invalid");
+  await withStripe(async (forms) => {
+    const response = await handleBaseResumeBuilderRoute(
+      checkoutRequest(JSON.stringify({ analyticsConsent: true })),
+      checkoutEnv(DB),
+    );
+    assert.equal(response?.status, 200);
+    assert.equal(forms[0].get("metadata[th3_qa_marker]"), "verified_smoke");
+    assert.equal(forms[0].get("payment_intent_data[metadata][th3_qa_marker]"), "verified_smoke");
+    assert.equal(forms[0].get("metadata[ga_client_id]"), null);
+  });
+});
+
+test("client body cannot spoof verified smoke identity or a QA marker", async () => {
+  const { DB, sqlite } = sqliteD1();
+  seedPreviewedResume(sqlite);
+  await withStripe(async (forms) => {
+    const response = await handleBaseResumeBuilderRoute(
+      checkoutRequest(JSON.stringify({ analyticsConsent: true, th3_qa_marker: "verified_smoke", email: "smoke-test@tradehustl3.invalid" })),
+      checkoutEnv(DB),
+    );
+    assert.equal(response?.status, 200);
+    assert.equal(forms[0].get("metadata[th3_qa_marker]"), null);
+    assert.equal(forms[0].get("payment_intent_data[metadata][th3_qa_marker]"), null);
+    assert.equal(forms[0].get("metadata[ga_client_id]"), "1234567890.1700000000");
+  });
+});
+
 function paidEvent(eventId: string, metadata: Record<string, string>): string {
   return JSON.stringify({
     id: eventId,
