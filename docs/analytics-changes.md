@@ -447,3 +447,18 @@ Collector must independently verify native filters and test procedure, compare a
 ### Additive schema release/rollback (owner approval only)
 
 Before deploy, verify the current D1 migration inventory and make a schema/backup evidence record. Apply only forward migration 0015 using the repository's normal migration procedure; verify the nullable column exists and all existing rows and delivery data remain intact (for example PRAGMA table_info and pre/post record counts). A code rollback to the preceding commit must leave this nullable column and claims in place: the old code ignores it. Never drop the column, reset its values or backfill old rows merely to retry an uncertain analytics delivery. Missing migration is fail-closed for the new canonical event only; fulfillment remains unchanged. Test against the isolated database and verify native GA ingestion without creating a real customer conversion.
+
+
+### Candidate: identify marked checkout QA without changing financial truth
+
+A marked browser checkout now carries the review hint `th3_qa_marker=browser_requested`
+on the Stripe Checkout Session and Payment Intent; the server-protected smoke
+identity is marked `verified_smoke`. The cookie is public and self-reported, not
+an account authorization. The marker is not used to grant access, skip payment,
+or exclude any verified charge/refund. Review marked records individually against
+the owner's test account and run evidence before claiming real customer results.
+Agent 1 behavioral exclusions remain exact owner-audited event UUIDs using
+`FUNNEL_REPORTING_EXCLUDED_EVENT_IDS`; no event is deleted and no payment is excluded
+from the financial ledger. GA4 suppression for marked browsers is unchanged.
+No migration or payment price setting changes are needed. Stripe Product descriptions
+are controlled by the configured Price's Product and are not in this checkout source.

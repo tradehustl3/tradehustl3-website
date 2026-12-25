@@ -180,6 +180,11 @@ function isProductionRequest(request: Request): boolean {
   }
 }
 
+/** Browser-requested QA is an untrusted analytics marker, never proof of a test account. */
+export function hasBrowserQaMarker(request: Request): boolean {
+  return readCookie(request, GA4_QA_COOKIE) === "1";
+}
+
 /**
  * The browser's opt-out lives in localStorage, so the client reports it. GPC, the
  * QA marker cookie and the production host are enforced server-side too.
@@ -188,7 +193,7 @@ export function ga4ConsentGranted(request: Request, reportedConsent: unknown): b
   return reportedConsent === true
     && request.headers.get("Sec-GPC")?.trim() !== "1"
     && isProductionRequest(request)
-    && readCookie(request, GA4_QA_COOKIE) !== "1";
+    && !hasBrowserQaMarker(request);
 }
 
 export function ga4CampaignParams(metadata: unknown): Record<string, string> {

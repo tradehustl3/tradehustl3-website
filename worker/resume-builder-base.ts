@@ -19,6 +19,7 @@ import {
   GA4_DELIVERY_OUTCOMES,
   classifyGa4FunnelDelivery,
   ga4ConsentGranted,
+  hasBrowserQaMarker,
   ga4FunnelEvent,
   type Ga4DeliveryOutcome,
   GA4_DELIVERY_RESULTS,
@@ -1660,6 +1661,15 @@ async function createCheckout(request: Request, env: ResumeBuilderEnv, resumeId:
   form.set("metadata[order_id]", orderId);
   form.set("metadata[resume_id]", resumeId);
   form.set("metadata[user_id]", user.userId);
+  // This is a review hint, not an entitlement or revenue exclusion. The only
+  // server-verified synthetic account is the protected production smoke identity.
+  // A customer can set the browser marker, but cannot acquire smoke identity.
+  const qaMarker = isSmokeTestEmail(user.email) ? "verified_smoke"
+    : hasBrowserQaMarker(request) ? "browser_requested" : null;
+  if (qaMarker) {
+    form.set("metadata[th3_qa_marker]", qaMarker);
+    form.set("payment_intent_data[metadata][th3_qa_marker]", qaMarker);
+  }
   // Consented, non-identifying GA ids ride along so the verified webhook can
   // attribute the purchase to the visitor's GA session.
   if (ga4Identity) {
