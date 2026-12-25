@@ -126,7 +126,7 @@ test('Executive stacks the contact under the title when it would not fit beside 
   assert.ok(line, 'contact drawn as one line');
   assert.equal(Math.round(line.x), 48);
   const xml = await (await JSZip.loadAsync(await createResumeDocx(long, 'premier', 'plain', defaultStyle('premier')))).file('word/document.xml')!.async('string');
-  assert.match(xml, /Atlanta, GA \| \(555\) 010-0142 \| maximiliano/, 'DOCX makes the same choice');
+  assert.ok(xml.includes(`<w:t xml:space="preserve">${[long.basics.location, long.basics.phone, long.basics.email].join(' | ')}</w:t>`), 'DOCX makes the same choice');
 });
 
 test('Blueprint draws a header panel with contact at the right, a credential strip, marker headings and three skill columns', async () => {
