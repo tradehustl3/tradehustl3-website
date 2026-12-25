@@ -12,4 +12,16 @@
 - Verified 2026-12-25. Original source permissions apply; no issuer response assumed.
 - Obsolete asset: `public/trade-icons/forklift.svg` (remove only after repository reference scan; rollback remains in Git history).
 
-ASE, OSHA Outreach, ISA Arborist and authorized-employee LOTO replacement images remain pending distinct exact-source and publication requirements. Their current mappings are intentionally preserved.
+## Lockout/Tagout authorized-personnel training certificate example
+
+- Source: U.S. National Park Service, Department of the Interior, *Reference Manual 50B, Chapter 22: Control of Hazardous Energy Lockout/Tagout*, Appendix C, printed page 107 (PDF page 20).
+- Source URL: https://www.nps.gov/subjects/policy/upload/RM-50B_Chp22_Control_Hazardous_Energy_Lockout_Tagout-508.pdf#page=20
+- Source PDF SHA-256: 568f9e702fe792f5c9741ebfca2fc9091c35afa1c069ce1fd920d2762a3bee40
+- Publication basis: federal government-authored manual, 17 USC 105; NPS copyright guidance https://www.nps.gov/subjects/heritagedocumentation/copyright-guidance.htm and source acknowledgment policy https://www.nps.gov/disclaimer.htm/index.htm. PDF metadata identifies NPS and DOI as author. Appendix C contains no third-party credit or logo; the complete original blank page is proportionally resized and losslessly encoded. No endorsement, actual training completion or personal information represented.
+- Website asset: `public/credentials/loto-nps-example.webp` — SHA-256 `e95f6f34ae6b83b3a19454e7ab8848bf3baad2fb92b5c1654fba5844eb3a08bd`, 516 × 667, 55098 bytes.
+- Website mapping: `industrial-warehouse-maintenance` on `/resources`. NPS source identified in the caption.
+- Scope: authentic training certificate template for authorized personnel; not a universal license. All name, signature and date fields blank.
+- Verified 2026-12-25. This alternative does not rely on the Texas DWC sample with a source typo.
+- Obsolete asset: `public/trade-icons/lockout-tagout.svg` (removed after reference scan; rollback remains in Git).
+
+ASE, OSHA Outreach and ISA Arborist replacement images remain pending distinct exact-source and publication requirements. Their current mappings are intentionally preserved.
