@@ -121,9 +121,9 @@ test("uploaded resume source text and full extracted facts survive the persisted
 });
 
 test("Gemini import schema exposes every structured role field used by the wizard", async () => {
-  const source = await readFile(new URL("../worker/resume-builder-base.ts", import.meta.url), "utf8");
-  const schemaStart = source.indexOf("const GEMINI_IMPORT_RESPONSE_SCHEMA");
-  const schemaEnd = source.indexOf("export class ResumeGenerationError", schemaStart);
+  const source = await readFile(new URL("../worker/ai/resume-schemas.ts", import.meta.url), "utf8");
+  const schemaStart = source.indexOf("const RESUME_IMPORT_SCHEMA");
+  const schemaEnd = source.indexOf("export const RESUME_SCHEMA", schemaStart);
   assert.ok(schemaStart >= 0 && schemaEnd > schemaStart, "import response schema should be present");
   const schema = source.slice(schemaStart, schemaEnd);
   const roleStart = schema.indexOf("roles:");

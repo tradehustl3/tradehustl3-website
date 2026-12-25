@@ -18,12 +18,13 @@ import type { GeneratedResume, ResumeTheme } from "./resume-documents";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { unsupportedCredentialPhrases } from "./resume-quality";
 import { scrubFillerText } from "./resume-writing-guidance";
-import { requestIdHeaders } from "./api-contract";
+import { callModel, ModelCallError, providerPlan } from "./ai/model-router";
+import { parseModelJson } from "./ai/model-json";
+import type { ModelSchema } from "./ai/model-schema";
+import { coverLetterPrompt } from "./ai/resume-prompts";
 import { consumeRateLimit } from "./rate-limit";
 
 const SITE_URL = "https://tradehustl3.com";
-const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5";
-const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 const DEFAULT_GLOBAL_AI_DAILY_ATTEMPT_LIMIT = 250;
 const COVER_BODY_MAX_BYTES = 24_000;
 const COVER_CORRECTION_MAX_CHARS = 2_000;
@@ -330,129 +331,36 @@ function coverLetterEvidence(supportedSource: string): ExperienceEvidence {
   };
 }
 
-function coverLetterSystemPrompt(): string {
-  return `You are HUSTL3 BOT writing a concise, professional skilled-trades cover letter.
-Use only facts explicitly present in VERIFIED_RESUME and TARGET_JOB_CONTEXT. Never invent employers, certifications, licenses, dates, quantities, metrics, equipment experience, accomplishments, addresses, hiring-manager names, or facts about the target company. If the job posting does not establish a company fact, do not claim it. Name a certification or license only exactly as VERIFIED_RESUME lists it, and never repeat the posting's required credentials. Do not add years of experience unless the exact number is supported. Keep the language direct and practical, not flowery: write like a respected lead tech recommending a coworker. Open with the role and the trade identity, give one specific proof point from VERIFIED_RESUME, then close with availability and a plain request to talk. No begging or flattery ("I would be honored," "please give me a chance," "your esteemed company"), no generic template lines, and none of these words: results-driven, synergy, team player, passionate, hard-working, highly motivated, dynamic, leverage, utilize. Write 3 short body paragraphs suitable for a one-page cover letter. Return JSON only with this exact shape: {"paragraphs":["...","...","..."]}.`;
-}
-
-async function callGeminiCoverLetter(
-  env: ResumeBuilderEnv,
-  prompt: string,
-  supportedSource: string,
-  dependencies: ResumeBuilderDependencies,
-): Promise<CoverModelResult> {
-  const bridgeUrl = env.RESUME_AI_BRIDGE_URL?.trim().replace(/\/$/, "");
-  const bridgeSecret = env.RESUME_AI_BRIDGE_SECRET?.trim();
-  if (!bridgeUrl || !bridgeSecret) throw new Error("Gemini is not configured.");
-  const model = env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  const response = await (dependencies.geminiFetch ?? fetch)(`${bridgeUrl}/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${bridgeSecret}`, ...requestIdHeaders(dependencies.requestId) },
-    body: JSON.stringify({
-      model,
-      systemInstruction: { parts: [{ text: coverLetterSystemPrompt() }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: {
-        candidateCount: 1,
-        maxOutputTokens: 1_800,
-        temperature: 0.2,
-        seed: 17,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "OBJECT",
-          required: ["paragraphs"],
-          properties: {
-            paragraphs: { type: "ARRAY", items: { type: "STRING" }, minItems: 2, maxItems: 4 },
-          },
-        },
-        thinkingConfig: { thinkingLevel: "LOW", includeThoughts: false },
-      },
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  const payload = await response.json() as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: unknown; thought?: unknown }> } }>;
-    usageMetadata?: { promptTokenCount?: unknown; candidatesTokenCount?: unknown };
-    error?: { message?: unknown };
-  };
-  if (!response.ok) throw new Error(cleanText(payload.error?.message, 300) || "Gemini cover-letter generation failed.");
-  const raw = payload.candidates?.[0]?.content?.parts?.find((part) => !part.thought && typeof part.text === "string")?.text;
-  if (typeof raw !== "string") throw new Error("Gemini returned no cover letter.");
-  let parsed: unknown;
-  try { parsed = JSON.parse(raw); } catch { throw new Error("Gemini returned invalid cover-letter JSON."); }
-  const paragraphs = validateParagraphs(parsed, supportedSource);
-  if (!paragraphs) throw new Error("Cover letter failed the verified-facts quality gate.");
-  return {
-    paragraphs,
-    model,
-    inputTokens: Number(payload.usageMetadata?.promptTokenCount) || 0,
-    outputTokens: Number(payload.usageMetadata?.candidatesTokenCount) || 0,
-  };
-}
-
-async function callAnthropicCoverLetter(
-  env: ResumeBuilderEnv,
-  prompt: string,
-  supportedSource: string,
-  dependencies: ResumeBuilderDependencies,
-): Promise<CoverModelResult> {
-  const apiKey = env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) throw new Error("Claude is not configured.");
-  const model = env.CLAUDE_MODEL?.trim() || DEFAULT_CLAUDE_MODEL;
-  const response = await (dependencies.anthropicFetch ?? fetch)("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1_800,
-      system: coverLetterSystemPrompt(),
-      messages: [{ role: "user", content: prompt }],
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  const payload = await response.json() as {
-    content?: Array<{ type?: unknown; text?: unknown }>;
-    usage?: { input_tokens?: unknown; output_tokens?: unknown };
-    error?: { message?: unknown };
-  };
-  if (!response.ok) throw new Error(cleanText(payload.error?.message, 300) || "Claude cover-letter generation failed.");
-  const raw = payload.content?.find((item) => item.type === "text" && typeof item.text === "string")?.text;
-  if (typeof raw !== "string") throw new Error("Claude returned no cover letter.");
-  const normalized = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-  let parsed: unknown;
-  try { parsed = JSON.parse(normalized); } catch { throw new Error("Claude returned invalid cover-letter JSON."); }
-  const paragraphs = validateParagraphs(parsed, supportedSource);
-  if (!paragraphs) throw new Error("Cover letter failed the verified-facts quality gate.");
-  return {
-    paragraphs,
-    model,
-    inputTokens: Number(payload.usage?.input_tokens) || 0,
-    outputTokens: Number(payload.usage?.output_tokens) || 0,
-  };
-}
+const COVER_LETTER_SCHEMA = {
+  type: "OBJECT",
+  required: ["paragraphs"],
+  properties: { paragraphs: { type: "ARRAY", items: { type: "STRING" } } },
+} as const satisfies ModelSchema;
 
 async function callCoverLetterModel(
   env: ResumeBuilderEnv,
   prompt: string,
   supportedSource: string,
   dependencies: ResumeBuilderDependencies,
+  traceId: string,
 ): Promise<CoverModelResult> {
-  const provider = env.RESUME_AI_PROVIDER?.trim().toLowerCase();
-  const useGemini = provider === "gemini" || (!provider && Boolean(env.RESUME_AI_BRIDGE_URL?.trim() && env.RESUME_AI_BRIDGE_SECRET?.trim()));
-  if (!useGemini && (provider === "anthropic" || provider === "claude")) {
-    return callAnthropicCoverLetter(env, prompt, supportedSource, dependencies);
+  const { system, version } = coverLetterPrompt();
+  let lastError: unknown;
+  for (const [attempt, provider] of providerPlan(env).entries()) {
+    try {
+      const reply = await callModel(env, dependencies, provider, {
+        task: "cover_letter", system, user: prompt, schema: COVER_LETTER_SCHEMA, schemaName: "cover_letter",
+        promptVersion: version, traceId, attempt,
+      });
+      const paragraphs = validateParagraphs(parseModelJson(reply.text), supportedSource);
+      if (!paragraphs) throw new Error("Cover letter failed the verified-facts quality gate.");
+      return { paragraphs, model: reply.model, inputTokens: reply.inputTokens, outputTokens: reply.outputTokens };
+    } catch (error) {
+      lastError = error;
+      console.warn("Cover-letter provider did not deliver", provider, error instanceof ModelCallError ? error.stage : errorKind(error));
+    }
   }
-  try {
-    return await callGeminiCoverLetter(env, prompt, supportedSource, dependencies);
-  } catch (primaryError) {
-    if (!env.ANTHROPIC_API_KEY?.trim()) throw primaryError;
-    console.warn("Gemini cover-letter generation unavailable; using configured Anthropic fallback.");
-    return callAnthropicCoverLetter(env, prompt, supportedSource, dependencies);
-  }
+  throw lastError;
 }
 
 export async function acquireCoverLock(env: ResumeBuilderEnv, userId: string, resumeId: string): Promise<boolean> {
@@ -668,7 +576,7 @@ async function writeCoverLetter(
   ] as const).map(([format, extension]) => `resume-builder/${userId}/${resumeId}/cover-letter/${generationId}/${format}.${extension}`);
 
   try {
-    const modelResult = await callCoverLetterModel(env, prompt, supportedSource, dependencies);
+    const modelResult = await callCoverLetterModel(env, prompt, supportedSource, dependencies, generationId);
     const stored: StoredCoverLetter = {
       generationTrack,
       basics: {

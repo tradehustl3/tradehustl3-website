@@ -123,14 +123,18 @@ export async function handleResumeAiBridge(request, env = process.env, dependenc
   const maxOutputTokens = Number.isSafeInteger(requestedOutputTokens) && requestedOutputTokens > 0
     ? Math.min(requestedOutputTokens, MAX_OUTPUT_TOKENS)
     : DEFAULT_OUTPUT_TOKENS;
+  const requestedSeed = payload?.generationConfig?.seed;
+  const requestedTemperature = payload?.generationConfig?.temperature;
   const vertexRequest = {
     systemInstruction: payload.systemInstruction,
     contents: payload.contents,
     generationConfig: {
       candidateCount: 1,
       maxOutputTokens,
-      temperature: 0.2,
-      seed: 17,
+      // The site varies the seed so a retry is not the same draft again.
+      temperature: typeof requestedTemperature === "number" && requestedTemperature >= 0 && requestedTemperature <= 1
+        ? requestedTemperature : 0.2,
+      seed: Number.isSafeInteger(requestedSeed) && requestedSeed >= 0 && requestedSeed <= 1_000_000 ? requestedSeed : 17,
       responseMimeType: "application/json",
       responseSchema,
       thinkingConfig: { thinkingLevel: "LOW", includeThoughts: false },

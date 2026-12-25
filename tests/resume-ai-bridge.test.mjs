@@ -116,3 +116,21 @@ test("telemetry records numeric usage without logging prompt, response text or c
   assert.equal(event.total_tokens, undefined);
   assert.equal(event.cached_input_tokens, undefined);
 });
+
+test("the bridge forwards the caller's seed and temperature, and ignores values out of range", async () => {
+  const forwardedConfig = async (generationConfig) => {
+    resetAccessTokenCacheForTests();
+    let forwarded;
+    await handleResumeAiBridge(request(`Bearer ${secret}`, {
+      ...generationRequest, generationConfig: { ...generationRequest.generationConfig, ...generationConfig },
+    }), env, { fetch: async (input, init = {}) => {
+      if (String(input).startsWith("http://metadata.google.internal/")) return Response.json({ access_token: "t", expires_in: 3600 });
+      forwarded = JSON.parse(String(init.body)).generationConfig;
+      return Response.json({ candidates: [] });
+    } });
+    return { seed: forwarded.seed, temperature: forwarded.temperature };
+  };
+  assert.deepEqual(await forwardedConfig({ seed: 29, temperature: 0 }), { seed: 29, temperature: 0 });
+  assert.deepEqual(await forwardedConfig({ seed: -1, temperature: 9 }), { seed: 17, temperature: 0.2 });
+  assert.deepEqual(await forwardedConfig({ seed: "29", temperature: "0" }), { seed: 17, temperature: 0.2 });
+});

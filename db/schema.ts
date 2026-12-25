@@ -274,6 +274,32 @@ export const resumeGenerations = sqliteTable(
   ],
 );
 
+/** One row per AI model call. No customer data; trace_id is a resume_generations.generation_id. */
+export const aiModelCalls = sqliteTable(
+  "ai_model_calls",
+  {
+    callId: text("call_id").primaryKey(),
+    traceId: text("trace_id").notNull(),
+    task: text("task").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    promptVersion: text("prompt_version").notNull(),
+    attempt: integer("attempt").notNull().default(0),
+    outcome: text("outcome").notNull(),
+    httpStatus: integer("http_status"),
+    inputTokens: integer("input_tokens"),
+    cachedInputTokens: integer("cached_input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costMicroUsd: integer("cost_micro_usd"),
+    latencyMs: integer("latency_ms").notNull(),
+    createdAt: text("created_at").notNull().default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index("ai_model_calls_trace_idx").on(table.traceId),
+    index("ai_model_calls_time_idx").on(table.createdAt),
+  ],
+);
+
 export const resumeFiles = sqliteTable(
   "resume_files",
   {

@@ -60,119 +60,19 @@ type CanonicalImportPlan = {
   canonical: CanonicalSourceRecord;
 };
 
-const IMPORT_PRESERVATION_INSTRUCTION = `Uploaded-resume preservation rule:
-Preserve every explicit employer, job title, location, date range, certification, education item, contact detail available in the source schema, and every substantive responsibility or accomplishment. Do not summarize away supported facts. Keep every number exactly grounded in the source. When a role has multiple bullets, retain their factual content in responsibilities instead of collapsing the role to a generic sentence. Never invent a missing fact.`;
-
-const GENERATION_PRESERVATION_INSTRUCTION = `Uploaded-resume enhancement rule:
-Enhancement means preserve first, then improve wording. Use BOTH authoritative customer sources: the structured intake and the original uploaded resume text in sourceResumeText. Keep every supported contact detail, employer, job title, location, date, certification/license, education item, substantive duty/accomplishment, tool/equipment/system, software/CMMS item, and meaningful training fact found in either source. The original uploaded resume is the backup evidence layer whenever structured extraction omitted a supported fact. Reword and reorganize for clarity, trade relevance, and ATS readability, but do not reduce factual coverage. For raw-source-only facts, ground the rewritten claim to the matching upload.raw.* fact. Never add a number, percentage, count, date, years-of-experience claim, unit count, team size, equipment size, or quantity unless that numeric fact is explicitly supported by the structured intake or original uploaded resume. If metrics are absent, write strong nonnumeric bullets instead of inventing metrics.`;
-
-const STRICT_NUMERIC_RETRY_INSTRUCTION = `Safety retry rule:
-A previous draft was rejected because it introduced unsupported numeric wording. Use only numeric facts already supported by the structured intake, original uploaded resume text, or customer correction. Do not create estimates, percentages, counts, quantities, years, dates, team sizes, equipment sizes, work-order volumes, or performance metrics. Prefer accurate nonnumeric wording whenever a number is not required. State years of experience only when the customer stated that number or their dated roles cover it; otherwise describe experience without a year count. Do not say the customer directed, supervised, managed, or led people unless a job title, leadership detail, or the customer's own wording shows it.`;
-
-function patchedSystemInstruction(current: string, strictNumericRetry: boolean): string {
-  const isImport = /extract factual resume data for TRADE HUSTL3/i.test(current);
-  if (isImport) return `${current}\n\n${IMPORT_PRESERVATION_INSTRUCTION}`;
-  return `${current}\n\n${GENERATION_PRESERVATION_INSTRUCTION}${strictNumericRetry ? `\n\n${STRICT_NUMERIC_RETRY_INSTRUCTION}` : ""}`;
-}
-
-function wrapGeminiFetch(delegate: typeof fetch, strictNumericRetry: boolean): typeof fetch {
-  const wrapped: typeof fetch = async (input, init) => {
-    if (!init || typeof init.body !== "string") return delegate(input, init);
-    try {
-      const root = JSON.parse(init.body) as Record<string, unknown>;
-      const instruction = root.systemInstruction;
-      if (instruction && typeof instruction === "object" && !Array.isArray(instruction)) {
-        const instructionRecord = instruction as Record<string, unknown>;
-        const parts = Array.isArray(instructionRecord.parts) ? [...instructionRecord.parts] : [];
-        if (parts.length && parts[0] && typeof parts[0] === "object" && !Array.isArray(parts[0])) {
-          const first = { ...(parts[0] as Record<string, unknown>) };
-          if (typeof first.text === "string") {
-            first.text = patchedSystemInstruction(first.text, strictNumericRetry);
-            parts[0] = first;
-            root.systemInstruction = { ...instructionRecord, parts };
-            return delegate(input, { ...init, body: JSON.stringify(root) });
-          }
-        }
-      }
-    } catch {
-      // If an upstream request shape ever changes, preserve the original call.
-    }
-    return delegate(input, init);
-  };
-  return wrapped;
-}
-
-function wrapAnthropicFetch(delegate: typeof fetch, strictNumericRetry: boolean): typeof fetch {
-  const wrapped: typeof fetch = async (input, init) => {
-    if (!init || typeof init.body !== "string") return delegate(input, init);
-    try {
-      const root = JSON.parse(init.body) as Record<string, unknown>;
-      if (typeof root.system === "string") {
-        root.system = patchedSystemInstruction(root.system, strictNumericRetry);
-        return delegate(input, { ...init, body: JSON.stringify(root) });
-      }
-    } catch {
-      // If an upstream request shape ever changes, preserve the original call.
-    }
-    return delegate(input, init);
-  };
-  return wrapped;
-}
-
 function preservationDependencies(
   dependencies: ResumeBuilderDependencies,
-  strictNumericRetry: boolean,
+  strictNumbers: boolean,
 ): ResumeBuilderDependencies {
   return {
     ...dependencies,
     finalResumeGate: evaluateCriticalResumeGate,
-    geminiFetch: wrapGeminiFetch(dependencies.geminiFetch ?? fetch, strictNumericRetry),
-    anthropicFetch: wrapAnthropicFetch(dependencies.anthropicFetch ?? fetch, strictNumericRetry),
+    promptRules: { preserveUpload: true, strictNumbers },
   };
 }
 
-const IMPORT_RECONCILIATION_INSTRUCTION = `Extraction coverage reconciliation rule:
-A previous extraction of this uploaded resume was incomplete. Re-read the entire SOURCE_RESUME from top to bottom and return a complete factual extraction. Capture every distinct job, employer, job title, location, date range, substantive responsibility, education item, certification or license, skill, tool, equipment/system, software/CMMS product, and meaningful training item explicitly present. Do not omit older roles merely to keep the response short. Do not invent or infer anything that is not in the source.`;
-
 function reconciliationDependencies(dependencies: ResumeBuilderDependencies): ResumeBuilderDependencies {
-  const base = preservationDependencies(dependencies, false);
-  const appendGemini: typeof fetch = async (input, init) => {
-    if (!init || typeof init.body !== "string") return (base.geminiFetch ?? fetch)(input, init);
-    try {
-      const root = JSON.parse(init.body) as Record<string, unknown>;
-      const instruction = root.systemInstruction;
-      if (instruction && typeof instruction === "object" && !Array.isArray(instruction)) {
-        const instructionRecord = instruction as Record<string, unknown>;
-        const parts = Array.isArray(instructionRecord.parts) ? [...instructionRecord.parts] : [];
-        if (parts[0] && typeof parts[0] === "object" && !Array.isArray(parts[0])) {
-          const first = { ...(parts[0] as Record<string, unknown>) };
-          if (typeof first.text === "string" && /extract factual resume data for TRADE HUSTL3/i.test(first.text)) {
-            first.text = `${first.text}\n\n${IMPORT_RECONCILIATION_INSTRUCTION}`;
-            parts[0] = first;
-            root.systemInstruction = { ...instructionRecord, parts };
-            return (base.geminiFetch ?? fetch)(input, { ...init, body: JSON.stringify(root) });
-          }
-        }
-      }
-    } catch {
-      // Preserve the original request if the provider payload changes.
-    }
-    return (base.geminiFetch ?? fetch)(input, init);
-  };
-  const appendAnthropic: typeof fetch = async (input, init) => {
-    if (!init || typeof init.body !== "string") return (base.anthropicFetch ?? fetch)(input, init);
-    try {
-      const root = JSON.parse(init.body) as Record<string, unknown>;
-      if (typeof root.system === "string" && /extract factual resume data for TRADE HUSTL3/i.test(root.system)) {
-        root.system = `${root.system}\n\n${IMPORT_RECONCILIATION_INSTRUCTION}`;
-        return (base.anthropicFetch ?? fetch)(input, { ...init, body: JSON.stringify(root) });
-      }
-    } catch {
-      // Preserve the original request if the provider payload changes.
-    }
-    return (base.anthropicFetch ?? fetch)(input, init);
-  };
-  return { ...base, geminiFetch: appendGemini, anthropicFetch: appendAnthropic };
+  return { ...dependencies, finalResumeGate: evaluateCriticalResumeGate, promptRules: { preserveUpload: true, reconcileImport: true } };
 }
 
 function firstResumeEmail(text: string): string {

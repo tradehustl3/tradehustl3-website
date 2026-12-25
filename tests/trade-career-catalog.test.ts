@@ -80,7 +80,8 @@ test("public catalog counters are derived from committed content", () => {
 });
 
 test("worker allowlist and generation prompt cover every public builder track", async () => {
-  const worker = await readFile(new URL("../worker/resume-builder-base.ts", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../worker/resume-trades.ts", import.meta.url), "utf8");
+  const prompts = await readFile(new URL("../worker/ai/resume-prompts.ts", import.meta.url), "utf8");
   for (const track of TRADE_TRACKS) assert.ok(worker.includes(`"${track}"`), `worker missing ${track}`);
-  assert.match(worker, /one of fourteen supported trade tracks/i);
+  assert.match(prompts, /one of fourteen supported trade tracks/i);
 });
