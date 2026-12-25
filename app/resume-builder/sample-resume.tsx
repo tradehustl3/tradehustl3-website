@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { sampleResume } from "../../docs/pr186/sample-resume";
+import { sampleResume, SAMPLE_RESUME_LABEL } from "../../docs/pr186/sample-resume";
 
 /** The same fictional resume as the thumbnail, readable without image zoom. */
 export function SampleResume() {
@@ -13,13 +13,13 @@ export function SampleResume() {
         <img src="/resume-templates/plain.png" srcSet="/resume-templates/plain.png 371w, /resume-templates/plain-2x.webp 742w" sizes="(max-width: 720px) min(480px, 100vw - 84px), max(372px, min(500px, 46vw))" width={371} height={480} alt="Sample resume in the Field Pro style" decoding="async" />
         <span>Expand sample <span aria-hidden="true">↗</span></span>
       </button>
-      <figcaption>Sample resume · Field Pro style</figcaption>
+      <figcaption>{SAMPLE_RESUME_LABEL} · Field Pro style</figcaption>
       <dialog className="rb-sample-dialog" ref={dialog} aria-labelledby="sample-resume-title">
         <div className="rb-sample-dialog-heading">
           <h2 id="sample-resume-title">Sample trade resume</h2>
           <button type="button" className="rb-button rb-button-secondary" onClick={() => dialog.current?.close()}>Close sample</button>
         </div>
-        <p>Fictional example. Read the sample below or open the PDF for a closer look.</p>
+        <p><strong>{SAMPLE_RESUME_LABEL}</strong>. Read the fictional sample below or open the PDF for a closer look.</p>
         <a className="rb-text-link" href="/resume-templates/plain-sample.pdf" target="_blank" rel="noopener noreferrer">Open sample PDF <span aria-hidden="true">↗</span></a>
         <div className="rb-sample-readable">
           {/* Text is real HTML, so it stays readable and wraps at narrow phone widths. */}

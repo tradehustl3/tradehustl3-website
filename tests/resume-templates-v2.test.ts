@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createResumeDocx, createResumePdf } from '../worker/resume-documents';
 import { FONTS, TEXT_SIZES, SPACINGS, ACCENTS, BODY_SIZES, FONT_FAMILIES, TEMPLATE_KEYS, defaultStyle, validStylePatch, type CareerTrack } from '../worker/resume-templates';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 // The three track-bearing templates; Premier and Blueprint: resume-templates-design-only.test.ts.
@@ -34,9 +34,9 @@ test('all 486 template/customization combinations render readable PDFs and tab-b
         }
       }
       const text = items.map(item => item.str).join(' ').replace(/\s+/g, ' ');
-      assert.match(text, /Marcus Reed|MARCUS REED/);
-      assert.match(text, /Ridgeway Mechanical/); assert.match(text, /Brightline Comfort Services/);
-      assert.ok(text.indexOf('Ridgeway Mechanical') < text.indexOf('Brightline Comfort Services'), 'experience reading order');
+      assert.match(text, /John Doe|JOHN DOE/);
+      assert.match(text, /Example Employer 1/); assert.match(text, /Example Employer 2/);
+      assert.ok(text.indexOf('Example Employer 1') < text.indexOf('Example Employer 2'), 'experience reading order');
       assert.ok(items.some(item => Math.abs(item.height - BODY_SIZES[textSize]) < .01), 'selected body size is rendered');
       for (const skill of sampleResume.skills) assert.ok(text.replace(/\s/g, '').includes(skill.replace(/\s/g, '')), `${theme}/${font}/${textSize}/${spacing}/${accent}: missing source skill ${skill}\n${text}`);
     } finally { await task.destroy(); }
@@ -57,7 +57,7 @@ test('actual PDF structures distinguish mockups: centered header, solid top bar,
     try {
       const page = await pdf.getPage(1), content = await page.getTextContent(), operators = await page.getOperatorList();
       const items = content.items.filter((item): item is Extract<typeof item, { str: string }> => 'str' in item && Boolean(item.str));
-      const name = items.find(item => /MARCUS REED|Marcus Reed/.test(item.str))!;
+      const name = items.find(item => /JOHN DOE|John Doe/.test(item.str))!;
       assert.ok(name);
       if (theme === 'plain') assert.ok(Math.abs(name.transform[4] + name.width / 2 - 306) < 3, 'Field Pro centered name');
       else assert.equal(name.transform[4], 48, 'left-aligned name');

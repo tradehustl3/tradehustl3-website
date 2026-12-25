@@ -229,8 +229,8 @@ export const HEAVY_EQUIPMENT_OPERATOR_LANDING: TradeLandingContent = {
     heading: "HEAVY EQUIPMENT OPERATOR RESUME EXAMPLE",
     intro:
       "This fill-in example shows a clean structure for operators and trainees. Bracketed text is instructional, not a real person's work history or a promise of hiring.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "HEAVY EQUIPMENT OPERATOR",
     sections: [
       {

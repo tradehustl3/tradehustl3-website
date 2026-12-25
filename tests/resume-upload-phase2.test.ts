@@ -88,10 +88,10 @@ test("work-history evidence with zero jobs is never ready", () => {
 
 test("the word 'experience' alone is not employment evidence", () => {
   for (const source of [
-    "Jordan Taylor\nAtlanta, GA\njordan@example.com\nSUMMARY\nEager apprentice with hands-on experience from HVAC trade school labs.\nEDUCATION\nAtlanta Technical College — HVAC program",
-    "Jordan Taylor\nAtlanta, GA\njordan@example.com\nEXPERIENCE\nNo experience yet\nEDUCATION\nAtlanta Technical College — HVAC program",
+    "Jordan Taylor\nAtlanta, GA\njordan@example.com\nSUMMARY\nEager apprentice with hands-on experience from HVAC trade school labs.\nEDUCATION\nExample Training School 1 — HVAC program",
+    "Jordan Taylor\nAtlanta, GA\njordan@example.com\nEXPERIENCE\nNo experience yet\nEDUCATION\nExample Training School 1 — HVAC program",
   ]) {
-    const coverage = assessResumeExtractionCoverage(source, { roles: [], fieldValue: {}, education: "Atlanta Technical College — HVAC program" });
+    const coverage = assessResumeExtractionCoverage(source, { roles: [], fieldValue: {}, education: "Example Training School 1 — HVAC program" });
     assert.equal(coverage.issues.some((item) => item.code === "jobs"), false, source);
     assert.deepEqual(repairResumeExtractionFromSource(source, { roles: [] }).structured.roles, []);
     assert.ok(coverage.issues.every((item) => !/0 dated jobs, but only 0/.test(item.message)));
@@ -369,10 +369,10 @@ test("grounding keeps descriptive fields and accepts equivalent source dates", (
 
 test("certification dedupe and no education leak", () => {
   assert.deepEqual(dedupeCredentials(["EPA 608 Universal", "EPA 608 Universal Certification", "EPA 608 universal certified", "OSHA 10", "OSHA-10 card"]), ["EPA 608 Universal Certification", "OSHA 10"]);
-  const source = "Jordan Taylor\nAtlanta, GA\njordan@example.com\nPROFESSIONAL EXPERIENCE\nAcme Services | HVAC Technician\n2022 - 2024\nMaintained units.\nEDUCATION\nAtlanta Technical College — HVAC Technical Certificate\nCERTIFICATIONS\nEPA 608 Universal\nOSHA 10";
+  const source = "Jordan Taylor\nAtlanta, GA\njordan@example.com\nPROFESSIONAL EXPERIENCE\nAcme Services | HVAC Technician\n2022 - 2024\nMaintained units.\nEDUCATION\nExample Training School 1 — HVAC Technical Certificate\nCERTIFICATIONS\nEPA 608 Universal\nOSHA 10";
   const canonical = buildCanonicalSourceRecord(source);
   assert.deepEqual(canonical.credentials.map((item) => item.value), ["EPA 608 Universal Certification", "OSHA 10"]);
-  const merged = mergeCanonicalWithAiEnrichment(source, canonical, { fieldValue: { certifications: ["EPA 608 Universal", "HVAC Technical Certificate", "OSHA 10"] }, education: "Atlanta Technical College — HVAC Technical Certificate" });
+  const merged = mergeCanonicalWithAiEnrichment(source, canonical, { fieldValue: { certifications: ["EPA 608 Universal", "HVAC Technical Certificate", "OSHA 10"] }, education: "Example Training School 1 — HVAC Technical Certificate" });
   assert.deepEqual((merged.fieldValue as { certifications: string[] }).certifications, ["EPA 608 Universal Certification", "OSHA 10"]);
   assert.match(String(merged.education), /HVAC Technical Certificate/);
   // An industry credential listed under Education is still a credential.

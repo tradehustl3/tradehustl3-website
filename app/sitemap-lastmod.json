@@ -2,8 +2,8 @@
   "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
   "pages": {
     "/": {
-      "lastModified": "2026-12-18",
-      "fingerprint": "4c59d8782b6b47a6"
+      "lastModified": "2026-12-25",
+      "fingerprint": "08fee0c1a2a07964"
     },
     "/book": {
       "lastModified": "2026-12-14",
@@ -134,12 +134,12 @@
       "fingerprint": "c96afc82688cf3cb"
     },
     "/resume-builder/automotive-diesel-fleet-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "fcc0953c03b352d7"
+      "lastModified": "2026-12-25",
+      "fingerprint": "7d6f5a4f3e871b42"
     },
     "/resume-builder/commercial-driving-transportation": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "284e9ce238b4d448"
+      "lastModified": "2026-12-25",
+      "fingerprint": "18671f32103870cf"
     },
     "/resume-builder/construction-carpentry": {
       "lastModified": "2026-12-14",
@@ -150,60 +150,60 @@
       "fingerprint": "d6ba877892ef4c04"
     },
     "/resume-builder/facilities-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "05dba4de8fc24567"
+      "lastModified": "2026-12-25",
+      "fingerprint": "8f807407421e2aea"
     },
     "/resume-builder/general-labor": {
       "lastModified": "2026-12-14",
       "fingerprint": "7baac18f80251905"
     },
     "/resume-builder/heavy-equipment-operator": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "775faf43d2793fa5"
+      "lastModified": "2026-12-25",
+      "fingerprint": "4841728a8c54fdb5"
     },
     "/resume-builder/hvac": {
       "lastModified": "2026-12-14",
       "fingerprint": "bbef53663061263d"
     },
     "/resume-builder/industrial-warehouse-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "f6d265582219ecfb"
+      "lastModified": "2026-12-25",
+      "fingerprint": "f8aea45af9f0c504"
     },
     "/resume-builder/landscaping-grounds-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "5a6b77c4d4e1250a"
+      "lastModified": "2026-12-25",
+      "fingerprint": "bb359c7741fd1018"
     },
     "/resume-builder/plumbing": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "7903593bba851e86"
+      "lastModified": "2026-12-25",
+      "fingerprint": "52f6cd5437dde3e5"
     },
     "/resume-builder/refund-policy": {
       "lastModified": "2026-10-22",
       "fingerprint": "1a679e7c2a4fa65c"
     },
     "/resume-builder/roofing-exterior-trades": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "a156cbe056ca7612"
+      "lastModified": "2026-12-25",
+      "fingerprint": "719966e03169aabd"
     },
     "/resume-builder/warehouse-logistics-material-handling": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "0230d3f9fac573bc"
+      "lastModified": "2026-12-25",
+      "fingerprint": "2821353fe6419690"
     },
     "/resume-builder/welding-fabrication": {
       "lastModified": "2026-12-14",
       "fingerprint": "f28f7fcf4b8b6e02"
     },
     "/resume-examples": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "378d343df3b00175"
+      "lastModified": "2026-12-25",
+      "fingerprint": "f36b8febc0584df7"
     },
     "/resume-examples/maintenance-resume-tips": {
-      "lastModified": "2026-11-24",
-      "fingerprint": "9b44510f65793362"
+      "lastModified": "2026-12-25",
+      "fingerprint": "05274b3f7bf91819"
     },
     "/resume-examples/skilled-trades": {
-      "lastModified": "2026-10-14",
-      "fingerprint": "a41454cee969f84b"
+      "lastModified": "2026-12-25",
+      "fingerprint": "7a0a2b2b1e7763e5"
     },
     "/start-here": {
       "lastModified": "2026-12-14",

@@ -60,7 +60,7 @@ const compactFitResume: GeneratedResume = {
       ],
     },
   ],
-  education: [{ credential: "HVAC Technical Certificate", institution: "Atlanta Technical College", location: "Atlanta, GA" }],
+  education: [{ credential: "HVAC Technical Certificate", institution: "Example Training School 1", location: "Atlanta, GA" }],
   additionalInformation: [],
 };
 

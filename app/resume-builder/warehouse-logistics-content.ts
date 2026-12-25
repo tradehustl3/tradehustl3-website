@@ -113,8 +113,8 @@ export const WAREHOUSE_LOGISTICS_LANDING: TradeLandingContent = {
     kicker: "/ FILL-IN WAREHOUSE RESUME",
     heading: "FORKLIFT OPERATOR RESUME EXAMPLE",
     intro: "A clean layout to follow. Bracketed text is instruction, not a real person's work history.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "FORKLIFT OPERATOR / WAREHOUSE ASSOCIATE",
     sections: [
       { label: "Professional summary", body: "Warehouse associate with [years] in [receiving / picking / shipping]. Experienced on [truck types] and [scanner or WMS]." },

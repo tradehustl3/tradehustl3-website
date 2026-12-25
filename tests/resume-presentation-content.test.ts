@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { withCustomerScope } from '../worker/resume-presentation-content';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 test('scope comes from a uniquely matched customer role, never from AI-added scope or title', () => {
   const job = sampleResume.experience[0];
   const source = { experience: [{ jobTitle: job.jobTitle, employer: job.employer, leadership: 'Lead a two-person service crew across commercial accounts.' }] };

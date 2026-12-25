@@ -7,11 +7,11 @@ import { sqliteD1 } from "./helpers/sqlite-d1";
 
 const sampleResume: GeneratedResume = {
   basics: {
-    fullName: "Marcus Reed",
+    fullName: "John Doe",
     targetTitle: "HVAC Technician",
     location: "Columbus, OH",
     phone: "614-555-0142",
-    email: "marcus.reed@example.com",
+    email: "john.doe@example.com",
   },
   summary: "HVAC service professional with hands-on residential preventive maintenance and control wiring experience.",
   skills: ["Preventive maintenance", "Leak detection", "Control wiring", "Multimeter"],
@@ -65,7 +65,7 @@ function fakeDb(options: {
                   trade: "HVAC & Refrigeration",
                   title: "HVAC Resume",
                   intake_json: JSON.stringify({
-                    contact: { fullName: "Marcus Reed", email: "member@example.com" },
+                    contact: { fullName: "John Doe", email: "member@example.com" },
                     targetJob: { title: "HVAC Technician" },
                     career: { skillsAndTools: "Preventive maintenance, multimeter" },
                     experience: [{
@@ -215,7 +215,7 @@ test("magic-link email keeps a Cloudflare preview tester on the preview deployme
       new Request("https://feature-resume-upload-prefill-v2-tradehustl3-website.tradehustl3.workers.dev/api/resume-builder/auth/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "MEMBER@example.com", fullName: "Marcus Reed" }),
+        body: JSON.stringify({ email: "MEMBER@example.com", fullName: "John Doe" }),
       }),
       { DB: DB as unknown as D1Database, BREVO_API_KEY: "brevo-test" },
     );
@@ -263,7 +263,7 @@ test("magic-link request reports a delivery failure instead of claiming the link
       new Request("https://tradehustl3.com/api/resume-builder/auth/request", {
         method: "POST",
         headers: { "Content-Type": "application/json", Origin: "https://tradehustl3.com" },
-        body: JSON.stringify({ email: "member@example.com", fullName: "Marcus Reed" }),
+        body: JSON.stringify({ email: "member@example.com", fullName: "John Doe" }),
       }),
       { DB: DB as unknown as D1Database, BREVO_API_KEY: "brevo-test" },
     );
@@ -281,7 +281,7 @@ test("resume intake stays behind an authenticated account", async () => {
     new Request("https://tradehustl3.com/api/resume-builder/resumes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ trade: "HVAC & Refrigeration", intake: { fullName: "Marcus Reed" } }),
+      body: JSON.stringify({ trade: "HVAC & Refrigeration", intake: { fullName: "John Doe" } }),
     }),
     { DB: fakeDb() as unknown as D1Database },
   );
@@ -300,7 +300,7 @@ test("the MVP intake records the locked $9.99 price", async () => {
       body: JSON.stringify({
         trade: "HVAC & Refrigeration",
         title: "HVAC Resume",
-        intake: { fullName: "Marcus Reed", experience: [{ employer: "Buckeye Comfort Systems" }] },
+        intake: { fullName: "John Doe", experience: [{ employer: "Buckeye Comfort Systems" }] },
       }),
     }),
     { DB: DB as unknown as D1Database },
@@ -314,7 +314,7 @@ test("the MVP intake records the locked $9.99 price", async () => {
 test("one watermarked preview generation is allowed before payment", async () => {
   const objects = new Map<string, Uint8Array>();
   const previewResume: GeneratedResume = {
-    basics: { fullName: "Marcus Reed", targetTitle: "HVAC Technician", email: "member@example.com" },
+    basics: { fullName: "John Doe", targetTitle: "HVAC Technician", email: "member@example.com" },
     summary: "HVAC service professional with hands-on preventive maintenance experience.",
     skills: ["Preventive maintenance", "Leak detection", "Control wiring", "Multimeter"],
     certifications: [],
@@ -681,7 +681,7 @@ function refundHarness(options: RefundHarnessOptions = {}) {
                   user_id: "user-1",
                   trade: "HVAC & Refrigeration",
                   title: "HVAC Resume",
-                  intake_json: JSON.stringify({ fullName: "Marcus Reed" }),
+                  intake_json: JSON.stringify({ fullName: "John Doe" }),
                   generated_json: JSON.stringify(sampleResume),
                   target_job_posting: null,
                   status: "ready",

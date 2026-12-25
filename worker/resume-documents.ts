@@ -69,7 +69,7 @@ export type ResumeTheme = CareerTrack;
 
 const TRACK_HEADINGS = {
   summary: { plain: "PROFESSIONAL SUMMARY", navy: "PROFESSIONAL PROFILE", lead: "LEADERSHIP PROFILE" },
-  skills: { plain: "CORE SKILLS", navy: "AREAS OF EXPERTISE", lead: "LEADERSHIP & OPERATIONS COMPETENCIES" },
+  skills: { plain: "CORE SKILLS", navy: "AREAS OF EXPERTISE", lead: "TECHNICAL & OPERATIONS COMPETENCIES" },
   additional: {
     plain: "ADDITIONAL INFORMATION",
     navy: "TECHNICAL TOOLS, SYSTEMS & TRAINING",

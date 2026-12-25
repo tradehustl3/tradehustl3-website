@@ -47,7 +47,7 @@ const JOB_RULE_HEX = 'C5CCD6';
  * column. Heights are estimated from character counts, so the PDF and the DOCX
  * always split the same way.
  */
-export function sidebarPlan(resume: GeneratedResume, bodyPt: number): { rail: Array<{ label: string; items: string[]; bold?: boolean }>; mainSkills: ReturnType<typeof skillRows> } {
+export function sidebarPlan(resume: GeneratedResume, bodyPt: number, track: CareerTrack = 'plain'): { rail: Array<{ label: string; items: string[]; bold?: boolean }>; mainSkills: ReturnType<typeof skillRows> } {
   const rail: Array<{ label: string; items: string[]; bold?: boolean }> = [];
   const items = contactItems(resume.basics);
   if (items.length) rail.push({ label: 'CONTACT', items });
@@ -56,14 +56,22 @@ export function sidebarPlan(resume: GeneratedResume, bodyPt: number): { rail: Ar
   const education = resume.education.flatMap(ed => [clean(ed.credential), [ed.institution, ed.location].map(clean).filter(Boolean).join(', '), clean(ed.year)].filter(Boolean));
   if (education.length) rail.push({ label: 'EDUCATION', items: education });
   const perLine = Math.max(8, Math.floor((RAIL_WIDTH - 2 * RAIL_PAD) / (bodyPt * 0.56)));
-  const sectionHeight = (section: { items: string[] }) => bodyPt * 1.3 + 4 + section.items.reduce((sum, item) => sum + Math.max(1, Math.ceil(clean(item).length / perLine)), 0) * bodyPt * 1.35 + 16;
+  const sectionHeight = (section: { label: string; items: string[] }) => bodyPt * 1.3 * (section.label === TRACK_HEADINGS.lead.skills ? 3 : 1) + 4 + section.items.reduce((sum, item) => sum + Math.max(1, Math.ceil(clean(item).length / perLine)), 0) * bodyPt * 1.35 + 16;
   let used = rail.reduce((sum, section) => sum + sectionHeight(section), 0);
   const rows = skillRows(presentableSkills(resume.skills));
   const mainSkills: ReturnType<typeof skillRows> = [];
   for (const row of rows) {
     const section = { label: row.label.toUpperCase(), items: row.skills.map(clean) };
-    if (!mainSkills.length && used + sectionHeight(section) <= HEIGHT - 2 * MARGIN) { rail.push(section); used += sectionHeight(section); }
-    else mainSkills.push(row);
+    // A lead-focused rail carries the full writing-track heading. Reserve all
+    // three heading lines before placing the first category. If the rail has
+    // no space, the existing main-column skills header handles the overflow.
+    const fullHeading = { label: TRACK_HEADINGS.lead.skills, items: [] };
+    const needHeading = track === 'lead' && !rail.some(entry => entry.label === fullHeading.label);
+    const reserved = sectionHeight(section) + (needHeading ? sectionHeight(fullHeading) : 0);
+    if (!mainSkills.length && used + reserved <= HEIGHT - 2 * MARGIN) {
+      if (needHeading) { rail.push(fullHeading); used += sectionHeight(fullHeading); }
+      rail.push(section); used += sectionHeight(section);
+    } else mainSkills.push(row);
   }
   return { rail, mainSkills };
 }
@@ -185,7 +193,7 @@ function blocksForResume(resume: GeneratedResume, theme: TemplateKey, track: Car
         if (!skills.length) break;
         if (RESUME_TEMPLATES[theme].skills === 'rail') {
           // Sidebar: only the skill rows that did not fit the rail appear here.
-          const overflow = sidebarPlan(resume, bodyPt).mainSkills;
+          const overflow = sidebarPlan(resume, bodyPt, track).mainSkills;
           if (!overflow.length) break;
           heading(headings.skills, 'skills');
           for (const row of overflow) blocks.push({ kind: 'text', lead: row.label, text: row.skills.map(clean).join(' · ') });
@@ -193,6 +201,9 @@ function blocksForResume(resume: GeneratedResume, theme: TemplateKey, track: Car
         }
         heading(headings.skills, 'skills');
         if (RESUME_TEMPLATES[theme].skills === 'inline') {
+          // Preserve Executive's ATS-recognisable SKILLS gutter; the full
+          // lead writing-track heading sits in its content column.
+          if (track === 'lead') blocks.push({ kind: 'text', bold: true, keepNext: true, text: headings.skills });
           // One flowing line of source skills: no columns for an ATS to interleave.
           blocks.push({ kind: 'text', text: skills.map(clean).join(' · ') });
           break;
@@ -388,10 +399,14 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
     const lightRail = color(railTint(ACCENT_HEX[style.accent]));
     const railWidth = RAIL_WIDTH - 2 * RAIL_PAD;
     let railY = HEIGHT - MARGIN;
-    sidebarPlan(input as GeneratedResume, size).rail.forEach((section, index) => {
+    sidebarPlan(input as GeneratedResume, size, track).rail.forEach((section, index) => {
       if (index) railY -= RAIL_SECTION_GAP;
       page.pushOperators(beginText(), setCharacterSpacing(LABEL_TRACKING), endText());
-      draw(section.label, RAIL_PAD, railY - size, bold, size, lightRail);
+      // Explicit breaks keep the long lead heading within the narrow rail
+      // across all offered fonts and body sizes without shrinking text.
+      const labelLines = section.label === TRACK_HEADINGS.lead.skills ? ['TECHNICAL &', 'OPERATIONS', 'COMPETENCIES'] : [section.label];
+      labelLines.forEach((line, index) => draw(line, RAIL_PAD, railY - size - index * size * 1.3, bold, size, lightRail));
+      railY -= (labelLines.length - 1) * size * 1.3;
       page.pushOperators(beginText(), setCharacterSpacing(0), endText());
       railY -= size * 1.3 + 4;
       for (const item of section.items) for (const line of wrap(item, section.bold ? bold : regular, size, railWidth)) {
@@ -457,9 +472,16 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
     const gutterLines = b.gutter && indent ? wrap(b.gutter, b.gutterLabel ? bold : regular, size, indent - 8) : [];
     return { font, right, rightFont, rightWidth, indent, inset, leadText, leadWidth, lines, gutterLines };
   };
+  // Sidebar's main column is narrower than all other heading bands. Keep
+  // long lead-track headings within its column, matching Word's natural wrap.
+  // Account for the displayed character spacing without shrinking the font.
+  const headingLines = (text: string): string[] => {
+    if (!sidebar || bold.widthOfTextAtSize(text, size * 1.12) + 0.4 * Math.max(0, text.length - 1) <= width) return [text];
+    return wrap(text, bold, size * 1.12, width - 0.4 * text.length);
+  };
   const heights = (b: Block, space: number): number => {
     const lh = size * (1 + 0.28 * space);
-    if (b.kind === 'heading') return size * 1.12 + 13 * space + (RESUME_TEMPLATES[theme].headings === 'solid-band' ? BAND_GAP : 0);
+    if (b.kind === 'heading') return size * 1.12 * headingLines(b.text!).length + 13 * space + (RESUME_TEMPLATES[theme].headings === 'solid-band' ? BAND_GAP : 0);
     const rule = b.ruleAbove ? RULE_GAP * 2 * space : 0;
     if (b.kind === 'grid') {
       const cols = b.columns!; const cw = width / cols.length;
@@ -484,7 +506,7 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
     if (b.kind === 'heading') {
       y -= 7 * space;
       const headingStyle = RESUME_TEMPLATES[theme].headings;
-      const headingSize = size * 1.12, baseline = y - headingSize;
+      const headingSize = size * 1.12, baseline = y - headingSize, lines = headingLines(b.text!);
       // Keep tracking well under 0.1 em: PDF text extractors (and ATS parsers) read
       // wider letter gaps as word breaks, turning a heading into spaced letters.
       const tracking = theme === 'navy' ? 0.9 : theme === 'plain' ? 0.7 : theme === 'premier' ? 0.6 : 0.4;
@@ -494,14 +516,14 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
       const marker = headingStyle === 'marker-rule' ? MARKER_SIZE + MARKER_GAP : 0;
       if (marker) page.drawRectangle({ x: LEFT, y: baseline - 0.5, width: MARKER_SIZE, height: MARKER_SIZE, color: accent });
       page.pushOperators(beginText(), setCharacterSpacing(tracking), endText());
-      draw(b.text!, LEFT + marker, baseline, bold, headingSize, headingStyle === 'solid-band' ? white : theme === 'navy' || headingStyle === 'marker-rule' || headingStyle === 'accent-caps' ? accent : black);
+      lines.forEach((line, index) => draw(line, LEFT + marker, baseline - index * headingSize, bold, headingSize, headingStyle === 'solid-band' ? white : theme === 'navy' || headingStyle === 'marker-rule' || headingStyle === 'accent-caps' ? accent : black));
       page.pushOperators(beginText(), setCharacterSpacing(0), endText());
       if (headingStyle === 'marker-rule') {
         // Rule from the end of the heading to the margin, like Word's tab leader.
         const end = LEFT + marker + bold.widthOfTextAtSize(b.text!, headingSize) + tracking * (b.text!.length - 1) + 8;
         if (end < WIDTH - MARGIN) page.drawLine({ start: { x: end, y: baseline + 1 }, end: { x: WIDTH - MARGIN, y: baseline + 1 }, thickness: 1.2, color: accent });
       }
-      y -= headingSize + 4 * space;
+      y -= headingSize * lines.length + 4 * space;
       if (headingStyle === 'solid-band') y -= BAND_GAP;
       if (headingStyle !== 'solid-band' && headingStyle !== 'marker-rule' && headingStyle !== 'accent-caps') page.drawLine({ start: { x: LEFT, y }, end: { x: headingStyle === 'short-underline' ? LEFT + 30 : WIDTH - MARGIN, y }, thickness: theme === 'lead' ? 1.3 : 0.8, color: theme === 'plain' ? black : accent });
       y -= 2 * space;
@@ -603,7 +625,7 @@ export async function renderDocxV2(input: GeneratedResume | GeneratedCoverLetter
   if (sidebar) {
     // Main column: name and title over a heavy rule. The rail text is a frame fixed
     // to the page over the rail image; it follows the name in reading order.
-    const plan = sidebarPlan(input as GeneratedResume, size / 2);
+    const plan = sidebarPlan(input as GeneratedResume, size / 2, track);
     const railTextTwips = (RAIL_WIDTH - 2 * RAIL_PAD) * 20, light = railTint(accent);
     const frame = { type: 'absolute' as const, position: { x: RAIL_PAD * 20, y: MARGIN * 20 }, width: railTextTwips, height: (HEIGHT - 2 * MARGIN) * 20,
       rule: HeightRule.AUTO, wrap: FrameWrap.AROUND, anchor: { horizontal: FrameAnchorType.PAGE, vertical: FrameAnchorType.PAGE } };
@@ -611,7 +633,9 @@ export async function renderDocxV2(input: GeneratedResume | GeneratedCoverLetter
       new Paragraph({ border: { bottom: { color: '111111', size: 16, style: BorderStyle.SINGLE, space: 6 } }, spacing: { after: 160 }, children: [run(shownTitle, { bold: true, size: 26, color: accent })] }));
     plan.rail.forEach((section, index) => {
       children.push(new Paragraph({ frame, spacing: { before: index ? RAIL_SECTION_GAP * 20 : 0, after: 80 },
-        children: [run(section.label, { bold: true, color: light, characterSpacing: Math.round(LABEL_TRACKING * 20) })] }));
+        children: section.label === TRACK_HEADINGS.lead.skills
+          ? ['TECHNICAL &', 'OPERATIONS', 'COMPETENCIES'].map((text, i) => new TextRun({ text, break: i ? 1 : 0, font, size, bold: true, color: light, characterSpacing: Math.round(LABEL_TRACKING * 20) }))
+          : [run(section.label, { bold: true, color: light, characterSpacing: Math.round(LABEL_TRACKING * 20) })] }));
       for (const item of section.items) children.push(new Paragraph({ frame, spacing: { after: 40 }, children: [run(item, { bold: section.bold, color: 'FFFFFF' })] }));
     });
   } else if (theme === 'premier') {
