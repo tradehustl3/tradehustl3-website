@@ -1,3 +1,4 @@
+import { verifyRenderedResume } from "./document-verification";
 import type { ResumeBuilderDependencies, ResumeBuilderEnv } from "./resume-builder-base";
 import { createResumeDocx, createResumePdf, type GeneratedResume, type ResumeTheme } from "./resume-documents";
 import { isCareerTrack, normalizeTemplate, storedStyle, trackForTemplate } from "./resume-templates";
@@ -122,6 +123,7 @@ export async function hardenGeneratedResumePackage(
       (dependencies.createPdf ?? createResumePdf)(presentation, false, theme, generationTrack, style),
       (dependencies.createPdf ?? createResumePdf)(presentation, true, theme, generationTrack, style),
     ]);
+    await verifyRenderedResume(dependencies, presentation, { docx, pdf, preview });
     const fileStatements = await Promise.all([
       storeFile(env, record.user_id, resumeId, generationId, "docx", docx),
       storeFile(env, record.user_id, resumeId, generationId, "pdf", pdf),

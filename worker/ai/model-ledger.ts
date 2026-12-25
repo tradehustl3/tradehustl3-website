@@ -12,6 +12,8 @@ export type ModelCallRecord = {
   /** "ok", or the failure stage. */
   outcome: string;
   status?: number;
+  /** Counts only, never customer or model text. */
+  detail?: string | null;
   usage: TokenUsage | null;
   latencyMs: number;
 };
@@ -29,12 +31,12 @@ export async function recordModelCall(db: D1Database | undefined, call: ModelCal
   try {
     await db.prepare(
       `INSERT INTO ai_model_calls
-       (call_id, trace_id, task, provider, model, prompt_version, attempt, outcome, http_status,
+       (call_id, trace_id, task, provider, model, prompt_version, attempt, outcome, http_status, detail,
         input_tokens, cached_input_tokens, output_tokens, cost_micro_usd, latency_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       crypto.randomUUID(), call.traceId, call.task, call.provider, call.model, call.promptVersion, call.attempt,
-      call.outcome, call.status ?? null, call.usage?.inputTokens ?? null, call.usage?.cachedInputTokens ?? null,
+      call.outcome, call.status ?? null, call.detail ?? null, call.usage?.inputTokens ?? null, call.usage?.cachedInputTokens ?? null,
       call.usage?.outputTokens ?? null, call.usage ? costMicroUsd(call.provider, call.model, call.usage) : null, call.latencyMs,
     ).run();
   } catch (error) {

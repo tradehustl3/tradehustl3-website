@@ -287,6 +287,8 @@ export const aiModelCalls = sqliteTable(
     attempt: integer("attempt").notNull().default(0),
     outcome: text("outcome").notNull(),
     httpStatus: integer("http_status"),
+    /** Review findings counted by check. Counts only, never the text. */
+    detail: text("detail"),
     inputTokens: integer("input_tokens"),
     cachedInputTokens: integer("cached_input_tokens"),
     outputTokens: integer("output_tokens"),

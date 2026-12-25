@@ -1,3 +1,4 @@
+import { DocumentVerificationError, verifyRenderedResume } from "./document-verification";
 import type { CriticalResumeGateResult } from "./resume-quality-hard-gate";
 import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
@@ -21,6 +22,7 @@ import {
   type ModelReply,
 } from "./ai/model-router";
 import { parseModelJson } from "./ai/model-json";
+import { reviewDocument, reviewEnabled, ReviewFailure, revisionPrompt, writeWithReview, type Revision } from "./ai/document-review";
 import { pruneModelCalls } from "./ai/model-ledger";
 import { resumeImportPrompt, resumePrompt, type PromptRules } from "./ai/resume-prompts";
 import { RESUME_IMPORT_SCHEMA, RESUME_SCHEMA } from "./ai/resume-schemas";
@@ -110,6 +112,9 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv {
   RESUME_AI_PROVIDER?: string;
   /** Ordered fallbacks, for example "openai,gemini". See worker/ai/model-router.ts. */
   RESUME_AI_FALLBACKS?: string;
+  /** "enforce" turns on the independent AI review. See worker/ai/document-review.ts. */
+  RESUME_AI_REVIEW?: string;
+  RESUME_AI_REVIEW_PROVIDER?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   RESUME_AI_DAILY_ATTEMPT_LIMIT?: string;
@@ -3156,6 +3161,7 @@ async function draftResume(
   dependencies: ResumeBuilderDependencies,
   provider: AiProvider,
   trace: { traceId: string; attempt: number },
+  revision: Revision | null,
 ): Promise<ResumeModelResult> {
   const intake = JSON.parse(resume.intake_json) as unknown;
   const prior = resume.generated_json ? JSON.parse(resume.generated_json) as unknown : null;
@@ -3165,7 +3171,7 @@ async function draftResume(
     reply = await callModel(env, dependencies, provider, {
       task: "resume_generate",
       system,
-      user: resumeUserPrompt(resume, intake, prior, correctionRequest),
+      user: resumeUserPrompt(resume, intake, prior, correctionRequest) + revisionPrompt(revision),
       schema: RESUME_SCHEMA,
       schemaName: "trade_resume",
       promptVersion: version,
@@ -3195,10 +3201,11 @@ async function callResumeModel(
   correctionRequest: string | null,
   dependencies: ResumeBuilderDependencies,
   traceId: string,
+  revision: Revision | null = null,
 ): Promise<ResumeModelResult> {
   let attempt = 0;
   let failure: ResumeModelFailure | null = null;
-  const draft = (provider: AiProvider) => draftResume(env, resume, correctionRequest, dependencies, provider, { traceId, attempt: attempt++ });
+  const draft = (provider: AiProvider) => draftResume(env, resume, correctionRequest, dependencies, provider, { traceId, attempt: attempt++ }, revision);
   for (const provider of providerPlan(env)) {
     // An empty Gemini draft from a sufficient intake gets one more try with another seed.
     for (let tries = provider === "gemini" ? 2 : 1; tries > 0; tries -= 1) {
@@ -3216,6 +3223,52 @@ async function callResumeModel(
     }
   }
   throw failure ?? new ResumeModelFailure("configuration", primaryProvider(env));
+}
+
+/** What the reviewer compares the draft with. Contact details are checked by code, so they are left out. */
+function reviewEvidence(resume: ResumeRecord, correctionRequest: string | null): Record<string, unknown> {
+  const intake = JSON.parse(resume.intake_json) as unknown;
+  const answers = intake && typeof intake === "object" && !Array.isArray(intake) ? { ...(intake as Record<string, unknown>) } : {};
+  delete answers.contact;
+  return {
+    today: new Date().toISOString().slice(0, 10),
+    trade: resume.trade,
+    targetTitle: resume.title,
+    verifiedFacts: sourceFactCatalog(canonicalSourceRecord(intake, resume.title, resume.trade), correctionRequest)
+      .filter((fact) => !fact.id.startsWith("contact.")),
+    customerAnswers: compactModelValue(answers),
+  };
+}
+
+async function callReviewedResumeModel(
+  env: ResumeBuilderEnv,
+  resume: ResumeRecord,
+  correctionRequest: string | null,
+  dependencies: ResumeBuilderDependencies,
+  traceId: string,
+): Promise<ResumeModelResult> {
+  if (!reviewEnabled(env)) return callResumeModel(env, resume, correctionRequest, dependencies, traceId);
+  try {
+    return await writeWithReview({
+      write: (revision) => callResumeModel(env, resume, correctionRequest, dependencies, traceId, revision),
+      document: ({ resume: draft }) => ({
+        targetTitle: draft.basics.targetTitle,
+        summary: draft.summary,
+        skills: draft.skills,
+        certifications: draft.certifications,
+        experience: draft.experience,
+        education: draft.education,
+        additionalInformation: draft.additionalInformation,
+      }),
+      review: (document, attempt) => reviewDocument(env, dependencies, {
+        kind: "resume", document, evidence: reviewEvidence(resume, correctionRequest),
+        jobPosting: resume.target_job_posting ?? "", traceId, attempt,
+      }),
+    });
+  } catch (error) {
+    if (!(error instanceof ReviewFailure)) throw error;
+    throw new ResumeGenerationError("QUALITY_GATE_FAILED", "Independent review did not pass.", [], { code: error.reason, checks: error.counts });
+  }
 }
 
 // An uploaded resume already contains verified facts. If the AI service cannot
@@ -3396,6 +3449,7 @@ async function updateResumeBullet(
       (dependencies.createPdf ?? createResumePdf)(withCustomerScope(nextStored, resume.intake_json), false, theme, resumeTrack(resume), storedStyle(resume, theme)),
       (dependencies.createPdf ?? createResumePdf)(withCustomerScope(nextStored, resume.intake_json), true, theme, resumeTrack(resume), storedStyle(resume, theme)),
     ]);
+    await verifyRenderedResume(dependencies, nextStored, { docx, pdf, preview });
     const fileStatements = await Promise.all([
       storeResumeFile(env, user.userId, resumeId, generationId, "docx", docx),
       storeResumeFile(env, user.userId, resumeId, generationId, "pdf", pdf),
@@ -3550,7 +3604,7 @@ async function generateResume(
   try {
     let generated: ResumeModelResult;
     try {
-      generated = await callResumeModel(env, resume, correctionRequest, dependencies, generationId);
+      generated = await callReviewedResumeModel(env, resume, correctionRequest, dependencies, generationId);
     } catch (error) {
       console.error("Resume model stage failed", error instanceof ResumeGenerationError
         ? error.guardTelemetry ?? { code: error.code } : { stage: "unclassified" });
@@ -3584,8 +3638,9 @@ async function generateResume(
         (dependencies.createPdf ?? createResumePdf)(withCustomerScope(generated.resume, resume.intake_json), false, theme, resumeTrack(resume), storedStyle(resume, theme)),
         (dependencies.createPdf ?? createResumePdf)(withCustomerScope(generated.resume, resume.intake_json), true, theme, resumeTrack(resume), storedStyle(resume, theme)),
       ]);
+      await verifyRenderedResume(dependencies, generated.resume, { docx, pdf, preview });
     } catch (error) {
-      console.error("Resume document render failed", errorKind(error));
+      console.error("Resume document render failed", error instanceof DocumentVerificationError ? error.message : errorKind(error));
       throw new ResumeGenerationError("DOCUMENT_RENDER_ERROR", "Document render error.");
     }
 

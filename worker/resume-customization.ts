@@ -1,3 +1,4 @@
+import { verifyCoverLetterFiles, verifyRenderedResume } from './document-verification';
 import { withCustomerScope } from './resume-presentation-content';
 import { acquireCoverLock, releaseCoverLock } from './cover-letter';
 import { authorizeResumePresentation, type ResumeBuilderEnv, type ResumeBuilderDependencies } from './resume-builder-base';
@@ -40,15 +41,16 @@ export async function customizeResume(request: Request, env: ResumeBuilderEnv, d
       (dependencies.createPdf ?? createResumePdf)(generated, false, theme, track, style).then(bytes => ({ format: 'pdf', bytes })),
       (dependencies.createPdf ?? createResumePdf)(generated, true, theme, track, style).then(bytes => ({ format: 'preview', bytes })),
     ]);
+    const [docx, pdf, preview] = files.map(({ bytes }) => bytes);
+    await verifyRenderedResume(dependencies, generated, { docx, pdf, preview });
     const coverRow = await env.DB.prepare("SELECT object_key FROM resume_files WHERE resume_id = ? AND user_id = ? AND format = 'cover_json'").bind(resumeId, record.user_id).first<{ object_key: string }>();
     if (coverRow) {
       const object = await env.BOOKS.get(coverRow.object_key);
       if (!object) throw new Error('Cover letter source missing');
       const letter = JSON.parse(await object.text()) as GeneratedCoverLetter;
-      files.push(...await Promise.all([
-        createCoverLetterPdf(letter, theme, false, style).then(bytes => ({ format: 'cover_pdf', bytes })),
-        createCoverLetterDocx(letter, theme, style).then(bytes => ({ format: 'cover_docx', bytes })),
-      ]));
+      const [coverPdf, coverDocx] = await Promise.all([createCoverLetterPdf(letter, theme, false, style), createCoverLetterDocx(letter, theme, style)]);
+      await verifyCoverLetterFiles(letter, { pdf: coverPdf, docx: coverDocx });
+      files.push({ format: 'cover_pdf', bytes: coverPdf }, { format: 'cover_docx', bytes: coverDocx });
     }
     // Read under the package lock, only for the formats being replaced: a file
     // this update does not rewrite (cover_json) keeps its object.

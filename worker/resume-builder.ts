@@ -1,3 +1,4 @@
+import { verifyRenderedResume } from "./document-verification";
 import { evaluateCriticalResumeGate } from "./resume-quality-hard-gate";
 import { withCustomerScope } from './resume-presentation-content';
 import { isCareerTrack, isTemplateKey, normalizeTemplate, storedStyle, trackForTemplate, type TemplateKey } from './resume-templates';
@@ -542,6 +543,7 @@ async function rerenderResumeTheme(
       (dependencies.createPdf ?? createResumePdf)(generated, false, theme, track, storedStyle(record, theme)),
       (dependencies.createPdf ?? createResumePdf)(generated, true, theme, track, storedStyle(record, theme)),
     ]);
+    await verifyRenderedResume(dependencies, generated, { docx, pdf, preview });
     const fileStatements = await Promise.all([
       storeThemeFile(env, record.user_id, resumeId, generationId, "docx", docx),
       storeThemeFile(env, record.user_id, resumeId, generationId, "pdf", pdf),

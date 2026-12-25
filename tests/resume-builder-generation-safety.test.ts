@@ -931,3 +931,27 @@ test("rejected Gemini output followed by a fallback outage cannot consume an upl
   const log = h.batched.find((entry) => /INSERT INTO resume_generations/i.test(entry.sql));
   assert.equal(JSON.parse(String(log!.values[5])).stage, "resume_json");
 });
+
+test("with review enforced, a rejected resume is not saved and the AI run is returned", async () => {
+  const h = harness();
+  const replies: string[] = [];
+  const anthropicFetch = (async (_url, init) => {
+    const body = String(init?.body);
+    const isReview = body.includes("independent quality reviewer");
+    replies.push(isReview ? "review" : "write");
+    const answer = isReview ? { findings: [{ check: "unsupported_claim", path: "summary", problem: "TEST-ONLY unsupported" }] } : entryLevelResume;
+    return Response.json({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(answer) }], usage: { input_tokens: 10, output_tokens: 20 } });
+  }) as typeof fetch;
+  const response = await handleResumeBuilderRoute(
+    request(),
+    { DB: h.DB as unknown as D1Database, BOOKS: h.BOOKS as unknown as R2Bucket, ANTHROPIC_API_KEY: "test-key", RESUME_AI_REVIEW: "enforce" },
+    { ...dependenciesFor(entryLevelResume), anthropicFetch },
+  );
+  const payload = await response!.json() as Record<string, unknown>;
+  assert.equal(response!.status, 502);
+  assert.equal(payload.runConsumed, false);
+  assert.deepEqual(replies, ["write", "review", "write", "review"]);
+  assert.equal(h.state.creditsUsed, 0);
+  assert.equal(h.objects.size, 0);
+  assert.equal(h.state.generatedJson, null);
+});

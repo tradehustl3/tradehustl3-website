@@ -1,3 +1,4 @@
+import { verifyCoverLetterFiles } from "./document-verification";
 import { isCareerTrack, normalizeTemplate, storedStyle, trackForTemplate, type ResumeStyle, type TemplateKey } from './resume-templates';
 import { errorKind } from "./resume-safe-log";
 import {
@@ -20,6 +21,7 @@ import { unsupportedCredentialPhrases } from "./resume-quality";
 import { scrubFillerText } from "./resume-writing-guidance";
 import { callModel, ModelCallError, providerPlan } from "./ai/model-router";
 import { parseModelJson } from "./ai/model-json";
+import { reviewDocument, reviewEnabled, revisionPrompt, writeWithReview, type Revision } from "./ai/document-review";
 import type { ModelSchema } from "./ai/model-schema";
 import { coverLetterPrompt } from "./ai/resume-prompts";
 import { consumeRateLimit } from "./rate-limit";
@@ -363,6 +365,38 @@ async function callCoverLetterModel(
   throw lastError;
 }
 
+async function callReviewedCoverLetterModel(
+  env: ResumeBuilderEnv,
+  prompt: string,
+  supportedSource: string,
+  dependencies: ResumeBuilderDependencies,
+  traceId: string,
+  source: { verifiedResume: GeneratedResume; context: StoredCoverLetter["context"] },
+): Promise<CoverModelResult> {
+  const write = (revision: Revision | null) =>
+    callCoverLetterModel(env, prompt + revisionPrompt(revision), supportedSource, dependencies, traceId);
+  if (!reviewEnabled(env)) return write(null);
+  const { verifiedResume: resume, context } = source;
+  return writeWithReview({
+    write,
+    document: ({ paragraphs }) => ({ paragraphs }),
+    review: (document, attempt) => reviewDocument(env, dependencies, {
+      kind: "cover_letter",
+      document,
+      evidence: {
+        today: new Date().toISOString().slice(0, 10),
+        targetTitle: resume.basics.targetTitle, summary: resume.summary, skills: resume.skills,
+        certifications: resume.certifications, experience: resume.experience, education: resume.education,
+        additionalInformation: resume.additionalInformation,
+        targetJob: { companyName: context.companyName, hiringManager: context.hiringManager, jobTitle: context.targetJobTitle },
+      },
+      jobPosting: context.jobPosting,
+      traceId,
+      attempt,
+    }),
+  });
+}
+
 export async function acquireCoverLock(env: ResumeBuilderEnv, userId: string, resumeId: string): Promise<boolean> {
   const row = await env.DB.prepare(
     `INSERT INTO resume_generations
@@ -576,7 +610,9 @@ async function writeCoverLetter(
   ] as const).map(([format, extension]) => `resume-builder/${userId}/${resumeId}/cover-letter/${generationId}/${format}.${extension}`);
 
   try {
-    const modelResult = await callCoverLetterModel(env, prompt, supportedSource, dependencies, generationId);
+    const modelResult = await callReviewedCoverLetterModel(env, prompt, supportedSource, dependencies, generationId, {
+      verifiedResume, context,
+    });
     const stored: StoredCoverLetter = {
       generationTrack,
       basics: {
@@ -603,6 +639,7 @@ async function writeCoverLetter(
       createCoverLetterPdf(stored, currentTheme, false, currentStyle),
       createCoverLetterDocx(stored, currentTheme, currentStyle),
     ]);
+    await verifyCoverLetterFiles(stored, { pdf, docx });
     const jsonBytes = encoder.encode(JSON.stringify(stored));
     const statements = await Promise.all([
       storeCoverFile(env, userId, resumeId, generationId, "cover_json", jsonBytes),
@@ -840,6 +877,7 @@ export async function rerenderCoverLetterTheme(
       createCoverLetterPdf(stored, theme, false, storedStyle(record, theme)),
       createCoverLetterDocx(stored, theme, storedStyle(record, theme)),
     ]);
+    await verifyCoverLetterFiles(stored, { pdf, docx });
     const statements = await Promise.all([
       storeCoverFile(env, record.user_id, resumeId, generationId, "cover_pdf", pdf),
       storeCoverFile(env, record.user_id, resumeId, generationId, "cover_docx", docx),

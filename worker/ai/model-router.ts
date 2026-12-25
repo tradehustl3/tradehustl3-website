@@ -87,6 +87,8 @@ export type ModelRequest = {
   promptVersion: string;
   /** Joins every call made for one document to its resume_generations row. */
   traceId: string;
+  /** Summarises a good answer for the ledger as counts. Must never return customer or model text. */
+  ledgerDetail?: (text: string) => string | null;
   /** 0 for the first call in a trace. Also varies the Gemini seed. */
   attempt?: number;
 };
@@ -301,9 +303,9 @@ export async function callModel(
 ): Promise<ModelReply> {
   const model = providerModel(env, provider);
   const startedAt = Date.now();
-  const log = (outcome: string, usage: TokenUsage | null, status?: number) => recordModelCall(env.DB, {
+  const log = (outcome: string, usage: TokenUsage | null, status?: number, detail?: string | null) => recordModelCall(env.DB, {
     traceId: request.traceId, task: request.task, provider, model, promptVersion: request.promptVersion,
-    attempt: request.attempt ?? 0, outcome, status, usage, latencyMs: Date.now() - startedAt,
+    attempt: request.attempt ?? 0, outcome, status, detail, usage, latencyMs: Date.now() - startedAt,
   });
   try {
     if (!providerConfigured(env, provider)) throw new ModelCallError("configuration", provider);
@@ -312,7 +314,7 @@ export async function callModel(
     const adapter = ADAPTERS[provider];
     const payload = await send(fetchImpl, provider, adapter.build(env, request, dependencies.requestId), TASK_LIMITS[request.task].timeoutMs);
     const reply = adapter.read(payload);
-    await log("ok", reply);
+    await log("ok", reply, undefined, request.ledgerDetail?.(reply.text));
     return { ...reply, provider, model, latencyMs: Date.now() - startedAt };
   } catch (error) {
     await log(error instanceof ModelCallError ? error.stage : "error", null, error instanceof ModelCallError ? error.status : undefined);

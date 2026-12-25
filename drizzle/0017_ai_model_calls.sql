@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS `ai_model_calls` (
   `attempt` integer DEFAULT 0 NOT NULL,
   `outcome` text NOT NULL,
   `http_status` integer,
+  `detail` text,
   `input_tokens` integer,
   `cached_input_tokens` integer,
   `output_tokens` integer,
