@@ -2482,7 +2482,7 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
   const fullName = cleanText(basics.fullName, 120);
   const targetTitle = cleanText(basics.targetTitle, 120);
   const summary = cleanText(root.summary, 1_800);
-  const skills = stringArray(root.skills, 24, 100);
+  const skills = stringArray(root.skills, 24, 160);
 
   const certifications = Array.isArray(root.certifications)
     ? root.certifications.slice(0, 16).flatMap((item) => {

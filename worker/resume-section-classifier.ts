@@ -192,10 +192,18 @@ function skillKey(value: string): string {
   return key;
 }
 
-export function dedupeSkillTerms(values: string[]): string[] {
+/** One phrase whose commas belong to it: "Bearing, chain, and gearbox replacement", "MIG: flat, vertical", "Units (gas, electric)". */
+const SKILL_PHRASE_RE = /,\s*(?:and|or)\s|:\s|\([^)]*,[^)]*\)/i;
+
+/** Skills written for the finished resume. A phrase stays whole; a plain comma list is still split. */
+export function dedupeFinishedSkills(values: string[]): string[] {
+  return dedupeSkillTerms(values, (value) => SKILL_PHRASE_RE.test(value) && !/[|•▪◦●;]/.test(value) ? [cleanLine(value)] : splitSkillLine(value));
+}
+
+export function dedupeSkillTerms(values: string[], split = splitSkillLine): string[] {
   const byKey = new Map<string, string>();
   for (const raw of values) {
-    for (const part of splitSkillLine(raw)) {
+    for (const part of split(raw)) {
       if (hasContactFragment(part) || /^[+()\d\s.-]{7,}$/.test(part)) continue;
       const key = skillKey(part);
       if (!key || key.length < 2) continue;

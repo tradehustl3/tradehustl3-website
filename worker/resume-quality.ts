@@ -1089,7 +1089,7 @@ export function repairResumeFromSource(
   }
   const supportedSkills = generated.skills.filter((skill) => skillSupported(skill, source, options));
   for (const skill of [...source.technicalSkills, ...source.tools, ...source.equipmentSystems, ...source.software]) {
-    if (!supportedSkills.some((item) => skillCovers(item, skill))) supportedSkills.push(skill);
+    if (!supportedSkills.some((item) => skillCovers(item, skill))) supportedSkills.push(restoredLine(skill));
   }
   const summaryFacts = [
     ...source.technicalSkills,

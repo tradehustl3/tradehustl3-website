@@ -4,6 +4,8 @@ import test from "node:test";
 import { unsupportedNumbers, validateGeneratedResume } from "../worker/resume-builder-base";
 import { withoutRejectedLines } from "../worker/ai/document-review";
 import type { GeneratedResume } from "../worker/resume-documents";
+import { hardenResumeStructure } from "../worker/resume-quality-hard-gate";
+import { dedupeFinishedSkills } from "../worker/resume-section-classifier";
 import { canonicalSourceRecord, repairResumeFromSource, validateResumeAgainstSource } from "../worker/resume-quality";
 
 // TEST-ONLY DATA. A fictional welder, and an accurate draft the old word matching rejected.
@@ -182,4 +184,14 @@ test("lines the reviewer still refuses are taken out, within limits", () => {
     assert.equal(withoutRejectedLines(draft, refuse(...paths)), null, paths.join());
   }
   assert.equal(withoutRejectedLines(draft, [{ check: "wrong_date", path: "experience.0.bullets.0", problem: "x" }]), null);
+});
+
+test("the finished resume keeps a skill phrase whole and still splits a plain list", () => {
+  const long = "Electrical and controls troubleshooting: variable frequency drives (VFDs), contactors, and economizers";
+  const skills = ["FCAW (flux-core): flat, vertical, and overhead", "Bearing, chain, and gearbox replacement", "Rooftop units (gas, electric)", long];
+  assert.deepEqual(dedupeFinishedSkills(skills), skills);
+  assert.deepEqual(dedupeFinishedSkills(["Multimeter, manifold gauges, brazing", "Brazing"]), ["Multimeter", "manifold gauges", "brazing"]);
+  const checked = validateGeneratedResume({ ...draft, skills: [long] });
+  assert.deepEqual(checked.ok && checked.resume.skills, [long]);
+  assert.deepEqual(hardenResumeStructure(draft, intake, "Structural Welder").skills, draft.skills);
 });

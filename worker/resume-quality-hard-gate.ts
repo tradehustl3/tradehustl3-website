@@ -8,7 +8,7 @@ import {
   validateResumeAgainstSource,
 } from "./resume-quality";
 import {
-  dedupeSkillTerms,
+  dedupeFinishedSkills,
   isCredentialEntity,
   isListedCredential,
   isRoleIdentityLike,
@@ -161,7 +161,7 @@ export function validatePostStructure(generated: GeneratedResume): PostStructure
     issues.push({ code: "credential_in_additional", message: "A verified credential is stranded in Additional Information." });
   }
 
-  if (dedupeSkillTerms(generated.skills).length !== generated.skills.length) {
+  if (dedupeFinishedSkills(generated.skills).length !== generated.skills.length) {
     issues.push({ code: "duplicate_skill", message: "Core Skills contains duplicate or equivalent skills." });
   }
 
@@ -228,7 +228,7 @@ export function hardenResumeStructure(
 
   const summary = semanticDedupe(splitSummarySentences(generated.summary), 0.86).join(" ");
   // Filter only: this pass also runs after customer corrections, so it never adds skills.
-  const skills = groundedCompetencies(dedupeSkillTerms(generated.skills), source, "", false).slice(0, 24);
+  const skills = groundedCompetencies(dedupeFinishedSkills(generated.skills), source, "", false).slice(0, 24);
   const additionalInformation = semanticDedupe(
     generated.additionalInformation.map(clean).filter((item) => item && !isCredentialEntity(item)),
     0.88,
