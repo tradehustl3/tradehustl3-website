@@ -11,6 +11,7 @@
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
     "test": "npm run build && node --import tsx --test tests/*.test.mjs tests/*.test.ts",
     "eval:coach": "node --import tsx evals/interview-coach/run.ts",
+    "eval:resume": "node --import tsx evals/resume-builder/run.ts",
     "sitemap:refresh": "npm run build && node tools/sitemap/refresh-lastmod.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "typecheck": "tsc --noEmit",

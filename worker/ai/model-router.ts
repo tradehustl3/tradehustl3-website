@@ -142,6 +142,32 @@ type Json = Record<string, unknown>;
 const record = (value: unknown): Json => value && typeof value === "object" && !Array.isArray(value) ? value as Json : {};
 const count = (value: unknown): number => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0;
 
+/** Billed tokens in a provider's reply. Thinking counts as output; cached input is part of the input total. */
+export function replyUsage(provider: AiProvider, payload: Json): TokenUsage {
+  if (provider === "gemini") {
+    const usage = record(payload.usageMetadata);
+    return {
+      inputTokens: count(usage.promptTokenCount),
+      cachedInputTokens: count(usage.cachedContentTokenCount),
+      outputTokens: count(usage.candidatesTokenCount) + count(usage.thoughtsTokenCount),
+    };
+  }
+  const usage = record(payload.usage);
+  if (provider === "openai") {
+    return {
+      inputTokens: count(usage.input_tokens),
+      cachedInputTokens: count(record(usage.input_tokens_details).cached_tokens),
+      outputTokens: count(usage.output_tokens),
+    };
+  }
+  const cached = count(usage.cache_read_input_tokens);
+  return {
+    inputTokens: count(usage.input_tokens) + cached + count(usage.cache_creation_input_tokens),
+    cachedInputTokens: cached,
+    outputTokens: count(usage.output_tokens),
+  };
+}
+
 /** Parts are fragments of one JSON document: a separator could corrupt a string that spans two of them. */
 function joinText(parts: unknown, provider: AiProvider, include: (part: Json) => boolean): string {
   if (!Array.isArray(parts) || parts.some((part) => !part || typeof part !== "object" || Array.isArray(part))) {
@@ -185,12 +211,9 @@ const gemini: Adapter = {
     if (!candidate) throw new ModelCallError("provider_envelope", "gemini");
     if (candidate.finishReason === "MAX_TOKENS") throw new ModelCallError("truncated", "gemini");
     if (candidate.finishReason && candidate.finishReason !== "STOP") throw new ModelCallError("provider_stop", "gemini");
-    const usage = record(payload.usageMetadata);
     return {
       text: joinText(record(candidate.content).parts, "gemini", (part) => part.thought !== true),
-      inputTokens: count(usage.promptTokenCount),
-      cachedInputTokens: count(usage.cachedContentTokenCount),
-      outputTokens: count(usage.candidatesTokenCount) + count(usage.thoughtsTokenCount),
+      ...replyUsage("gemini", payload),
     };
   },
 };
@@ -219,13 +242,9 @@ const anthropic: Adapter = {
     if (payload.stop_reason && payload.stop_reason !== "end_turn" && payload.stop_reason !== "stop_sequence") {
       throw new ModelCallError("provider_stop", "anthropic");
     }
-    const usage = record(payload.usage);
-    const cached = count(usage.cache_read_input_tokens);
     return {
       text: joinText(payload.content, "anthropic", (part) => part.type === "text"),
-      inputTokens: count(usage.input_tokens) + cached + count(usage.cache_creation_input_tokens),
-      cachedInputTokens: cached,
-      outputTokens: count(usage.output_tokens),
+      ...replyUsage("anthropic", payload),
     };
   },
 };
@@ -259,12 +278,9 @@ const openai: Adapter = {
       return Array.isArray(content) ? content : [];
     });
     if (parts.some((part) => record(part).type === "refusal")) throw new ModelCallError("provider_stop", "openai");
-    const usage = record(payload.usage);
     return {
       text: joinText(parts, "openai", (part) => part.type === "output_text"),
-      inputTokens: count(usage.input_tokens),
-      cachedInputTokens: count(record(usage.input_tokens_details).cached_tokens),
-      outputTokens: count(usage.output_tokens),
+      ...replyUsage("openai", payload),
     };
   },
 };

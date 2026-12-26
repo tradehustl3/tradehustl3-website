@@ -98,7 +98,8 @@ function contains(haystack: string, item: string): boolean {
   return split > 0 && haystack.includes(item.slice(split));
 }
 
-function missing(expected: string[], text: string): number {
+/** How many expected texts the file does not show. */
+export function missingText(expected: string[], text: string): number {
   const haystack = comparable(text);
   return expected.map(comparable).filter((item) => item && !contains(haystack, item)).length;
 }
@@ -115,14 +116,14 @@ async function pdfProblems(file: "pdf" | "preview", bytes: Uint8Array, expected:
   if (pages.length > maxPages) problems.push({ file, code: "too_many_pages", count: pages.length });
   const blank = pages.filter((page) => !comparable(page)).length;
   if (blank) problems.push({ file, code: "blank_page", count: blank });
-  const absent = missing(expected, pages.join("\n"));
+  const absent = missingText(expected, pages.join("\n"));
   if (absent) problems.push({ file, code: "missing_text", count: absent });
   return problems;
 }
 
 async function docxProblems(bytes: Uint8Array, expected: string[]): Promise<FileProblem[]> {
   try {
-    const absent = missing(expected, await readDocxText(bytes));
+    const absent = missingText(expected, await readDocxText(bytes));
     return absent ? [{ file: "docx", code: "missing_text", count: absent }] : [];
   } catch {
     return [{ file: "docx", code: "unreadable", count: 1 }];
