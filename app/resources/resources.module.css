@@ -127,7 +127,8 @@
   object-fit: contain !important;
   padding: 8px;
 }
-.artStage[data-art="worksite"] img { padding: 0; }
+.artStage[data-art="worksite"] img,
+.artStage[data-art="illustration"] img { padding: 0; }
 .artStage[data-art="symbol"] .artFrame {
   background-color: #0b2543;
   background-image: linear-gradient(#77c4ff14 1px, transparent 1px), linear-gradient(90deg, #77c4ff14 1px, transparent 1px);

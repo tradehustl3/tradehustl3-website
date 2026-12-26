@@ -25,3 +25,13 @@
 - Obsolete asset: `public/trade-icons/lockout-tagout.svg` (removed after reference scan; rollback remains in Git).
 
 ASE, OSHA Outreach and ISA Arborist replacement images remain pending distinct exact-source and publication requirements. Their current mappings are intentionally preserved.
+
+## Founder-approved AI-assisted credential illustrations — December 25, 2026
+
+The founder approved replacing the five listed Resource Center display panels with the AI-assisted visual examples after being advised that the images are not authenticated original issuer documents and that issuer-artwork publication requirements remain unresolved. They are educational visual illustrations only; the captions identify them as AI-assisted examples. They are not valid credentials, proof of training completion, issuer endorsements, or verified official specimens. The illustrations are based on founder-provided screenshots, and reconstructed fine text may differ from the original. The founder's release approval is not a representation of permission from any issuer. The prior source-verified forklift and LOTO files and their source notes above remain available for rollback; those earlier asset mappings are superseded by this illustrative batch.
+
+- `public/credentials/forklift-th3-preview.webp` — `warehouse-logistics-material-handling`; caption: “Forklift training card · AI-assisted example”.
+- `public/credentials/loto-th3-preview.webp` — `industrial-warehouse-maintenance`; caption: “Lockout/Tagout training · AI-assisted example”.
+- `public/credentials/isa-arborist-th3-preview.webp` — `landscaping-grounds-maintenance`; caption: “ISA Certified Arborist · AI-assisted example”.
+- `public/credentials/osha-construction-th3-preview.webp` — `roofing-exterior-trades`; caption: “OSHA 10 Construction · AI-assisted example”.
+- `public/credentials/ase-th3-preview.webp` — `automotive-diesel-fleet-maintenance`; caption: “ASE Master Technician · AI-assisted example”.
