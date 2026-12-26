@@ -29,16 +29,18 @@ ask() { # name, required start, start that means the wrong key
     echo
     # Every Claude API key starts the same way, so a clipped start can be put back.
     if [ "$1" = Claude ] && [[ $key == *ant-api* ]]; then key="sk-ant-api${key#*ant-api}"; fi
-    if [[ $key == *ant-admin* ]]; then echo "That is a Claude ADMIN key. Create a normal API key on the API keys page instead."
+    if [[ $key == *npmrun* || $key == *evals* || $key == *benchmark* || $key == *printf* ]]; then echo "That is a terminal command, not a key. Copy the $1 key from its website, then paste."
+    elif [ "$1" = Claude ] && [[ $key == sk-* && $key != sk-ant-* ]]; then echo "That is an OpenAI key. Copy the Claude key instead."
+    elif [[ $key == *ant-admin* ]]; then echo "That is a Claude ADMIN key. Create a normal API key on the API keys page instead."
     elif [[ $key == *ant-oat* || $key == *ant-sid* ]]; then echo "That is a Claude login token, not an API key. Create a key on the API keys page instead."
     elif [ -n "$3" ] && [[ $key == "$3"* ]]; then echo "That is the other key. Copy the $1 key and try again."
-    elif [[ $key != "$2"* ]]; then echo "Not a $1 key: it should start with $2 (got ${#key} characters). Copy it again."
+    elif [[ $key != "$2"* ]]; then echo "Not a $1 key: it should start with $2 (got ${#key} characters starting with \"${key:0:3}\"). Copy it again."
     elif [ "${#key}" -lt 40 ]; then echo "Only ${#key} characters, so part of the key is missing. Copy it again."
     else echo "Looks right: ${#key} characters."; return; fi
   done
 }
 
-ask Claude sk-ant-api ""; ANTHROPIC_API_KEY=$key
+ask Claude sk-ant- ""; ANTHROPIC_API_KEY=$key
 ask OpenAI sk- sk-ant; OPENAI_API_KEY=$key
 unset key
 export ANTHROPIC_API_KEY OPENAI_API_KEY
