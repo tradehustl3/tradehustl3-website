@@ -71,11 +71,11 @@ const localBindingConfig = {
     crons: ["*/5 * * * *"],
   },
   vars: {
-    BREVO_LIST_ID: "3",
-    BREVO_SAMPLE_SENDER_EMAIL: "updates@tradehustl3.com",
-    // Brevo template #18 "Website signup confirmation (double opt-in)".
-    // Website signups join the list only after confirming by email.
-    BREVO_DOI_TEMPLATE_ID: "18",
+    // Zoho Campaigns mailing-list sign-ups (worker/zoho-campaigns.ts) are not
+    // set here on purpose: ZOHO_CAMPAIGNS_MODE defaults to "off" (sign-ups are
+    // held in D1) and is switched to "test" or "live" in the Cloudflare
+    // dashboard, with the CLIENT_ID / CLIENT_SECRET / REFRESH_TOKEN / LIST_KEY
+    // secrets, once the Campaigns list has double opt-in turned on.
   },
   d1_databases: d1
     ? [

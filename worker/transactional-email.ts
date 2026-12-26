@@ -1,7 +1,6 @@
 export type Agent = "RESUME" | "BOOKS" | "EDUCATION" | "OPERATIONS";
 export type MailEnv = Partial<Record<`ZOHO_${Agent}_TOKEN`, string>> & {
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
   ZOHO_AGENT_MODE?: string;
 };
 type Mailbox = { email: string; name?: string };
@@ -14,8 +13,9 @@ type Message = {
   textContent?: string;
 };
 
+/** Website email goes only through Zoho CPaaS (the older second provider was removed Dec 2026). */
 export function mailConfigured(env: MailEnv): boolean {
-  return Boolean(env.ZOHO_SEND_MAIL_TOKEN?.trim() || env.BREVO_API_KEY?.trim());
+  return Boolean(env.ZOHO_SEND_MAIL_TOKEN?.trim());
 }
 
 function mailbox({ email, name }: Mailbox) {
@@ -29,32 +29,26 @@ export async function sendTransactional(env: MailEnv, message: Message, agent?: 
   return deliver(env, message, token || env.ZOHO_SEND_MAIL_TOKEN?.trim());
 }
 
-async function deliver(env: MailEnv, message: Message, token?: string): Promise<Response> {
-  const headers = { Accept: "application/json", "Content-Type": "application/json" };
-  if (token) {
-    return fetch("https://cpaas.zoho.com/v1.1/email", {
-      method: "POST",
-      redirect: "manual",
-      headers: { ...headers, Authorization: "Zoho-enczapikey " + token.replace(/^zoho-enczapikey\s+/i, "") },
-      body: JSON.stringify({
-        from: mailbox(message.sender),
-        to: message.to.map(recipient => ({ email_address: mailbox(recipient) })),
-        reply_to: message.replyTo ? [mailbox(message.replyTo)] : undefined,
-        subject: message.subject,
-        htmlbody: message.htmlContent,
-        textbody: message.textContent,
-        track_clicks: false,
-        track_opens: false,
-      }),
-    });
-  }
-  const key = env.BREVO_API_KEY?.trim();
-  if (!key) throw new Error("Transactional email is not configured.");
-  return fetch("https://api.brevo.com/v3/smtp/email", {
+async function deliver(_env: MailEnv, message: Message, token?: string): Promise<Response> {
+  if (!token) throw new Error("Transactional email is not configured.");
+  return fetch("https://cpaas.zoho.com/v1.1/email", {
     method: "POST",
     redirect: "manual",
-    headers: { ...headers, "api-key": key },
-    body: JSON.stringify(message),
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: "Zoho-enczapikey " + token.replace(/^zoho-enczapikey\s+/i, ""),
+    },
+    body: JSON.stringify({
+      from: mailbox(message.sender),
+      to: message.to.map(recipient => ({ email_address: mailbox(recipient) })),
+      reply_to: message.replyTo ? [mailbox(message.replyTo)] : undefined,
+      subject: message.subject,
+      htmlbody: message.htmlContent,
+      textbody: message.textContent,
+      track_clicks: false,
+      track_opens: false,
+    }),
   });
 }
 

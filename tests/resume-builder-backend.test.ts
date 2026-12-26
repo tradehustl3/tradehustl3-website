@@ -203,10 +203,10 @@ test("magic-link email keeps a Cloudflare preview tester on the preview deployme
       return [];
     },
   };
-  const emailCalls: Array<{ url: string; body: { htmlContent: string } }> = [];
+  const emailCalls: Array<{ url: string; body: { htmlbody: string } }> = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    emailCalls.push({ url: String(input), body: JSON.parse(String(init?.body)) as { htmlContent: string } });
+    emailCalls.push({ url: String(input), body: JSON.parse(String(init?.body)) as { htmlbody: string } });
     return new Response(null, { status: 201 });
   };
   let response;
@@ -217,7 +217,7 @@ test("magic-link email keeps a Cloudflare preview tester on the preview deployme
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "MEMBER@example.com", fullName: "John Doe" }),
       }),
-      { DB: DB as unknown as D1Database, BREVO_API_KEY: "brevo-test" },
+      { DB: DB as unknown as D1Database, ZOHO_SEND_MAIL_TOKEN: "zoho-test" },
     );
   } finally {
     globalThis.fetch = originalFetch;
@@ -225,10 +225,10 @@ test("magic-link email keeps a Cloudflare preview tester on the preview deployme
   assert.equal(response?.status, 200);
   assert.equal(batches.length, 1);
   assert.equal(emailCalls.length, 1);
-  assert.equal(emailCalls[0].url, "https://api.brevo.com/v3/smtp/email");
-  assert.match(emailCalls[0].body.htmlContent, /feature-resume-upload-prefill-v2-tradehustl3-website\.tradehustl3\.workers\.dev/i);
-  assert.match(emailCalls[0].body.htmlContent, /\/resume-builder\/confirm\?token=/i);
-  assert.doesNotMatch(emailCalls[0].body.htmlContent, /\/api\/resume-builder\/auth\/confirm\?token=/i);
+  assert.equal(emailCalls[0].url, "https://cpaas.zoho.com/v1.1/email");
+  assert.match(emailCalls[0].body.htmlbody, /feature-resume-upload-prefill-v2-tradehustl3-website\.tradehustl3\.workers\.dev/i);
+  assert.match(emailCalls[0].body.htmlbody, /\/resume-builder\/confirm\?token=/i);
+  assert.doesNotMatch(emailCalls[0].body.htmlbody, /\/api\/resume-builder\/auth\/confirm\?token=/i);
   const userInsert = preparedSql.find((sql) => /INSERT INTO users/i.test(sql));
   assert.ok(userInsert);
   assert.match(userInsert, /ON CONFLICT\(email\) DO NOTHING/i);
@@ -265,7 +265,7 @@ test("magic-link request reports a delivery failure instead of claiming the link
         headers: { "Content-Type": "application/json", Origin: "https://tradehustl3.com" },
         body: JSON.stringify({ email: "member@example.com", fullName: "John Doe" }),
       }),
-      { DB: DB as unknown as D1Database, BREVO_API_KEY: "brevo-test" },
+      { DB: DB as unknown as D1Database, ZOHO_SEND_MAIL_TOKEN: "zoho-test" },
     );
   } finally {
     globalThis.fetch = originalFetch;

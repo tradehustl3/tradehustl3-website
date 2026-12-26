@@ -121,7 +121,7 @@ test("a failed send is kept for the retry sweep, which sends it once the order i
     onDeadLetter: async () => {},
     now: () => Date.now() + 3_600_000,
   });
-  assert.deepEqual(summary, { attempted: 1, delivered: 1, failed: 0 });
+  assert.deepEqual(summary, { attempted: 1, delivered: 1, failed: 0, held: 0 });
   assert.equal(zohoCalls(calls).length, 2);
   assert.deepEqual(s.jobs(), []);
 });

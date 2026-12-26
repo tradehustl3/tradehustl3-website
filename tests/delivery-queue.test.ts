@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { sqliteD1 } from "./helpers/sqlite-d1";
 import {
+  DeliveryHeldError,
   enqueueDeliveryJob,
   MAX_DELIVERY_ATTEMPTS,
+  releaseHeldDeliveryJobs,
   retryDelaySeconds,
   runDeliveryRetries,
   type DeliveryJob,
@@ -35,8 +37,8 @@ test("a successful retry deletes the job; failures back off and dead-letter once
   t.mock.method(console, "error", () => {});
   t.mock.method(console, "log", () => {});
   const { DB, sqlite } = sqliteD1();
-  await enqueueDeliveryJob(DB, { jobId: "ok:1", email: "ok@example.com", kind: "brevo_contact", payload: {}, error: "x" });
-  await enqueueDeliveryJob(DB, { jobId: "bad:1", email: "bad@example.com", kind: "brevo_contact", payload: {}, error: "x" });
+  await enqueueDeliveryJob(DB, { jobId: "ok:1", email: "ok@example.com", kind: "campaigns_contact", payload: {}, error: "x" });
+  await enqueueDeliveryJob(DB, { jobId: "bad:1", email: "bad@example.com", kind: "campaigns_contact", payload: {}, error: "x" });
   const alerts: Array<[string, number]> = [];
   let clock = Date.now() + 3_600_000;
   const handlers = {
@@ -45,7 +47,7 @@ test("a successful retry deletes the job; failures back off and dead-letter once
     now: () => clock,
   };
   const first = await runDeliveryRetries(DB, handlers);
-  assert.deepEqual(first, { attempted: 2, delivered: 1, failed: 1 });
+  assert.deepEqual(first, { attempted: 2, delivered: 1, failed: 1, held: 0 });
   assert.deepEqual(jobRows(sqlite).map((row) => [row.job_id, row.status, row.attempts]), [["bad:1", "pending", 1]]);
 
   for (let attempt = 2; attempt <= MAX_DELIVERY_ATTEMPTS + 2; attempt += 1) {
@@ -54,6 +56,54 @@ test("a successful retry deletes the job; failures back off and dead-letter once
   }
   assert.deepEqual(jobRows(sqlite).map((row) => [row.status, row.attempts]), [["dead_letter", MAX_DELIVERY_ATTEMPTS]]);
   assert.deepEqual(alerts, [["bad:1", MAX_DELIVERY_ATTEMPTS]]);
+});
+
+test("held jobs wait without using attempts and go back in line when released", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { DB, sqlite } = sqliteD1();
+  let clock = Date.now() + 3_600_000;
+  let destinationOn = false;
+  const performed: string[] = [];
+  const handlers = {
+    perform: async (job: DeliveryJob) => {
+      if (!destinationOn) throw new DeliveryHeldError("switched off");
+      performed.push(job.job_id);
+    },
+    onDeadLetter: async () => { throw new Error("a held job must never dead-letter"); },
+    now: () => clock,
+  };
+
+  // Parked straight away: the sweep never picks it up.
+  await enqueueDeliveryJob(DB, { jobId: "campaigns_contact:a", email: "a@example.com", kind: "campaigns_contact", payload: { source: "website" }, error: "off", held: true });
+  // Queued as pending, then parked by the sweep without an attempt counted.
+  await enqueueDeliveryJob(DB, { jobId: "brevo_contact:b", email: "b@example.com", kind: "brevo_contact", payload: {}, error: "old row" });
+  assert.deepEqual(await runDeliveryRetries(DB, handlers), { attempted: 1, delivered: 0, failed: 0, held: 1 });
+  assert.deepEqual(jobRows(sqlite).map((row) => [row.job_id, row.status, row.attempts]), [
+    ["brevo_contact:b", "held", 0],
+    ["campaigns_contact:a", "held", 0],
+  ]);
+
+  for (let sweep = 0; sweep < MAX_DELIVERY_ATTEMPTS + 2; sweep += 1) {
+    clock += 3_600_000;
+    assert.deepEqual(await runDeliveryRetries(DB, handlers), { attempted: 0, delivered: 0, failed: 0, held: 0 });
+  }
+
+  // Releasing touches only the kinds named.
+  await enqueueDeliveryJob(DB, { jobId: "zoho_crm_sync:c", email: "c@example.com", kind: "zoho_crm_sync", payload: {}, error: "x", held: true });
+  destinationOn = true;
+  assert.equal(await releaseHeldDeliveryJobs(DB, ["campaigns_contact", "brevo_contact"], Math.floor(clock / 1000)), 2);
+  assert.deepEqual(await runDeliveryRetries(DB, handlers), { attempted: 2, delivered: 2, failed: 0, held: 0 });
+  assert.deepEqual(performed.sort(), ["brevo_contact:b", "campaigns_contact:a"]);
+  assert.deepEqual(jobRows(sqlite).map((row) => [row.job_id, row.status]), [["zoho_crm_sync:c", "held"]]);
+  assert.equal(await releaseHeldDeliveryJobs(undefined, ["campaigns_contact"]), 0);
+  assert.equal(await releaseHeldDeliveryJobs(DB, []), 0);
+});
+
+test("re-enqueueing a held job as pending puts it back in line", async () => {
+  const { DB, sqlite } = sqliteD1();
+  await enqueueDeliveryJob(DB, { jobId: "campaigns_contact:a", email: "a@example.com", kind: "campaigns_contact", payload: {}, error: "off", held: true });
+  await enqueueDeliveryJob(DB, { jobId: "campaigns_contact:a", email: "a@example.com", kind: "campaigns_contact", payload: {}, error: "outage" });
+  assert.deepEqual(jobRows(sqlite).map((row) => row.status), ["pending"]);
 });
 
 test("a rejected recovery webhook call is queued and later delivered by the retry sweep", async (t) => {
@@ -91,7 +141,7 @@ test("a rejected recovery webhook call is queued and later delivered by the retr
     onDeadLetter: async () => {},
     now: () => Date.now() + 3_600_000,
   });
-  assert.deepEqual(summary, { attempted: 1, delivered: 1, failed: 0 });
+  assert.deepEqual(summary, { attempted: 1, delivered: 1, failed: 0, held: 0 });
   assert.equal(jobRows(sqlite).length, 0);
   assert.equal(fetchMock.mock.callCount(), 2);
   const [, retryInit] = fetchMock.mock.calls[1].arguments;

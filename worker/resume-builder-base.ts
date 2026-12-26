@@ -41,7 +41,7 @@ import { createResumeDocx, createResumePdf, GeneratedResume, ResumeTheme } from 
 import { lockedBulletCount, previewBulletJobs, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
-import { resumeSenderEmail } from "./sender-addresses";
+import { resumeSenderEmail, type SenderEnv } from "./sender-addresses";
 import { consumeRateLimit } from "./rate-limit";
 import {
   assessIntakeSubstance,
@@ -61,15 +61,10 @@ import {
   withEditorialSelection,
 } from "./resume-quality";
 
-export interface ResumeBuilderEnv extends ZohoCrmEnv {
+export interface ResumeBuilderEnv extends ZohoCrmEnv, SenderEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
-  BREVO_SAMPLE_SENDER_EMAIL?: string;
-  BREVO_AUTH_SENDER_EMAIL?: string;
-  /** Overrides resume@tradehustl3.com for Resume Builder emails. */
-  BREVO_RESUME_SENDER_EMAIL?: string;
   /** Local development only ("1"): print the sign-in link to the dev console instead of emailing it. */
   RESUME_DEV_MAGIC_LINK_CONSOLE?: string;
   STRIPE_SECRET_KEY?: string;
@@ -547,7 +542,7 @@ export function requestIp(request: Request): string {
 
 /**
  * Local development sign-in without an email provider. Active only with an explicit
- * opt-in variable, a plain-HTTP loopback request, and no Brevo key configured, so a
+ * opt-in variable, a plain-HTTP loopback request, and no email key configured, so a
  * deployed Worker (HTTPS custom domain, no opt-in) always sends real email.
  */
 function localDevMagicLinkOrigin(request: Request, env: ResumeBuilderEnv): string | null {

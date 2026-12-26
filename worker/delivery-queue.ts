@@ -1,16 +1,21 @@
 /**
  * Durable retry queue for outbound deliveries that must eventually happen
- * (Brevo contacts, guide emails, the n8n recovery webhook, Zoho CRM sync).
+ * (Zoho Campaigns sign-ups, guide emails, the n8n recovery webhook, Zoho CRM
+ * sync).
  *
  * Jobs live in D1 `lead_delivery_jobs`. The Worker cron (every 5 minutes)
  * calls `runLeadDeliveryRetries` in worker/index.ts, which retries with
  * exponential backoff, dead-letters after six attempts and alerts operations.
- * `/api/health` counts pending and dead-lettered jobs.
+ * A job whose destination is switched off is "held": it waits without using
+ * attempts until `releaseHeldDeliveryJobs` puts it back to pending.
+ * `/api/health` counts pending, held and dead-lettered jobs.
  */
 
 import { operationalEvent } from "./operations-monitoring";
 
 export type DeliveryJobKind =
+  | "campaigns_contact"
+  /** Legacy kind from before the Zoho move; old rows are sent to Zoho Campaigns. */
   | "brevo_contact"
   | "top_trades_email"
   | "book_sample_email"
@@ -19,6 +24,7 @@ export type DeliveryJobKind =
   | "zoho_crm_sync";
 
 export const DELIVERY_JOB_KINDS: readonly DeliveryJobKind[] = [
+  "campaigns_contact",
   "brevo_contact",
   "top_trades_email",
   "book_sample_email",
@@ -36,6 +42,18 @@ export function deliveryError(error: unknown): string {
 }
 
 /**
+ * Thrown by a job's `perform` when its destination is switched off on
+ * purpose. The sweep parks the job as "held" without counting an attempt, so
+ * it neither dead-letters nor alerts operations.
+ */
+export class DeliveryHeldError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DeliveryHeldError";
+  }
+}
+
+/**
  * Insert or refresh a pending job. A repeat for the same `jobId` replaces the
  * payload and resets it to pending, so one logical delivery never queues twice.
  * Returns false (never throws) when the queue itself is unavailable.
@@ -50,17 +68,20 @@ export async function enqueueDeliveryJob(
     error: unknown;
     /** Seconds until the first attempt. 0 = picked up by the next cron sweep. */
     delaySeconds?: number;
+    /** Park the job as "held" until `releaseHeldDeliveryJobs` frees it. */
+    held?: boolean;
   },
 ): Promise<boolean> {
   if (!db) return false;
+  const status = job.held ? "held" : "pending";
   try {
     await db.prepare(
       `INSERT INTO lead_delivery_jobs
        (job_id, email, kind, payload_json, status, attempts, next_attempt_at, last_error, updated_at)
-       VALUES (?, ?, ?, ?, 'pending', 0, ?, ?, CURRENT_TIMESTAMP)
+       VALUES (?, ?, ?, ?, ?, 0, ?, ?, CURRENT_TIMESTAMP)
        ON CONFLICT(job_id) DO UPDATE SET
          payload_json = excluded.payload_json,
-         status = 'pending',
+         status = excluded.status,
          next_attempt_at = excluded.next_attempt_at,
          last_error = excluded.last_error,
          updated_at = CURRENT_TIMESTAMP`,
@@ -69,6 +90,7 @@ export async function enqueueDeliveryJob(
       job.email,
       job.kind,
       JSON.stringify(job.payload),
+      status,
       Math.floor(Date.now() / 1000) + Math.max(0, job.delaySeconds ?? FIRST_RETRY_DELAY_SECONDS),
       deliveryError(job.error),
     ).run();
@@ -169,8 +191,8 @@ export async function runDeliveryRetries(
     onDeadLetter(job: DeliveryJob, attempts: number): Promise<unknown>;
     now?: () => number;
   },
-): Promise<{ attempted: number; delivered: number; failed: number }> {
-  const summary = { attempted: 0, delivered: 0, failed: 0 };
+): Promise<{ attempted: number; delivered: number; failed: number; held: number }> {
+  const summary = { attempted: 0, delivered: 0, failed: 0, held: 0 };
   if (!db) return summary;
   const now = Math.floor((handlers.now?.() ?? Date.now()) / 1000);
   let jobs: DeliveryJob[] = [];
@@ -197,6 +219,15 @@ export async function runDeliveryRetries(
       await db.prepare("DELETE FROM lead_delivery_jobs WHERE job_id = ?").bind(job.job_id).run();
       summary.delivered += 1;
     } catch (error) {
+      if (error instanceof DeliveryHeldError) {
+        await db.prepare(
+          `UPDATE lead_delivery_jobs
+           SET status = 'held', last_error = ?, updated_at = CURRENT_TIMESTAMP
+           WHERE job_id = ? AND status = 'pending' AND attempts = ?`,
+        ).bind(deliveryError(error), job.job_id, job.attempts).run();
+        summary.held += 1;
+        continue;
+      }
       const attempts = job.attempts + 1;
       const deadLetter = attempts >= MAX_DELIVERY_ATTEMPTS;
       const update = await db.prepare(
@@ -225,9 +256,36 @@ export async function runDeliveryRetries(
       attempted: summary.attempted,
       delivered: summary.delivered,
       failed: summary.failed,
+      held: summary.held,
     }));
   }
   return summary;
+}
+
+/**
+ * Put held jobs of the given kinds back in line for the next sweep. Returns
+ * how many were released (0 when the queue is unavailable).
+ */
+export async function releaseHeldDeliveryJobs(
+  db: D1Database | undefined,
+  kinds: readonly DeliveryJobKind[],
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): Promise<number> {
+  if (!db || !kinds.length) return 0;
+  try {
+    const placeholders = kinds.map(() => "?").join(", ");
+    const result = await db.prepare(
+      `UPDATE lead_delivery_jobs
+       SET status = 'pending', next_attempt_at = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE status = 'held' AND kind IN (${placeholders})`,
+    ).bind(nowSeconds, ...kinds).run();
+    return Number(result.meta?.changes) || 0;
+  } catch (error) {
+    console.error(operationalEvent("delivery_queue", "held_delivery_release_failed", "error", {
+      error: deliveryError(error),
+    }));
+    return 0;
+  }
 }
 
 /** Job IDs are `kind:sha256(email)` or `kind:resumeUUID`; log only the kind and a short prefix. */

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 const ctx = { waitUntil() {}, passThroughOnException() {} };
+const queuedSql = [];
 const DB = {
   prepare(sql) {
+    if (/lead_delivery_jobs/i.test(sql)) queuedSql.push(sql);
     return { bind() { return {
       async first() { return /RETURNING count/i.test(sql) ? { count: 1 } : null; },
       async run() { return { success: true }; },
@@ -11,18 +13,20 @@ const DB = {
   },
 };
 
-for (const template of [undefined, '18']) {
-  test(`homepage resource-only requests bypass marketing with confirmation template ${template ?? 'absent'}`, async () => {
+for (const mode of [undefined, 'live']) {
+  test(`homepage resource-only requests bypass the mailing list with Zoho Campaigns ${mode ?? 'off'}`, async () => {
     const worker = (await import('../dist/server/index.js')).default;
     const calls = [];
     const previousFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
-      calls.push({ url: String(input), body: JSON.parse(init.body) });
+      calls.push({ url: String(input), body: typeof init.body === 'string' ? init.body : String(init.body) });
       return new Response(null, { status: 201 });
     };
+    queuedSql.length = 0;
     try {
       for (const [interest, route] of [['Book 7-Page Sample', '/book/sample/read'], ['Top 10 Trades', '/api/free-sample']]) {
-        const env = { DB, BREVO_API_KEY: 'test-key', BREVO_LIST_ID: '3', BREVO_DOI_TEMPLATE_ID: template,
+        const env = { DB, ZOHO_SEND_MAIL_TOKEN: 'test-key', ZOHO_CAMPAIGNS_MODE: mode, ZOHO_CAMPAIGNS_CLIENT_ID: 'id',
+          ZOHO_CAMPAIGNS_CLIENT_SECRET: 'secret', ZOHO_CAMPAIGNS_REFRESH_TOKEN: 'refresh', ZOHO_CAMPAIGNS_LIST_KEY: 'list',
           SAMPLE_TOKEN_SECRET: 'test-guide-secret' };
         const response = await worker.fetch(new Request('https://tradehustl3.com/api/subscribe', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -44,8 +48,8 @@ for (const template of [undefined, '18']) {
         assert.equal(blocked.status, 302);
       }
       assert.equal(calls.length, 2, 'one transactional resource email per request');
-      assert.ok(calls.every(call => call.url === 'https://api.brevo.com/v3/smtp/email'));
-      assert.ok(calls.every(call => !('listIds' in call.body) && !('includeListIds' in call.body)));
+      assert.ok(calls.every(call => call.url === 'https://cpaas.zoho.com/v1.1/email'));
+      assert.equal(queuedSql.length, 0, 'no mailing-list job is held or queued');
     } finally {
       globalThis.fetch = previousFetch;
     }

@@ -21,7 +21,12 @@ function db(queue = { pending: 0, dead_letter: 0 }, fail = false) {
 
 const configuredHealthEnv = {
   BOOKS: {} as R2Bucket,
-  BREVO_API_KEY: "brevo",
+  ZOHO_SEND_MAIL_TOKEN: "zoho",
+  ZOHO_CAMPAIGNS_MODE: "live",
+  ZOHO_CAMPAIGNS_CLIENT_ID: "client",
+  ZOHO_CAMPAIGNS_CLIENT_SECRET: "secret",
+  ZOHO_CAMPAIGNS_REFRESH_TOKEN: "refresh",
+  ZOHO_CAMPAIGNS_LIST_KEY: "list",
   RESUME_AI_BRIDGE_URL: "https://bridge.example.com",
   RESUME_AI_BRIDGE_SECRET: "bridge-secret",
   ANTHROPIC_API_KEY: "anthropic",
@@ -39,6 +44,26 @@ test("operations health is healthy when critical services are configured", async
   assert.equal(health.components.deliveryQueue, "ok");
   assert.equal(health.components.stripe, "ok");
   assert.equal(health.components.analytics, "ok");
+});
+
+test("website email needs the Zoho CPaaS token; no other provider counts", async () => {
+  const health = await getOperationsHealth({ DB: db(), ...configuredHealthEnv, ZOHO_SEND_MAIL_TOKEN: undefined, BREVO_API_KEY: "old" } as never);
+  assert.equal(health.components.email, "unavailable");
+  assert.equal(health.ok, false);
+});
+
+test("Zoho Campaigns switched off degrades health without failing it, and counts held sign-ups", async () => {
+  const health = await getOperationsHealth({
+    DB: db({ pending: 0, dead_letter: 0, held: 4 } as never),
+    ...configuredHealthEnv,
+    ZOHO_CAMPAIGNS_MODE: undefined,
+  });
+  assert.equal(health.ok, true, "the mailing list must never make /api/health return 503");
+  assert.equal(health.status, "degraded");
+  assert.equal(health.components.mailingList, "degraded");
+  assert.equal(health.components.deliveryQueue, "ok", "held sign-ups are not failures");
+  assert.deepEqual(health.queue, { pending: 0, deadLetter: 0, held: 4 });
+  assert.equal(JSON.stringify(health).includes("secret"), false);
 });
 
 test("missing GA4 Measurement Protocol secret degrades health without failing it", async () => {
@@ -76,7 +101,7 @@ test("dead-letter delivery jobs degrade health without exposing customer data", 
 
   assert.equal(health.ok, true);
   assert.equal(health.status, "degraded");
-  assert.deepEqual(health.queue, { pending: 3, deadLetter: 2 });
+  assert.deepEqual(health.queue, { pending: 3, deadLetter: 2, held: 0 });
   assert.equal(JSON.stringify(health).includes("email"), true);
   assert.equal(JSON.stringify(health).includes("@"), false);
 });

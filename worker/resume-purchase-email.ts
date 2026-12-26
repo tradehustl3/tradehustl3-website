@@ -13,7 +13,7 @@
  */
 
 import { claimDeliveryJob, completeDeliveryJob, noteDeliveryJobFailure, type DeliveryJob } from "./delivery-queue";
-import { resumeSenderEmail } from "./sender-addresses";
+import { resumeSenderEmail, type SenderEnv } from "./sender-addresses";
 import { sendTransactional, type MailEnv } from "./transactional-email";
 
 const SITE_URL = "https://tradehustl3.com";
@@ -30,7 +30,7 @@ export type ResumePurchaseDetails = {
   correctionDays: number;
 };
 
-type PurchaseEmailEnv = MailEnv & { DB?: D1Database; BREVO_RESUME_SENDER_EMAIL?: string };
+type PurchaseEmailEnv = MailEnv & SenderEnv & { DB?: D1Database };
 
 /** The signed-in workspace for one resume. Signed-out visitors return here after the email code. */
 export function resumeWorkspaceUrl(resumeId: string): string {

@@ -1,15 +1,12 @@
 import { sendTransactional } from "./transactional-email";
-import { bookSenderEmail } from "./sender-addresses";
+import { bookSenderEmail, type SenderEnv } from "./sender-addresses";
 import { queueCrmSync, type ZohoCrmEnv } from "./zoho-crm";
 import { claimGa4Purchase } from "./ga4-purchase-ledger";
 /** Stripe checkout/refund webhook handling and private eBook delivery. */
-export interface EbookStripeEnv extends ZohoCrmEnv {
+export interface EbookStripeEnv extends ZohoCrmEnv, SenderEnv {
   DB: D1Database;
   BOOKS?: R2Bucket;
   ZOHO_SEND_MAIL_TOKEN?: string;
-  BREVO_API_KEY?: string;
-  BREVO_SAMPLE_SENDER_EMAIL?: string;
-  BREVO_BOOK_SENDER_EMAIL?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   STRIPE_EBOOK_PAYMENT_LINK_ID?: string;
 }

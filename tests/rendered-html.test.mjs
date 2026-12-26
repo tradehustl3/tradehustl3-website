@@ -548,13 +548,38 @@ test("homepage features the approved book cover and edition links without duplic
   assert.match(book, /href="https:\/\/buy\.stripe\.com\//i);
 });
 
-test("subscriber endpoint validates and stores normalized signups", async () => {
+const CAMPAIGNS_ENV = {
+  ZOHO_CAMPAIGNS_CLIENT_ID: "campaigns-client",
+  ZOHO_CAMPAIGNS_CLIENT_SECRET: "campaigns-secret",
+  ZOHO_CAMPAIGNS_LIST_KEY: "list-key-123",
+};
+const CAMPAIGNS_SUBSCRIBE_URL = "https://campaigns.zoho.com/api/v1.1/json/listsubscribe";
+const ZOHO_TOKEN_URL = "https://accounts.zoho.com/oauth/v2/token";
+let campaignsGrant = 0;
+/** Live Campaigns settings with a fresh refresh token, so no cached access token carries over between tests. */
+function liveCampaignsEnv() {
+  campaignsGrant += 1;
+  return { ...CAMPAIGNS_ENV, ZOHO_CAMPAIGNS_MODE: "live", ZOHO_CAMPAIGNS_REFRESH_TOKEN: `refresh-${campaignsGrant}` };
+}
+/** Fake Zoho: token refresh, list sign-up (with the given reply), and CPaaS sends. */
+function fakeZoho(calls, signupReply = { code: "0", status: "success", message: "A confirmation email is sent to the user. User needs to confirm to complete the subscription." }) {
+  return async (input, init) => {
+    const url = String(input);
+    const body = init?.body instanceof URLSearchParams ? Object.fromEntries(init.body) : JSON.parse(String(init?.body ?? "null"));
+    calls.push({ input: url, init, body });
+    if (url === ZOHO_TOKEN_URL) return Response.json({ access_token: "access-token" });
+    if (url === CAMPAIGNS_SUBSCRIBE_URL) return Response.json(signupReply);
+    return new Response(null, { status: 201 });
+  };
+}
+
+test("subscriber endpoint validates and stores normalized signups, holding the list sign-up while Zoho Campaigns is off", async () => {
   const worker = await loadWorker();
   const calls = [];
-  const brevoCalls = [];
+  const outbound = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), init });
+    outbound.push({ input: String(input), init });
     return new Response(null, { status: 201 });
   };
   const DB = {
@@ -589,7 +614,7 @@ test("subscriber endpoint validates and stores normalized signups", async () => 
           utm_campaign: "book-launch",
         }),
       }),
-      { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3" },
+      { DB, ...CAMPAIGNS_ENV, ZOHO_CAMPAIGNS_REFRESH_TOKEN: "refresh-off" },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -598,24 +623,22 @@ test("subscriber endpoint validates and stores normalized signups", async () => 
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, message: "You're on the TRADE HUSTL3 list." });
-  assert.equal(calls.length, 1);
+  assert.equal(outbound.length, 0, "nothing is sent to Zoho while Campaigns is off");
+  assert.equal(calls.length, 2);
   assert.deepEqual(calls[0].values, ["member@example.com", "HUSTL3 PRO", "website"]);
   assert.match(calls[0].sql, /ON CONFLICT\(email\) DO UPDATE/i);
-  assert.equal(brevoCalls.length, 1);
-  assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts");
-  assert.equal(brevoCalls[0].init.headers["api-key"], "test-brevo-key");
-  assert.deepEqual(JSON.parse(brevoCalls[0].init.body), {
-    email: "member@example.com",
-    attributes: {
-      INTEREST: "HUSTL3 PRO",
-      SIGNUP_SOURCE: "website",
-      UTM_SOURCE: "google",
-      UTM_MEDIUM: "organic",
-      UTM_CAMPAIGN: "book-launch",
-    },
-    listIds: [3],
-    updateEnabled: true,
+  assert.match(calls[1].sql, /INSERT INTO lead_delivery_jobs/i);
+  assert.match(calls[1].values[0], /^campaigns_contact:[a-f0-9]{64}$/);
+  assert.equal(calls[1].values[1], "member@example.com");
+  assert.equal(calls[1].values[2], "campaigns_contact");
+  assert.deepEqual(JSON.parse(calls[1].values[3]), {
+    interest: "HUSTL3 PRO",
+    source: "website",
+    utmSource: "google",
+    utmMedium: "organic",
+    utmCampaign: "book-launch",
   });
+  assert.equal(calls[1].values[4], "held");
 });
 
 function signupTestDb() {
@@ -638,14 +661,11 @@ function signupTestDb() {
   };
 }
 
-test("subscriber endpoint sends a Brevo double opt-in when a confirmation template is configured", async () => {
+test("subscriber endpoint signs up through Zoho Campaigns double opt-in when Campaigns is live", async () => {
   const worker = await loadWorker();
-  const brevoCalls = [];
+  const zohoCalls = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), init });
-    return new Response(null, { status: 204 });
-  };
+  globalThis.fetch = fakeZoho(zohoCalls);
   let response;
   try {
     response = await worker.fetch(
@@ -654,7 +674,7 @@ test("subscriber endpoint sends a Brevo double opt-in when a confirmation templa
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: " Member@Example.com ", interest: "HUSTL3 PRO", utm_source: "google" }),
       }),
-      { DB: signupTestDb(), BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3", BREVO_DOI_TEMPLATE_ID: "18" },
+      { DB: signupTestDb(), ...liveCampaignsEnv() },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -666,25 +686,23 @@ test("subscriber endpoint sends a Brevo double opt-in when a confirmation templa
     ok: true,
     message: "Almost there. Check your inbox and tap Confirm to join the TRADE HUSTL3 list.",
   });
-  assert.equal(brevoCalls.length, 1);
-  assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts/doubleOptinConfirmation");
-  assert.deepEqual(JSON.parse(brevoCalls[0].init.body), {
-    email: "member@example.com",
-    attributes: { INTEREST: "HUSTL3 PRO", SIGNUP_SOURCE: "website", UTM_SOURCE: "google" },
-    includeListIds: [3],
-    templateId: 18,
-    redirectionUrl: "https://tradehustl3.com/subscribed",
+  assert.deepEqual(zohoCalls.map((call) => call.input), [ZOHO_TOKEN_URL, CAMPAIGNS_SUBSCRIBE_URL]);
+  const signup = zohoCalls[1];
+  assert.equal(new Headers(signup.init.headers).get("Authorization"), "Zoho-oauthtoken access-token");
+  assert.deepEqual(signup.body, {
+    listkey: "list-key-123",
+    resfmt: "JSON",
+    source: "website",
+    contactinfo: JSON.stringify({ "Contact Email": "member@example.com" }),
   });
+  assert.doesNotMatch(JSON.stringify(zohoCalls.map((call) => call.input)), /brevo/i);
 });
 
-test("subscriber endpoint keeps direct list adds when the confirmation template ID is invalid", async () => {
+test("subscriber endpoint does not promise a confirmation email when Zoho adds the contact directly", async () => {
   const worker = await loadWorker();
-  const brevoCalls = [];
+  const zohoCalls = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), init });
-    return new Response(null, { status: 201 });
-  };
+  globalThis.fetch = fakeZoho(zohoCalls, { code: "0", status: "success", message: "Contact added successfully." });
   let response;
   try {
     response = await worker.fetch(
@@ -693,7 +711,7 @@ test("subscriber endpoint keeps direct list adds when the confirmation template 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "member@example.com", interest: "HUSTL3 PRO" }),
       }),
-      { DB: signupTestDb(), BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3", BREVO_DOI_TEMPLATE_ID: "not-a-number" },
+      { DB: signupTestDb(), ...liveCampaignsEnv() },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -702,8 +720,7 @@ test("subscriber endpoint keeps direct list adds when the confirmation template 
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, message: "You're on the TRADE HUSTL3 list." });
-  assert.equal(brevoCalls.length, 1);
-  assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts");
+  assert.equal(zohoCalls.filter((call) => call.input === CAMPAIGNS_SUBSCRIBE_URL).length, 1);
 });
 
 test("subscriber endpoint rejects invalid submissions", async () => {
@@ -741,11 +758,11 @@ test("subscriber endpoint rejects an oversized body even without trusting Conten
   assert.equal(response.status, 413);
 });
 
-test("subscriber endpoint keeps the signup successful when Brevo is unavailable", async () => {
+test("subscriber endpoint keeps the signup successful and queues a retry when Zoho Campaigns is unavailable", async () => {
   const worker = await loadWorker();
-  let writes = 0;
+  const writes = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new Error("simulated Brevo outage"); };
+  globalThis.fetch = async () => { throw new Error("simulated Zoho outage"); };
   try {
     const response = await worker.fetch(
       new Request("https://tradehustl3.com/api/subscribe", {
@@ -753,15 +770,18 @@ test("subscriber endpoint keeps the signup successful when Brevo is unavailable"
         headers: { "Content-Type": "application/json", Origin: "https://tradehustl3.com" },
         body: JSON.stringify({ email: "resilient@example.com", interest: "HUSTL3 PRO" }),
       }),
-      { DB: { prepare(sql) { return { bind() { return {
+      { ...liveCampaignsEnv(), DB: { prepare(sql) { return { bind(...values) { return {
         async first() { return /RETURNING count/i.test(sql) ? { count: 1 } : null; },
-        async run() { writes += 1; return { success: true }; },
+        async run() { writes.push({ sql, values }); return { success: true }; },
       }; } }; } } },
       { waitUntil() {}, passThroughOnException() {} },
     );
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true, message: "You're on the TRADE HUSTL3 list." });
-    assert.equal(writes, 2);
+    assert.equal(writes.length, 2);
+    assert.equal(writes[1].values[2], "campaigns_contact");
+    assert.equal(writes[1].values[4], "pending", "a failed live sign-up is retried, not held");
+    assert.doesNotMatch(writes[1].values[6], /resilient|example\.com/i, "the stored error never contains the address");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -769,12 +789,9 @@ test("subscriber endpoint keeps the signup successful when Brevo is unavailable"
 
 test("book signup unlocks and emails the gated 2026-2027 guide preview", async () => {
   const worker = await loadWorker();
-  const brevoCalls = [];
+  const zohoCalls = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), body: JSON.parse(String(init.body)) });
-    return new Response(null, { status: 201 });
-  };
+  globalThis.fetch = fakeZoho(zohoCalls);
   const DB = {
     prepare(sql) {
       return {
@@ -796,7 +813,7 @@ test("book signup unlocks and emails the gated 2026-2027 guide preview", async (
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "reader@example.com", interest: "The TRADE HUSTL3 Book" }),
       }),
-      { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3", SAMPLE_TOKEN_SECRET: "guide-token-secret" },
+      { DB, ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", ...liveCampaignsEnv(), SAMPLE_TOKEN_SECRET: "guide-token-secret" },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -810,18 +827,22 @@ test("book signup unlocks and emails the gated 2026-2027 guide preview", async (
   assert.match(result.message, /free 2026-2027 trade guide preview/i);
   assert.match(signupResponse.headers.get("set-cookie") ?? "", /tradehustl3_sample_access=\d+\.[a-f0-9]{24}\./i);
   assert.doesNotMatch(signupResponse.headers.get("set-cookie") ?? "", /=granted/i);
-  assert.deepEqual(brevoCalls.map((call) => call.input), [
-    "https://api.brevo.com/v3/contacts",
-    "https://api.brevo.com/v3/smtp/email",
+  assert.deepEqual(zohoCalls.map((call) => call.input), [
+    ZOHO_TOKEN_URL,
+    CAMPAIGNS_SUBSCRIBE_URL,
+    "https://cpaas.zoho.com/v1.1/email",
   ]);
-  assert.match(brevoCalls[1].body.htmlContent, /https:\/\/tradehustl3\.com\/api\/free-sample\?token=/i);
-  assert.match(brevoCalls[1].body.htmlContent, /OPEN THE FREE GUIDE/i);
+  assert.equal(zohoCalls[1].body.source, "top_10_trades");
+  assert.match(zohoCalls[2].body.htmlbody, /https:\/\/tradehustl3\.com\/api\/free-sample\?token=/i);
+  assert.match(zohoCalls[2].body.htmlbody, /OPEN THE FREE GUIDE/i);
+  assert.equal(zohoCalls[2].body.from.address, "updates@tradehustl3.com");
+  assert.match(result.message, /use the separate confirmation email/i);
 
   const cookie = (signupResponse.headers.get("set-cookie") ?? "").split(";")[0];
   const sampleResponse = await worker.fetch(
     new Request("https://tradehustl3.com/api/free-sample", { headers: { Cookie: cookie } }),
     {
-      BREVO_API_KEY: "test-brevo-key",
+      ZOHO_SEND_MAIL_TOKEN: "zoho-test-token",
       SAMPLE_TOKEN_SECRET: "guide-token-secret",
     },
     { waitUntil() {}, passThroughOnException() {} },
@@ -845,13 +866,10 @@ test("direct sample access is sent back to the signup gate", async () => {
 
 test("book sample signup and its delivery email share one reader link", async () => {
   const worker = await loadWorker();
-  const brevoCalls = [];
+  const zohoCalls = [];
   const dbCalls = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), body: JSON.parse(String(init.body)) });
-    return new Response(null, { status: 201 });
-  };
+  globalThis.fetch = fakeZoho(zohoCalls);
   const DB = {
     prepare(sql) {
       return { bind(...values) { return {
@@ -869,7 +887,7 @@ test("book sample signup and its delivery email share one reader link", async ()
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "Reader@Example.com", interest: "Book 7-Page Sample" }),
       }),
-      { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3" },
+      { DB, ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", ...liveCampaignsEnv() },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -884,10 +902,13 @@ test("book sample signup and its delivery email share one reader link", async ()
   assert.equal(res.headers.get("set-cookie"), null);
 
   assert.deepEqual(dbCalls[0].values, ["reader@example.com", "Book 7-Page Sample", "book_sample"]);
-  assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/contacts");
-  assert.equal(brevoCalls[0].body.attributes.SIGNUP_SOURCE, "book_sample");
+  const signup = zohoCalls.find((call) => call.input === CAMPAIGNS_SUBSCRIBE_URL);
+  assert.equal(signup.body.source, "book_sample");
+  assert.equal(signup.body.contactinfo, JSON.stringify({ "Contact Email": "reader@example.com" }));
 
-  const { htmlContent, textContent } = brevoCalls[1].body;
+  const delivery = zohoCalls.find((call) => call.input === "https://cpaas.zoho.com/v1.1/email");
+  assert.equal(delivery.body.from.address, "book@tradehustl3.com");
+  const { htmlbody: htmlContent, textbody: textContent } = delivery.body;
   const readerUrl = new URL(body.sampleUrl, "https://tradehustl3.com").href;
   assert.deepEqual([...htmlContent.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [readerUrl]);
   assert.match(htmlContent, />Open the 7-page book sample<\/a>/);
@@ -907,7 +928,7 @@ test("previously issued book sample download links still serve the same PDF", as
   const token = legacyBookSampleToken("book-token-secret");
   const pdf = await worker.fetch(
     new Request(`https://tradehustl3.com/api/book-sample?token=${token}`),
-    { BREVO_API_KEY: "test-brevo-key", BOOK_SAMPLE_TOKEN_SECRET: "book-token-secret" },
+    { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", BOOK_SAMPLE_TOKEN_SECRET: "book-token-secret" },
     { waitUntil() {}, passThroughOnException() {} },
   );
   assert.equal(pdf.status, 200);
@@ -946,7 +967,7 @@ async function signupGuideEmailToken(worker, env) {
   const emails = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    emails.push(JSON.parse(String(init.body)));
+    emails.push(typeof init?.body === "string" ? JSON.parse(init.body) : null);
     return new Response(null, { status: 201 });
   };
   const DB = {
@@ -964,14 +985,14 @@ async function signupGuideEmailToken(worker, env) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "reader@example.com", interest: "Top 10 Trades" }),
       }),
-      { DB, BREVO_LIST_ID: "3", ...env },
+      { DB, ...env },
       { waitUntil() {}, passThroughOnException() {} },
     );
     assert.equal(res.status, 200);
   } finally {
     globalThis.fetch = originalFetch;
   }
-  const html = emails.find((body) => typeof body.htmlContent === "string")?.htmlContent ?? "";
+  const html = emails.find((body) => typeof body?.htmlbody === "string")?.htmlbody ?? "";
   const match = html.match(/\/api\/free-sample\?token=([^"&]+)/);
   assert.ok(match, "signup email links to /api/free-sample");
   return match[1];
@@ -983,7 +1004,7 @@ for (const [route, secretName] of [
 ]) {
   test(`/api/${route} accepts a valid link even when the legacy secret's check settles first`, async () => {
     const worker = await loadWorker();
-    const env = { BREVO_API_KEY: "test-brevo-key", [secretName]: "dedicated-token-secret" };
+    const env = { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", [secretName]: "dedicated-token-secret" };
     const token = route === "book-sample"
       ? legacyBookSampleToken(env[secretName])
       : await signupGuideEmailToken(worker, env);
@@ -1001,7 +1022,7 @@ test("unauthenticated /api/book-sample redirects back to the funnel page", async
   const worker = await loadWorker();
   const res = await worker.fetch(
     new Request("https://tradehustl3.com/api/book-sample"),
-    { BREVO_API_KEY: "test-brevo-key" },
+    { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token" },
     { waitUntil() {}, passThroughOnException() {} },
   );
   assert.equal(res.status, 302);
@@ -1010,7 +1031,7 @@ test("unauthenticated /api/book-sample redirects back to the funnel page", async
 
 test("forged sample cookies cannot unlock either gated asset", async () => {
   const worker = await loadWorker();
-  const env = { BREVO_API_KEY: "test-brevo-key" };
+  const env = { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token" };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
 
   const guide = await worker.fetch(
@@ -1028,7 +1049,7 @@ test("forged sample cookies cannot unlock either gated asset", async () => {
 
 test("a Top 10 credential cannot unlock the book sample, and vice versa", async () => {
   const worker = await loadWorker();
-  const env = { BREVO_API_KEY: "test-brevo-key" };
+  const env = { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token" };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
 
   const bookViaGuideCookie = await worker.fetch(
@@ -1042,12 +1063,9 @@ test("a Top 10 credential cannot unlock the book sample, and vice versa", async 
   );
   assert.equal(guideViaBookCookie.status, 302);
 
-  const brevoCalls = [];
+  const zohoCalls = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), body: JSON.parse(String(init.body)) });
-    return new Response(null, { status: 201 });
-  };
+  globalThis.fetch = fakeZoho(zohoCalls);
   const DB = { prepare(sql) { return { bind() { return {
     async first() { return /RETURNING count/i.test(sql) ? { count: 1 } : null; },
     async run() { return { success: true }; },
@@ -1059,13 +1077,13 @@ test("a Top 10 credential cannot unlock the book sample, and vice versa", async 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: "cross@example.com", interest: "Top 10 Trades" }),
       }),
-      { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3", SAMPLE_TOKEN_SECRET: "guide-token-secret" },
+      { DB, ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", SAMPLE_TOKEN_SECRET: "guide-token-secret" },
       ctx,
     );
   } finally {
     globalThis.fetch = originalFetch;
   }
-  const guideToken = brevoCalls[1].body.htmlContent.match(/\/api\/free-sample\?token=([^"]+)/)[1];
+  const guideToken = zohoCalls.find((call) => call.input === "https://cpaas.zoho.com/v1.1/email").body.htmlbody.match(/\/api\/free-sample\?token=([^"]+)/)[1];
   const crossed = await worker.fetch(
     new Request(`https://tradehustl3.com/api/book-sample?token=${guideToken}`),
     env, ctx,
@@ -1211,10 +1229,7 @@ test("program inquiry route stores the request and returns JSON through the depl
   const dbCalls = [];
   const outbound = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (input, init) => {
-    outbound.push({ input: String(input), body: JSON.parse(String(init.body)) });
-    return new Response(null, { status: 201 });
-  };
+  globalThis.fetch = fakeZoho(outbound);
   const DB = {
     prepare(sql) {
       return {
@@ -1243,7 +1258,7 @@ test("program inquiry route stores the request and returns JSON through the depl
           updatesOptIn: true,
         }),
       }),
-      { DB, BREVO_API_KEY: "test-brevo-key", BREVO_LIST_ID: "3" },
+      { DB, ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", ...liveCampaignsEnv() },
       { waitUntil() {}, passThroughOnException() {} },
     );
   } finally {
@@ -1255,10 +1270,10 @@ test("program inquiry route stores the request and returns JSON through the depl
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal((await response.json()).ok, true);
   assert.ok(dbCalls.some((call) => /INSERT INTO book_program_inquiries/.test(call.sql)));
-  assert.ok(outbound.some((call) => call.input === "https://api.brevo.com/v3/smtp/email" && call.body.to[0].email === "partners@tradehustl3.com"));
-  const contact = outbound.find((call) => call.input === "https://api.brevo.com/v3/contacts");
-  assert.equal(contact.body.attributes.INTEREST, "School / Workforce Partnership");
-  assert.equal(contact.body.attributes.SIGNUP_SOURCE, "book_program_inquiry");
+  assert.ok(outbound.some((call) => call.input === "https://cpaas.zoho.com/v1.1/email" && call.body.to[0].email_address.address === "partners@tradehustl3.com"));
+  const contact = outbound.find((call) => call.input === CAMPAIGNS_SUBSCRIBE_URL);
+  assert.equal(contact.body.source, "book_program_inquiry");
+  assert.equal(contact.body.contactinfo, JSON.stringify({ "Contact Email": "sam@example.org" }));
 });
 
 test("renders a private order-confirmation page", async () => {
@@ -1346,10 +1361,10 @@ test("records a preorder confirmation without releasing the eBook before launch"
       return { body: "%PDF-complete-ebook", httpEtag: '"ebook-etag"' };
     },
   };
-  const brevoCalls = [];
+  const emailCalls = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    brevoCalls.push({ input: String(input), body: JSON.parse(String(init.body)) });
+    emailCalls.push({ input: String(input), body: JSON.parse(String(init.body)) });
     return new Response(null, { status: 201 });
   };
 
@@ -1364,8 +1379,7 @@ test("records a preorder confirmation without releasing the eBook before launch"
       {
         DB,
         BOOKS,
-        BREVO_API_KEY: "brevo-test-key",
-        BREVO_SAMPLE_SENDER_EMAIL: "updates@tradehustl3.com",
+        ZOHO_SEND_MAIL_TOKEN: "zoho-test-token",
         STRIPE_WEBHOOK_SECRET: webhookSecret,
         STRIPE_EBOOK_PAYMENT_LINK_ID: paymentLinkId,
       },
@@ -1378,10 +1392,10 @@ test("records a preorder confirmation without releasing the eBook before launch"
   assert.equal(webhookResponse.status, 200);
   assert.deepEqual(await webhookResponse.json(), { received: true });
   assert.equal(order.email, "buyer@example.com");
-  assert.equal(brevoCalls.length, 1);
-  assert.equal(brevoCalls[0].input, "https://api.brevo.com/v3/smtp/email");
-  assert.match(brevoCalls[0].body.subject, /preorder is confirmed/i);
-  assert.doesNotMatch(brevoCalls[0].body.htmlContent, /api\/ebook-download/i);
+  assert.equal(emailCalls.length, 1);
+  assert.equal(emailCalls[0].input, "https://cpaas.zoho.com/v1.1/email");
+  assert.match(emailCalls[0].body.subject, /preorder is confirmed/i);
+  assert.doesNotMatch(emailCalls[0].body.htmlbody, /api\/ebook-download/i);
 
   const ebookResponse = await worker.fetch(
     new Request("https://tradehustl3.com/api/ebook-download?token=" + order.download_token),
@@ -1486,7 +1500,7 @@ test("reconciles a full refund that arrives before delayed eBook payment succeed
   const env = {
     DB,
     BOOKS: {},
-    BREVO_API_KEY: "brevo-test-key",
+    ZOHO_SEND_MAIL_TOKEN: "zoho-test-token",
     STRIPE_WEBHOOK_SECRET: "whsec_out_of_order",
     STRIPE_EBOOK_PAYMENT_LINK_ID: "plink_trade_hustl3_ebook",
   };
@@ -1575,7 +1589,7 @@ test("launch sweep delivers a pending preorder once after release", async () => 
   };
   Date.now = () => postLaunch;
   try {
-    await worker.scheduled({}, { DB, BOOKS: {}, BREVO_API_KEY: "brevo-test-key" }, {
+    await worker.scheduled({}, { DB, BOOKS: {}, ZOHO_SEND_MAIL_TOKEN: "zoho-test-token" }, {
       waitUntil(promise) { waitPromise = promise; },
       passThroughOnException() {},
     });
@@ -1586,9 +1600,9 @@ test("launch sweep delivers a pending preorder once after release", async () => 
   }
 
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].input, "https://api.brevo.com/v3/smtp/email");
+  assert.equal(sent[0].input, "https://cpaas.zoho.com/v1.1/email");
   assert.match(sent[0].body.subject, /eBook is ready/i);
-  assert.match(sent[0].body.htmlContent, /api\/ebook-download\?token=/i);
+  assert.match(sent[0].body.htmlbody, /api\/ebook-download\?token=/i);
   assert.equal(calls.filter((call) => /SET launch_emailed_at = CURRENT_TIMESTAMP/i.test(call.sql)).length, 1);
 });
 
@@ -1678,8 +1692,9 @@ test("uses the official navy, red, and gold palette", async () => {
 });
 
 // Gap 6 (API audit, Dec 2026): a vendor API key must never verify a signed
-// sample link. A link signed with BREVO_API_KEY used to unlock both PDFs.
-test("sample links signed with the Brevo API key are rejected", async () => {
+// sample link. A link signed with the old Brevo API key used to unlock both
+// PDFs; the key is gone, but a link signed with it must stay dead.
+test("sample links signed with the old Brevo API key are rejected", async () => {
   const worker = await loadWorker();
   const brevoKey = "test-brevo-key";
   const ctx = { waitUntil() {}, passThroughOnException() {} };
@@ -1691,7 +1706,7 @@ test("sample links signed with the Brevo API key are rejected", async () => {
   );
   assert.equal(book.status, 302);
 
-  const guideToken = await signupGuideEmailToken(worker, { BREVO_API_KEY: brevoKey, SAMPLE_TOKEN_SECRET: brevoKey });
+  const guideToken = await signupGuideEmailToken(worker, { ZOHO_SEND_MAIL_TOKEN: "zoho-test-token", SAMPLE_TOKEN_SECRET: brevoKey });
   const guide = await worker.fetch(new Request(`https://tradehustl3.com/api/free-sample?token=${guideToken}`), env, ctx);
   assert.equal(guide.status, 302);
 });

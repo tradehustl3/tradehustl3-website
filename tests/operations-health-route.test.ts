@@ -24,7 +24,7 @@ test("high-value lead delivery failures emit structured operational events", asy
     "lead_delivery_queue_unavailable",
     "lead_delivery_retry_failed",
     "lead_delivery_dead_letter",
-    "subscriber_brevo_sync_deferred",
+    "subscriber_list_signup_deferred",
     "top_trades_email_failed",
     "book_sample_email_failed",
     "subscriber_signup_failed",

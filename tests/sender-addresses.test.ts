@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { bookSenderEmail, resumeSenderEmail } from "../worker/sender-addresses";
+import { bookSenderEmail, resumeSenderEmail, updatesSenderEmail } from "../worker/sender-addresses";
 
 test("book and Resume Builder emails default to their own tradehustl3.com senders", () => {
   assert.equal(bookSenderEmail({}), "book@tradehustl3.com");
   assert.equal(resumeSenderEmail({}), "resume@tradehustl3.com");
+  assert.equal(updatesSenderEmail({}), "updates@tradehustl3.com");
 });
 
 test("sender overrides are trimmed and blank overrides fall back to the defaults", () => {
-  assert.equal(bookSenderEmail({ BREVO_BOOK_SENDER_EMAIL: " books@tradehustl3.com " }), "books@tradehustl3.com");
-  assert.equal(resumeSenderEmail({ BREVO_RESUME_SENDER_EMAIL: "   " }), "resume@tradehustl3.com");
+  assert.equal(bookSenderEmail({ BOOK_SENDER_EMAIL: " books@tradehustl3.com " }), "books@tradehustl3.com");
+  assert.equal(resumeSenderEmail({ RESUME_SENDER_EMAIL: "   " }), "resume@tradehustl3.com");
+  assert.equal(updatesSenderEmail({ UPDATES_SENDER_EMAIL: " news@tradehustl3.com " }), "news@tradehustl3.com");
+});
+
+test("overrides already set under the older variable names keep working; the new names win", () => {
+  assert.equal(bookSenderEmail({ BREVO_BOOK_SENDER_EMAIL: "books@tradehustl3.com" }), "books@tradehustl3.com");
+  assert.equal(resumeSenderEmail({ BREVO_RESUME_SENDER_EMAIL: "jobs@tradehustl3.com" }), "jobs@tradehustl3.com");
+  assert.equal(updatesSenderEmail({ BREVO_SAMPLE_SENDER_EMAIL: "news@tradehustl3.com" }), "news@tradehustl3.com");
+  assert.equal(bookSenderEmail({ BOOK_SENDER_EMAIL: "book@tradehustl3.com", BREVO_BOOK_SENDER_EMAIL: "old@tradehustl3.com" }), "book@tradehustl3.com");
+  assert.equal(resumeSenderEmail({ BREVO_RESUME_SENDER_EMAIL: "  " }), "resume@tradehustl3.com");
 });
 
 test("every book and Resume Builder email uses its product sender, not updates@", async () => {

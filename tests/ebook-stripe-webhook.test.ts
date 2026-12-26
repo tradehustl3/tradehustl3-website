@@ -192,8 +192,7 @@ function baseEnv(db: ReturnType<typeof fakeEbookDb>) {
   return {
     DB: db as unknown as D1Database,
     BOOKS: fakeBooks(),
-    BREVO_API_KEY: "brevo-test-key",
-    BREVO_SAMPLE_SENDER_EMAIL: "updates@tradehustl3.com",
+    ZOHO_SEND_MAIL_TOKEN: "zoho-test-token",
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
     STRIPE_EBOOK_PAYMENT_LINK_ID: PAYMENT_LINK_ID,
   };
@@ -261,12 +260,12 @@ function chargeRefundedEvent(overrides: Partial<{
   };
 }
 
-function withMockedBrevo<T>(run: (calls: Array<{ subject: string }>) => Promise<T>): Promise<T> {
+function withMockedEmail<T>(run: (calls: Array<{ subject: string }>) => Promise<T>): Promise<T> {
   const calls: Array<{ subject: string }> = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url === "https://api.brevo.com/v3/smtp/email") {
+    if (url === "https://cpaas.zoho.com/v1.1/email") {
       const body = JSON.parse(String(init?.body)) as { subject: string };
       calls.push({ subject: body.subject });
       return new Response(null, { status: 201 });
@@ -282,7 +281,7 @@ test("a checkout session for the wrong payment link is silently ignored, not ful
   const db = fakeEbookDb();
   const env = baseEnv(db);
   const now = Math.floor(Date.now() / 1000);
-  await withMockedBrevo(async (calls) => {
+  await withMockedEmail(async (calls) => {
     const response = await postWebhook(env, checkoutCompletedEvent({ paymentLinkId: "plink_someone_elses_product" }), now);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { received: true });
@@ -316,7 +315,7 @@ test("pre-launch: a paid checkout records the order and sends the preorder confi
 
   try {
     const now = Math.floor(Date.now() / 1000);
-    await withMockedBrevo(async (calls) => {
+    await withMockedEmail(async (calls) => {
       const response = await postWebhook(env, checkoutCompletedEvent({ email: "PreOrder@Example.com" }), now);
       assert.equal(response.status, 200);
       assert.equal(calls.length, 1);
@@ -348,7 +347,7 @@ test("post-launch: a paid checkout delivers the download link and the file actua
   Date.now = () => postLaunch * 1000;
 
   try {
-    await withMockedBrevo(async (calls) => {
+    await withMockedEmail(async (calls) => {
       const response = await postWebhook(env, checkoutCompletedEvent({ sessionId: "cs_test_launch", email: "launchday@example.com" }), postLaunch);
       assert.equal(response.status, 200);
       assert.equal(calls.length, 1);
@@ -380,7 +379,7 @@ test("post-launch: a full refund flips the order to refunded and immediately rev
   Date.now = () => postLaunch * 1000;
 
   try {
-    await withMockedBrevo(async () => {
+    await withMockedEmail(async () => {
       await postWebhook(
         env,
         checkoutCompletedEvent({ sessionId: "cs_test_refund", paymentIntentId: "pi_test_refund", email: "refundme@example.com" }),
@@ -424,7 +423,7 @@ test("a refund for an amount that doesn't match the eBook's fixed price is ignor
   const env = baseEnv(db);
   const now = Math.floor(Date.now() / 1000);
 
-  await withMockedBrevo(async () => {
+  await withMockedEmail(async () => {
     await postWebhook(env, checkoutCompletedEvent({ sessionId: "cs_test_badrefund", paymentIntentId: "pi_test_badrefund" }), now);
   });
 

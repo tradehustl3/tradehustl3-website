@@ -11,10 +11,10 @@ const message = {
   replyTo: { name: "Example", email: "reply@example.com" },
 };
 
-test("Zoho sends once, protects links, preserves reply-to and does not leak Brevo credentials", async t => {
+test("Zoho sends once, protects links, preserves reply-to and ignores an old vendor key", async t => {
   const request = t.mock.method(globalThis, "fetch", async () => new Response(null, {status: 429}));
   for (const token of ["test-key", "Zoho-enczapikey test-key"]) {
-    const env = { ZOHO_SEND_MAIL_TOKEN: token, BREVO_API_KEY: "backup" };
+    const env = { ZOHO_SEND_MAIL_TOKEN: token, BREVO_API_KEY: "backup" } as Parameters<typeof sendTransactional>[0];
     assert.ok(mailConfigured({ ZOHO_SEND_MAIL_TOKEN: token }));
     assert.equal((await sendTransactional(env, message)).status, 429);
   }
@@ -34,9 +34,12 @@ test("Zoho sends once, protects links, preserves reply-to and does not leak Brev
   }
 });
 
-test("missing credentials fail before any request", async t => {
+test("missing credentials fail before any request, even with an old vendor key set", async t => {
   const request = t.mock.method(globalThis, "fetch", async () => new Response());
   await assert.rejects(sendTransactional({}, message), /not configured/);
+  const legacy = { BREVO_API_KEY: "old" } as Parameters<typeof sendTransactional>[0];
+  assert.equal(mailConfigured(legacy), false);
+  await assert.rejects(sendTransactional(legacy, message), /not configured/);
   assert.equal(request.mock.callCount(), 0);
 });
 

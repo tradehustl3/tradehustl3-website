@@ -55,7 +55,7 @@ export const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   directive("img-src", ["'self'", "data:"], META_PIXEL_IMG, PINTEREST_IMG, GA4_IMG),
-  directive("connect-src", ["'self'", "https://api.brevo.com"], GA4_CONNECT, META_PIXEL_CONNECT, PINTEREST_CONNECT, CLOUDFLARE_ANALYTICS_CONNECT),
+  directive("connect-src", ["'self'"], GA4_CONNECT, META_PIXEL_CONNECT, PINTEREST_CONNECT, CLOUDFLARE_ANALYTICS_CONNECT),
   directive("frame-src", ["'self'", "https://checkout.stripe.com", "https://js.stripe.com"], PINTEREST_FRAME),
   "upgrade-insecure-requests",
 ].join("; ");
