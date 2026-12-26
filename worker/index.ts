@@ -6,6 +6,7 @@ import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } fr
 import handler from "vinext/server/app-router-entry";
 import freeSampleDataUrl from "./assets/trade-hustl3-free-sample.pdf?inline";
 import bookSampleDataUrl from "./assets/trade-hustl3-seven-page-book-sample.pdf?inline";
+import { runAutomaticCoverLetters } from "./cover-letter";
 import { handleResumeBuilderRoute, ResumeBuilderEnv, runResumeBuilderRetention, runReviewRequestEmails } from "./resume-builder-monitored";
 import { handleEbookStripeRoute, runEbookLaunchDelivery, EbookStripeEnv, EBOOK_RELEASE_AT } from "./ebook-stripe";
 import { getOperationsHealth, operationalEvent } from "./operations-monitoring";
@@ -734,7 +735,7 @@ const worker = {
     if (env.RESUME_FILE_AUDIT) {
       ctx.waitUntil(runResumeFileAudit(env).catch(() => console.error("Resume file audit unavailable")));
     }
-    const jobs = [runResumeBuilderRetention(env), runLeadDeliveryRetries(env), runReviewRequestEmails(env)];
+    const jobs = [runResumeBuilderRetention(env), runLeadDeliveryRetries(env), runReviewRequestEmails(env), runAutomaticCoverLetters(env)];
     if (Date.now() >= EBOOK_RELEASE_AT) jobs.push(runEbookLaunchDelivery(env));
     ctx.waitUntil(Promise.all(jobs).then(() => undefined));
   },

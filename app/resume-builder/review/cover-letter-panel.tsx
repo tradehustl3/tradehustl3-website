@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { CorrectionWindowNote } from "./correction-window";
 import { isCareerTrack } from "../../../worker/resume-templates";
 
@@ -8,6 +8,10 @@ type CoverLetterState = {
   included: boolean;
   available: boolean;
   generated: boolean;
+  /** Paid, and the automatic letter is on its way. */
+  preparing?: boolean;
+  /** The automatic letter has no company details yet; adding them is free. */
+  canPersonalize?: boolean;
   generationTrack?: string;
   correctionsRemaining: number;
   correctionsExpireAt?: number | null;
@@ -26,6 +30,7 @@ export function CoverLetterPanel({
   paid,
   track,
   onRefresh,
+  onPoll,
   onMessage,
 }: {
   resumeId: string;
@@ -34,9 +39,25 @@ export function CoverLetterPanel({
   /** The resume's writing focus. Looks no longer carry one. */
   track: string;
   onRefresh: () => Promise<void>;
+  /** Reloads quietly. Must be stable between renders. */
+  onPoll: () => Promise<void>;
   onMessage: (message: string, tone?: "info" | "success" | "error") => void;
 }) {
   const [working, setWorking] = useState(false);
+  // Watch for the automatic letter without moving the customer's view. Stops after 20 minutes.
+  // Once they start typing job details, nothing refreshes under them.
+  const [editing, setEditing] = useState(false);
+  const waiting = Boolean(coverLetter.preparing) && !coverLetter.generated && !editing;
+  useEffect(() => {
+    if (!waiting || working) return;
+    let checks = 0;
+    const timer = window.setInterval(() => {
+      checks += 1;
+      if (checks >= 40) window.clearInterval(timer);
+      if (document.visibilityState === "visible") void onPoll().catch(() => undefined);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, [waiting, working, onPoll]);
   // The appearance the customer chose to keep their current wording for. The banner
   // stays hidden for that appearance and returns only if they pick another one.
   const [keptWordingFor, setKeptWordingFor] = useState<string | null>(null);
@@ -106,6 +127,7 @@ export function CoverLetterPanel({
       if (!response.ok) throw new Error(result.message || "We could not generate the matching cover letter.");
       await onRefresh();
       formElement.reset();
+      setEditing(false);
       onMessage(result.message || "Matching cover letter updated.", "success");
     } catch (error) {
       onMessage(error instanceof Error ? error.message : "We could not generate the matching cover letter.", "error");
@@ -114,27 +136,36 @@ export function CoverLetterPanel({
     }
   }
 
+  // An unpaid preview and a paid package share one form.
+  const targetForm = (label: string) => (
+    <form onSubmit={(event) => void submit(event)} onInput={() => setEditing(true)}>
+      <label htmlFor="cover-target-title">Target job title</label>
+      <input id="cover-target-title" name="targetJobTitle" maxLength={160} defaultValue={coverLetter.targetJobTitle} required placeholder="Example: HVAC Service Technician" />
+      <label htmlFor="cover-company">Company name <small>(optional)</small></label>
+      <input id="cover-company" name="companyName" maxLength={160} defaultValue={coverLetter.companyName} placeholder="Example: ABC Mechanical" />
+      <label htmlFor="cover-manager">Hiring manager <small>(optional)</small></label>
+      <input id="cover-manager" name="hiringManager" maxLength={160} defaultValue={coverLetter.hiringManager} placeholder="Leave blank if unknown" />
+      <label htmlFor="cover-posting">Job posting <small>(optional but recommended)</small></label>
+      <textarea id="cover-posting" name="jobPosting" rows={7} maxLength={12000} placeholder="Paste the job description here so HUSTL3 BOT can match the letter to the role without inventing company facts." />
+      <button className="rb-button rb-button-secondary-dark rb-button-full" type="submit" disabled={working}>{label} <span>→</span></button>
+      <small>The first cover-letter build does not use one of your three shared package corrections.</small>
+    </form>
+  );
+
   if (!coverLetter.available) return null;
 
   if (!coverLetter.generated) {
     return (
       <section id="included-cover-letter" className="rb-correction-form" aria-labelledby="cover-letter-title">
-        <p className="rb-kicker">INCLUDED COVER LETTER PREVIEW</p>
-        <h2 id="cover-letter-title">Build the matching cover letter.</h2>
-        <p>Generate the matching cover letter before checkout so you can review the whole package first. The protected preview uses the same verified facts and the same resume style.</p>
+        <p className="rb-kicker">{paid ? "INCLUDED COVER LETTER" : "INCLUDED COVER LETTER PREVIEW"}</p>
+        <h2 id="cover-letter-title">{coverLetter.preparing ? "We’re writing your cover letter." : "Build the matching cover letter."}</h2>
+        {coverLetter.preparing
+          ? <p role="status">Your resume is ready to download now. Your matching cover letter usually follows within about 10 minutes, and this page updates when it’s ready. Applying to a specific company? Add the details below to build it now.</p>
+          : paid
+            ? <p>Your matching cover letter is included. It uses the same verified facts and the same resume style.</p>
+            : <p>Generate the matching cover letter before checkout so you can review the whole package first. The protected preview uses the same verified facts and the same resume style.</p>}
         {coverLetter.needsTargetDetails ? <p className="rb-quality-pass">Add target job details to generate your matching cover letter.</p> : null}
-        <form onSubmit={(event) => void submit(event)}>
-          <label htmlFor="cover-target-title">Target job title</label>
-          <input id="cover-target-title" name="targetJobTitle" maxLength={160} defaultValue={coverLetter.targetJobTitle} required placeholder="Example: HVAC Service Technician" />
-          <label htmlFor="cover-company">Company name <small>(optional)</small></label>
-          <input id="cover-company" name="companyName" maxLength={160} defaultValue={coverLetter.companyName} placeholder="Example: ABC Mechanical" />
-          <label htmlFor="cover-manager">Hiring manager <small>(optional)</small></label>
-          <input id="cover-manager" name="hiringManager" maxLength={160} defaultValue={coverLetter.hiringManager} placeholder="Leave blank if unknown" />
-          <label htmlFor="cover-posting">Job posting <small>(optional but recommended)</small></label>
-          <textarea id="cover-posting" name="jobPosting" rows={7} maxLength={12000} placeholder="Paste the job description here so HUSTL3 BOT can match the letter to the role without inventing company facts." />
-          <button className="rb-button rb-button-secondary-dark rb-button-full" type="submit" disabled={working}>{working ? "Building cover letter…" : "Generate protected cover-letter preview"} <span>→</span></button>
-          <small>The first cover-letter build does not use one of your three shared package corrections.</small>
-        </form>
+        {targetForm(working ? "Building cover letter…" : paid ? "Generate my cover letter" : "Generate protected cover-letter preview")}
       </section>
     );
   }
@@ -153,6 +184,13 @@ export function CoverLetterPanel({
           <a className="rb-download" href={coverLetter.downloads.pdf}><span><strong>PDF</strong><small>Clean, ready to send</small></span><b>↓</b></a>
           <a className="rb-download" href={coverLetter.downloads.docx}><span><strong>DOCX</strong><small>Clean, editable copy</small></span><b>↓</b></a>
         </div>
+      ) : null}
+
+      {paid && coverLetter.canPersonalize ? (
+        <details className="rb-adjust">
+          <summary>Applying to a specific company? Add the details free.</summary>
+          {targetForm(working ? "Building cover letter…" : "Rebuild for this job")}
+        </details>
       ) : null}
 
       {showTrackBanner ? (

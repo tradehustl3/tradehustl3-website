@@ -115,6 +115,8 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv {
   /** "enforce" turns on the independent AI review. See worker/ai/document-review.ts. */
   RESUME_AI_REVIEW?: string;
   RESUME_AI_REVIEW_PROVIDER?: string;
+  /** "off" stops the automatic cover letter after payment. */
+  RESUME_AUTO_COVER_LETTER?: string;
   OPENAI_API_KEY?: string;
   OPENAI_MODEL?: string;
   RESUME_AI_DAILY_ATTEMPT_LIMIT?: string;

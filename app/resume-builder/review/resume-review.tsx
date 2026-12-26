@@ -35,6 +35,8 @@ type Resume = {
     included: boolean;
     available: boolean;
     generated: boolean;
+    preparing?: boolean;
+    canPersonalize?: boolean;
     correctionsRemaining: number;
     correctionsExpireAt?: number | null;
     correctionsExpired?: boolean;
@@ -167,6 +169,7 @@ export function ResumeReview() {
       setLoading(false);
     }
   }, [notify]);
+  const pollResume = useCallback(() => load(resumeId), [load, resumeId]);
 
   useEffect(() => {
     if (!resumeId) {
@@ -569,6 +572,7 @@ export function ResumeReview() {
                 paid={resume.paid}
                 track={resume.generationTrack}
                 onRefresh={async () => { await load(resumeId); setActivePreview("cover-letter"); }}
+                onPoll={pollResume}
                 onMessage={notify}
               />
             ) : null}

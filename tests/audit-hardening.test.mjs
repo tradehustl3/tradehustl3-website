@@ -15,7 +15,7 @@ test("the $9.99 package is described consistently", () => {
     assert.match(source, /shared across the resume and cover letter/i);
     assert.match(source, /PDF and editable DOCX/i);
   }
-  assert.match(payment, /generate your included matching cover letter/i);
+  assert.match(payment, /your matching cover letter is being prepared/i);
   assert.match(payment, /from=payment#included-cover-letter/);
   assert.match(tradeLanding, /Matching cover letter included at no extra cost/);
 });

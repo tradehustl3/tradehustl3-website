@@ -5,6 +5,7 @@ import {
   CORRECTION_PERIOD_ENDED_MESSAGE,
   correctionPeriodEnded,
   correctionsExpireAt,
+  isSmokeTestEmail,
   handleResumeBuilderRoute as handleBaseResumeBuilderRoute,
   resumeSystemProfile,
   type ResumeBuilderDependencies,
@@ -37,6 +38,8 @@ type D1MutationResult = { meta?: { changes?: number } };
 type CoverFormat = "cover_json" | "cover_pdf" | "cover_docx";
 
 type StoredCoverLetter = GeneratedCoverLetter & {
+  /** Written after payment without target details. The customer's own first build is still free. */
+  automatic?: true;
   generationTrack?: ResumeTheme;
   context: {
     companyName: string;
@@ -140,6 +143,11 @@ async function responseJson(response: Response): Promise<Record<string, unknown>
   } catch {
     return null;
   }
+}
+
+function globalAttemptLimit(env: ResumeBuilderEnv): number {
+  const configured = Number.parseInt(env.RESUME_AI_DAILY_ATTEMPT_LIMIT ?? "", 10);
+  return Number.isSafeInteger(configured) && configured > 0 ? Math.min(configured, 10_000) : DEFAULT_GLOBAL_AI_DAILY_ATTEMPT_LIMIT;
 }
 
 async function checkRateLimit(
@@ -464,7 +472,7 @@ async function generateCoverLetter(
   if (!verifiedResume) return json({ ok: false, message: "Finish your resume before generating the cover letter." }, 409);
   const body = await readJsonBody(request, COVER_BODY_MAX_BYTES);
   if (!body) return json({ ok: false, message: "Cover-letter request is too large or invalid." }, 400);
-  const existing = await loadStoredCoverLetter(env, probe.record.user_id, resumeId);
+  const saved = await loadStoredCoverLetter(env, probe.record.user_id, resumeId);
   // Career-track rewrites are package-level: the resume generate route rewrites the
   // resume and an existing matching cover letter together for one shared correction.
   // A cover-only track rewrite would leave the package on two different tracks.
@@ -477,11 +485,15 @@ async function generateCoverLetter(
     }, 400);
   }
   // The writing track, never a design-only template.
-  const existingTrack = existing?.generationTrack;
+  const existingTrack = saved?.generationTrack;
   const generationTrack: ResumeTheme = isCareerTrack(existingTrack) ? existingTrack
     : isCareerTrack(probe.record.generation_track) ? probe.record.generation_track
       : trackForTemplate(probe.record.theme, null);
   const correctionRequest = cleanText(body.correctionRequest, COVER_CORRECTION_MAX_CHARS);
+  // Adding a company or job posting to an automatic letter is the included first
+  // build, not a correction.
+  const addsTargetDetails = ["companyName", "hiringManager", "targetJobTitle", "jobPosting"].some((key) => cleanText(body[key], 160));
+  const existing = saved?.automatic && !correctionRequest && addsTargetDetails ? null : saved;
   if (existing && !correctionRequest) {
     return json({ ok: false, message: "Your matching cover letter already exists. Use the correction box to refine it." }, 409);
   }
@@ -513,15 +525,11 @@ async function generateCoverLetter(
     }, 422);
   }
 
-  const configuredGlobalLimit = Number.parseInt(env.RESUME_AI_DAILY_ATTEMPT_LIMIT ?? "", 10);
-  const globalLimit = Number.isSafeInteger(configuredGlobalLimit) && configuredGlobalLimit > 0
-    ? Math.min(configuredGlobalLimit, 10_000)
-    : DEFAULT_GLOBAL_AI_DAILY_ATTEMPT_LIMIT;
   const ipHash = await sha256Hex(requestIp(request));
   const allowed = await Promise.all([
     checkRateLimit(env, `resume-ai-user:${probe.record.user_id}`, 10, 24 * 60 * 60),
     checkRateLimit(env, `resume-ai-ip:${ipHash}`, 20, 24 * 60 * 60),
-    checkRateLimit(env, "resume-ai-global", globalLimit, 24 * 60 * 60),
+    checkRateLimit(env, "resume-ai-global", globalAttemptLimit(env), 24 * 60 * 60),
   ]);
   if (!allowed.every(Boolean)) {
     return json({ ok: false, message: "The daily AI-generation limit has been reached. Try again tomorrow." }, 429, { "Retry-After": "86400" });
@@ -585,6 +593,7 @@ type CoverLetterWrite = {
   context: StoredCoverLetter["context"];
   theme: TemplateKey;
   style?: ResumeStyle;
+  automatic?: boolean;
 };
 
 /**
@@ -598,6 +607,7 @@ async function writeCoverLetter(
   input: CoverLetterWrite,
 ): Promise<void> {
   const { userId, resumeId, verifiedResume, existing, generationTrack, correctionRequest, context, theme, style } = input;
+  const automatic = input.automatic || existing?.automatic;
   const supportedSource = JSON.stringify({ verifiedResume, targetJobContext: context });
   const prompt = `Career writing profile: ${resumeSystemProfile(generationTrack)}\nAdapt this profile to cover-letter paragraphs. Emphasize only verified facts appropriate to that track.\n\n${existing ? "Refine the existing cover letter using the correction request. Preserve all verified facts." : "Write the matching cover letter."}\n\n<VERIFIED_RESUME>\n${JSON.stringify(verifiedResume)}\n</VERIFIED_RESUME>\n\n<TARGET_JOB_CONTEXT>\n${JSON.stringify(context)}\n</TARGET_JOB_CONTEXT>${existing ? `\n\n<EXISTING_COVER_LETTER>\n${JSON.stringify(existing.paragraphs)}\n</EXISTING_COVER_LETTER>\n\n<CORRECTION_REQUEST>\n${correctionRequest}\n</CORRECTION_REQUEST>` : ""}`;
   const generationId = crypto.randomUUID();
@@ -614,6 +624,7 @@ async function writeCoverLetter(
       verifiedResume, context,
     });
     const stored: StoredCoverLetter = {
+      ...(automatic ? { automatic: true as const } : {}),
       generationTrack,
       basics: {
         fullName: verifiedResume.basics.fullName,
@@ -732,6 +743,100 @@ export async function rewriteCoverLetterForPackageTrack(
   }
 }
 
+const AUTOMATIC_ATTEMPTS = 5;
+const AUTOMATIC_BATCH = 3;
+
+/**
+ * Paid packages that still owe the customer a cover letter. Read from the order,
+ * entitlement and file records each time, so there is no queue to fall out of
+ * step with payments. Failed attempts wait 30 minutes and stop after five.
+ */
+const AUTOMATIC_COVER_LETTER_FROM = `
+  FROM entitlements e
+  JOIN resume_orders o ON o.order_id = e.source_order_id AND o.status = 'paid'
+  JOIN resumes r ON r.resume_id = e.resume_id AND r.user_id = e.user_id
+  JOIN users u ON u.user_id = e.user_id
+  WHERE e.status = 'active' AND (e.access_expires_at IS NULL OR e.access_expires_at > unixepoch())
+    AND o.paid_at > datetime('now', '-7 days')
+    AND r.deleted_at IS NULL AND r.generated_json IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM resume_files f WHERE f.resume_id = r.resume_id AND f.user_id = r.user_id AND f.format = 'cover_json')
+    AND (SELECT COUNT(*) FROM resume_generations g WHERE g.resume_id = r.resume_id AND g.mode = 'cover_letter'
+           AND g.outcome = 'error' AND g.created_at >= o.paid_at) < ${AUTOMATIC_ATTEMPTS}`;
+
+function automaticCoverLettersOff(env: ResumeBuilderEnv): boolean {
+  return env.RESUME_AUTO_COVER_LETTER?.trim().toLowerCase() === "off";
+}
+
+async function automaticCoverLetterPending(env: ResumeBuilderEnv, resumeId: string): Promise<boolean> {
+  if (automaticCoverLettersOff(env)) return false;
+  try {
+    return Boolean(await env.DB.prepare(`SELECT 1 AS pending ${AUTOMATIC_COVER_LETTER_FROM} AND r.resume_id = ? LIMIT 1`)
+      .bind(resumeId).first());
+  } catch (error) {
+    console.error("Automatic cover letter status unavailable", errorKind(error));
+    return false;
+  }
+}
+
+/**
+ * Scheduled job: writes the included cover letter for paid packages without one.
+ * Runs apart from Stripe fulfillment, so it can never delay or fail a payment, and
+ * never touches corrections. The package lock keeps it from overlapping with the
+ * customer or another run.
+ */
+export async function runAutomaticCoverLetters(env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies = {}): Promise<void> {
+  if (!env.DB || !env.BOOKS || automaticCoverLettersOff(env)) return;
+  type Due = { resume_id: string; user_id: string; email: string };
+  let due: Due[];
+  try {
+    due = (await env.DB.prepare(
+      `SELECT DISTINCT r.resume_id, r.user_id, u.email ${AUTOMATIC_COVER_LETTER_FROM}
+         AND r.status = 'ready'
+         AND NOT EXISTS (SELECT 1 FROM resume_generations g WHERE g.resume_id = r.resume_id AND g.mode = 'cover_letter'
+               AND g.outcome = 'error' AND g.created_at >= o.paid_at AND g.created_at > datetime('now', '-30 minutes'))
+       ORDER BY o.paid_at LIMIT ${AUTOMATIC_BATCH}`,
+    ).all<Due>()).results ?? [];
+  } catch (error) {
+    console.error("Automatic cover letters unavailable", errorKind(error));
+    return;
+  }
+  await Promise.all(due.filter(({ email }) => !isSmokeTestEmail(email)).map(async ({ resume_id: resumeId, user_id: userId }) => {
+    try {
+      if (!await checkRateLimit(env, "resume-ai-global", globalAttemptLimit(env), 24 * 60 * 60)) return;
+      if (!await acquireCoverLock(env, userId, resumeId)) return;
+    } catch (error) {
+      console.error("Automatic cover letter could not start", errorKind(error));
+      return;
+    }
+    try {
+      // The customer may have built one, or the order been refunded, before the lock.
+      if (!await automaticCoverLetterPending(env, resumeId)) return;
+      const record = await env.DB.prepare(
+        `SELECT title, generated_json, target_job_posting, theme, generation_track, font, text_size, spacing, accent, template_version
+         FROM resumes WHERE resume_id = ? AND user_id = ? AND deleted_at IS NULL`,
+      ).bind(resumeId, userId).first<ResumeProbe["record"] & { title: string }>();
+      const verifiedResume = generatedResume(record?.generated_json ?? null);
+      if (!record || !verifiedResume) throw new Error("Saved resume is not usable.");
+      const theme = normalizeTemplate(record.theme);
+      await writeCoverLetter(env, dependencies, {
+        userId, resumeId, verifiedResume, existing: null, automatic: true, correctionRequest: "", theme,
+        generationTrack: isCareerTrack(record.generation_track) ? record.generation_track : trackForTemplate(record.theme, null),
+        context: {
+          companyName: "", hiringManager: "",
+          targetJobTitle: verifiedResume.basics.targetTitle || record.title,
+          jobPosting: cleanText(record.target_job_posting, COVER_JOB_POSTING_MAX_CHARS),
+        },
+        style: storedStyle(record, theme),
+      });
+    } catch (error) {
+      console.error("Automatic cover letter failed", errorKind(error));
+      await recordCoverLetterFailure(env, userId, resumeId, error).catch(() => undefined);
+    } finally {
+      await releaseCoverLock(env, resumeId).catch(() => undefined);
+    }
+  }));
+}
+
 async function serveCoverLetterFile(
   request: Request,
   env: ResumeBuilderEnv,
@@ -818,6 +923,8 @@ export async function augmentResumeWithCoverLetter(
   ]);
   const generated = Boolean(jsonRow && pdfRow && docxRow);
   const stored = generated ? await loadStoredCoverLetter(env, userRow.user_id, resumeId) : null;
+  const preparing = paid && !generated && await automaticCoverLetterPending(env, resumeId);
+  const resumeFilesReady = resume.downloads !== null && resume.downloads !== undefined;
   const sourceResume = generatedResume(userRow.generated_json);
   const targetJobTitle = stored?.context.targetJobTitle || sourceResume?.basics.targetTitle || "";
   const available = Boolean(resume.previewUrl) || Boolean(sourceResume);
@@ -825,7 +932,11 @@ export async function augmentResumeWithCoverLetter(
     ...payload,
     resume: {
       ...resume,
+      // Every save path verifies its files first, so a stored file is a checked file.
+      packageStatus: !paid ? null : generated && resumeFilesReady ? "complete" : preparing ? "preparing" : "action_needed",
       coverLetter: {
+        preparing,
+        canPersonalize: stored?.automatic === true,
         included: true,
         available,
         generated,

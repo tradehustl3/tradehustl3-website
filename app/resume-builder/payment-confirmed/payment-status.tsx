@@ -30,7 +30,7 @@ export function PaymentStatus() {
       if (!response.ok) throw new Error(result.message || "We could not check the payment yet.");
       if (result.resume?.paid) {
         setStage("ready");
-        setMessage("Payment confirmed. Your resume is unlocked. Next, generate your included matching cover letter.");
+        setMessage("Payment confirmed. Your resume is unlocked. Your matching cover letter is being prepared.");
         window.setTimeout(() => window.location.assign(`/resume-builder/review?resume_id=${encodeURIComponent(resumeId.current)}&from=payment#included-cover-letter`), 900);
         return;
       }
