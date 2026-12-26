@@ -188,7 +188,7 @@ test("lines the reviewer still refuses are taken out, within limits", () => {
 
 test("the finished resume keeps a skill phrase whole and still splits a plain list", () => {
   const long = "Electrical and controls troubleshooting: variable frequency drives (VFDs), contactors, and economizers";
-  const skills = ["FCAW (flux-core): flat, vertical, and overhead", "Bearing, chain, and gearbox replacement", "Rooftop units (gas, electric)", long];
+  const skills = ["FCAW (flux-core): flat, vertical, and overhead", "Bearing, chain, and gearbox replacement", "Rooftop units (gas, electric)", "Panel terminations up to 480 V, three-phase", long];
   assert.deepEqual(dedupeFinishedSkills(skills), skills);
   assert.deepEqual(dedupeFinishedSkills(["Multimeter, manifold gauges, brazing", "Brazing"]), ["Multimeter", "manifold gauges", "brazing"]);
   const checked = validateGeneratedResume({ ...draft, skills: [long] });

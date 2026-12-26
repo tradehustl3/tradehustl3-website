@@ -673,11 +673,6 @@ async function rollbackPackageTrackRewrite(
   }
 }
 
-function shouldAutoRetryNumericGuard(env: ResumeBuilderEnv): boolean {
-  return env.RESUME_AI_PROVIDER?.trim().toLowerCase() === "gemini"
-    || Boolean(env.RESUME_AI_BRIDGE_URL?.trim());
-}
-
 async function authenticatedResumeProbe(
   request: Request,
   env: ResumeBuilderEnv,
@@ -910,7 +905,8 @@ export async function handleResumeBuilderRoute(
   const importCoverageCopy = importPath ? request.clone() : null;
   const importRetryCopy = importPath ? request.clone() : null;
   const importCanonicalCopy = importPath ? request.clone() : null;
-  const retryRequest = generatePath && shouldAutoRetryNumericGuard(env) ? request.clone() : null;
+  // Every provider gets the one stricter attempt after an invented number.
+  const retryRequest = generatePath ? request.clone() : null;
 
   if (request.method === "POST" && generationPathMatch) {
     const blocked = await enforceUploadExtractionCoverageBeforeGeneration(request, env, dependencies, generationPathMatch[1]);

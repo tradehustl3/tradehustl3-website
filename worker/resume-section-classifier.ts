@@ -192,8 +192,8 @@ function skillKey(value: string): string {
   return key;
 }
 
-/** One phrase whose commas belong to it: "Bearing, chain, and gearbox replacement", "MIG: flat, vertical", "Units (gas, electric)". */
-const SKILL_PHRASE_RE = /,\s*(?:and|or)\s|:\s|\([^)]*,[^)]*\)/i;
+/** One phrase whose commas belong to it: "Bearing, chain, and gearbox replacement", "MIG: flat, vertical", "Units (gas, electric)", "480 V, three-phase". */
+const SKILL_PHRASE_RE = /,\s*(?:and|or)\s|:\s|\([^)]*,[^)]*\)|\d\s*(?:v|volts?|a|amps?|hp|kw|psi|tons?),\s/i;
 
 /** Skills written for the finished resume. A phrase stays whole; a plain comma list is still split. */
 export function dedupeFinishedSkills(values: string[]): string[] {
