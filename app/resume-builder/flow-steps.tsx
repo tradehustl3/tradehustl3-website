@@ -1,5 +1,19 @@
 const steps = ["Account", "Experience", "Preview", "Unlock", "Download"];
 
+/** Past the last step: every step shows as done. */
+export const FLOW_COMPLETE = steps.length + 1;
+
+/**
+ * Where the review workspace stands, from what the server reported. Only the
+ * server-verified `paid` flag moves Unlock to done; files ready to download
+ * finish the flow.
+ */
+export function reviewFlowStep(resume: { paid: boolean; previewUrl: string | null; downloads: unknown } | null): number {
+  if (!resume) return 3;
+  if (resume.paid) return resume.downloads ? FLOW_COMPLETE : 5;
+  return resume.previewUrl ? 4 : 3;
+}
+
 /**
  * Resume Builder progress bar. `accountPending` marks the Account step as not
  * done yet even when a later step is current: a guest works the intake before

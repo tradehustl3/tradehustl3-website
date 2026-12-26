@@ -9,6 +9,7 @@ import { deleteResumeObjects } from "./resume-file-storage";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
 import { enqueueDeliveryJob } from "./delivery-queue";
+import { deliverResumePurchaseEmail } from "./resume-purchase-email";
 import { requestIdHeaders } from "./api-contract";
 import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
 import { claimGa4Purchase, settleGa4Purchase } from "./ga4-purchase-ledger";
@@ -2033,6 +2034,18 @@ async function handleResumeStripeWebhook(
   const settled = await env.DB.prepare("SELECT status FROM resume_orders WHERE order_id = ?")
     .bind(orderId).first<{ status: string }>();
   if (!order.paid_at && settled?.status === "paid" && !isSmokeTestEmail(email)) {
+    // First confirmed payment only: one "your resume is ready" email per order
+    // (Stripe receipts are off, so this is the buyer's confirmation). It never
+    // throws and runs after the response when the Worker context allows.
+    const purchaseEmail = deliverResumePurchaseEmail(env, email, {
+      orderId,
+      resumeId,
+      amountCents: RESUME_PRICE_CENTS,
+      correctionsIncluded: RESUME_TOTAL_AI_RUNS - INITIAL_PREVIEW_RUNS,
+      correctionDays: CORRECTION_WINDOW_SECONDS / (24 * 60 * 60),
+    });
+    if (dependencies.recoveryContext) dependencies.recoveryContext.waitUntil(purchaseEmail);
+    else await purchaseEmail;
     // First confirmed payment only: one Zoho CRM Deal per order.
     if (zohoCrmSettings(env)) {
       const buyer = await env.DB.prepare("SELECT full_name FROM users WHERE user_id = ?")
