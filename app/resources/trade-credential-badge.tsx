@@ -10,7 +10,7 @@ import {
 import styles from "./resources.module.css";
 
 // Only use a document for the credential it actually illustrates.
-type TradeArt = { src: string; caption: string; kind: "credential" | "worksite" | "symbol" };
+type TradeArt = { src: string; caption: string; kind: "credential" | "worksite" | "symbol" | "illustration" };
 
 const tradeArt: Record<TradeFamilySlug, TradeArt> = {
   "hvac-refrigeration": {
@@ -46,28 +46,28 @@ const tradeArt: Record<TradeFamilySlug, TradeArt> = {
     kind: "credential", caption: "Class A commercial license example",
   },
   "warehouse-logistics-material-handling": {
-    src: "/credentials/forklift-tdi-example.webp",
-    kind: "credential", caption: "Forklift credential example · Texas DWC",
+    src: "/credentials/forklift-th3-preview.webp",
+    kind: "illustration", caption: "Forklift training card · AI-assisted example",
   },
   "industrial-warehouse-maintenance": {
-    src: "/credentials/loto-nps-example.webp",
-    kind: "credential", caption: "Lockout/Tagout training certificate example · NPS",
+    src: "/credentials/loto-th3-preview.webp",
+    kind: "illustration", caption: "Lockout/Tagout training · AI-assisted example",
   },
   "landscaping-grounds-maintenance": {
-    src: "/trade-icons/arborist.svg",
-    kind: "symbol", caption: "Tree care and arboriculture",
+    src: "/credentials/isa-arborist-th3-preview.webp",
+    kind: "illustration", caption: "ISA Certified Arborist · AI-assisted example",
   },
   "roadwork-paving-concrete-heavy-equipment": {
     src: TRADE_WORKSITE_IMAGES["Roadwork, Paving, Concrete & Heavy Equipment"]!.src,
     kind: "worksite", caption: "Heavy equipment crane lift",
   },
   "roofing-exterior-trades": {
-    src: "/trade-icons/roofing.svg",
-    kind: "symbol", caption: "Roof shingles and roofline",
+    src: "/credentials/osha-construction-th3-preview.webp",
+    kind: "illustration", caption: "OSHA 10 Construction · AI-assisted example",
   },
   "automotive-diesel-fleet-maintenance": {
-    src: "/trade-icons/engine.svg",
-    kind: "symbol", caption: "Engine service and diagnostics",
+    src: "/credentials/ase-th3-preview.webp",
+    kind: "illustration", caption: "ASE Master Technician · AI-assisted example",
   },
 };
 

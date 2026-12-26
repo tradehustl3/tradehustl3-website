@@ -54,12 +54,12 @@ test("/resources renders the hub with trades, credentials, and sourced BLS data"
     ["welding-fabrication-machining", "/trade-landings/welding-female-pink-helmet-worksite.webp", "Steel fabrication in a welding shop", "AWS Certified Welder"],
     ["general-labor-trade-helpers", "/trade-landings/general-labor-traffic-control-worksite.webp", "Work zone traffic control", "OSHA 10"],
     ["commercial-driving-transportation", "/credentials/cdl.webp", "Class A commercial license example", "CDL Class A / B"],
-    ["warehouse-logistics-material-handling", "/credentials/forklift-tdi-example.webp", "Forklift credential example · Texas DWC", "Forklift operator"],
-    ["industrial-warehouse-maintenance", "/credentials/loto-nps-example.webp", "Lockout/Tagout training certificate example · NPS", "Lockout / Tagout"],
-    ["landscaping-grounds-maintenance", "/trade-icons/arborist.svg", "Tree care and arboriculture", "ISA Certified Arborist"],
+    ["warehouse-logistics-material-handling", "/credentials/forklift-th3-preview.webp", "Forklift training card · AI-assisted example", "Forklift operator"],
+    ["industrial-warehouse-maintenance", "/credentials/loto-th3-preview.webp", "Lockout/Tagout training · AI-assisted example", "Lockout / Tagout"],
+    ["landscaping-grounds-maintenance", "/credentials/isa-arborist-th3-preview.webp", "ISA Certified Arborist · AI-assisted example", "ISA Certified Arborist"],
     ["roadwork-paving-concrete-heavy-equipment", "/trade-landings/heavy-equipment-crane-hvac-hero.webp", "Heavy equipment crane lift", "CDL Class A / B"],
-    ["roofing-exterior-trades", "/trade-icons/roofing.svg", "Roof shingles and roofline", "OSHA 10 / 30"],
-    ["automotive-diesel-fleet-maintenance", "/trade-icons/engine.svg", "Engine service and diagnostics", "ASE Certified"],
+    ["roofing-exterior-trades", "/credentials/osha-construction-th3-preview.webp", "OSHA 10 Construction · AI-assisted example", "OSHA 10 / 30"],
+    ["automotive-diesel-fleet-maintenance", "/credentials/ase-th3-preview.webp", "ASE Master Technician · AI-assisted example", "ASE Certified"],
   ];
   const cards = gallery.match(/<a\b[^>]*data-item="[^"]+"[^>]*>[\s\S]*?<\/a>/g) ?? [];
   assert.equal(cards.length, pairs.length);
