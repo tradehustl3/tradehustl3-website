@@ -82,3 +82,13 @@ export function drawLockedLine(
     x += width + space;
   }
 }
+
+/**
+ * Every bulleted entry the preview lock counts, in reading order: jobs, then
+ * projects. Project bullets are AI-written like job bullets, so they lock the
+ * same way; project `j` is lock index `experience.length + j`. A resume with no
+ * projects gives exactly `experience`, so its lock is unchanged.
+ */
+export function previewBulletJobs(resume: { experience: readonly BulletJob[]; projects?: readonly BulletJob[] }): BulletJob[] {
+  return [...resume.experience, ...(Array.isArray(resume.projects) ? resume.projects : [])];
+}
