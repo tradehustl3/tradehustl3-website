@@ -26,6 +26,8 @@ Use separate keys made for the benchmark, with a low spending limit, and delete 
 
 This asks for each key without showing it or saving it to the terminal history (bash or zsh). The keys last until the terminal closes.
 
+Easiest: `bash evals/resume-builder/run-with-keys.sh` asks for both keys (hidden, line breaks removed), checks them for free, then asks before the paid run. By hand:
+
 ```bash
 printf 'Claude key: '; read -rs ANTHROPIC_API_KEY; echo; export ANTHROPIC_API_KEY
 ```

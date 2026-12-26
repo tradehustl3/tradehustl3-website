@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Asks for both API keys, checks them for free, then offers the paid comparison.
+# Keys are hidden while pasted, may contain line breaks, are never saved to a file
+# or shell history, and are gone when this script ends.
+set -u
+cd "$(dirname "$0")/../.." || exit 1
+models="anthropic:claude-sonnet-5-6,anthropic:claude-opus-5-6,openai:gpt-6.2-sol"
+budget=10
+
+saved_tty=$(stty -g) || { echo "Run this in a terminal window."; exit 1; }
+trap 'stty "$saved_tty"' EXIT
+trap 'exit 130' INT TERM
+
+ask() { # name, required start, start that means the wrong key
+  local line rest
+  while true; do
+    stty -echo
+    while read -r -t 0.2 rest; do :; done
+    printf '\nPaste your %s key, then press Enter TWICE (nothing will show): ' "$1"
+    key=
+    while true; do
+      IFS= read -r line || { echo; echo "No key entered."; exit 1; }
+      line=$(printf %s "$line" | tr -cd 'A-Za-z0-9_-')
+      [ -n "$line" ] || break
+      key+=$line
+    done
+    stty "$saved_tty"
+    echo
+    if [ -n "$3" ] && [[ $key == "$3"* ]]; then echo "That is the other key. Copy the $1 key and try again."
+    elif [[ $key != "$2"* ]]; then echo "Not a $1 key: it should start with $2 (got ${#key} characters). Copy it again."
+    elif [ "${#key}" -lt 40 ]; then echo "Only ${#key} characters, so part of the key is missing. Copy it again."
+    else echo "Looks right: ${#key} characters."; return; fi
+  done
+}
+
+ask Claude sk-ant-api ""; ANTHROPIC_API_KEY=$key
+ask OpenAI sk- sk-ant; OPENAI_API_KEY=$key
+unset key
+export ANTHROPIC_API_KEY OPENAI_API_KEY
+
+echo; echo "Checking both keys. This is free."
+result=$(npm run -s eval:resume -- --check --models "$models" 2>&1)
+echo "$result"
+if [ "$(grep -c 'key works and the model is available' <<<"$result")" -ne 3 ]; then
+  echo; echo "Not ready yet. Nothing was charged."; exit 1
+fi
+
+echo; read -r -p "All three work. Start the PAID comparison, up to \$$budget? Type yes: " answer
+[ "$answer" = yes ] || { echo "Stopped. Nothing was charged."; exit 0; }
+npm run -s eval:resume -- --budget "$budget" --models "$models"
