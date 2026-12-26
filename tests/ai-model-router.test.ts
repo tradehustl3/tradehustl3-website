@@ -92,6 +92,18 @@ test("Claude and OpenAI requests leave room for thinking and enforce the schema"
   assert.equal("temperature" in bodies.anthropic, false, "current Claude models reject sampling settings");
 });
 
+test("OpenAI gets its recommended 25,000-token room for a resume; other limits stay put", async () => {
+  const limit = async (task: ModelRequest["task"], provider: "anthropic" | "openai") => {
+    let body: Record<string, unknown> = {};
+    const capture = (async (_url, init) => { body = JSON.parse(String(init?.body)); return Response.json(ok[provider]); }) as typeof fetch;
+    await callModel(env, { openaiFetch: capture, anthropicFetch: capture }, provider, { ...request, task });
+    return body.max_output_tokens ?? body.max_tokens;
+  };
+  assert.equal(await limit("resume_generate", "openai"), 25_000);
+  assert.equal(await limit("resume_generate", "anthropic"), 16_000);
+  assert.equal(await limit("cover_letter", "openai"), 6_000);
+});
+
 test("strict schemas close every object and require every key", () => {
   const walk = (node: Record<string, unknown>) => {
     if (node.type === "object") {

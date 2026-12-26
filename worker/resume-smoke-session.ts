@@ -30,6 +30,7 @@ import {
   type ResumeBuilderDependencies,
   type ResumeBuilderEnv,
 } from "./resume-builder-base";
+import { verifyRenderedResume } from "./document-verification";
 import { createResumeDocx, createResumePdf, type GeneratedResume, type ResumeTheme } from "./resume-documents";
 import { defaultStyle, storedStyle, type ResumeStyle } from "./resume-templates";
 import { errorKind } from "./resume-safe-log";
@@ -182,11 +183,13 @@ async function resetFixture(
   const renderStyle = spec.templateVersion === 2 ? style : undefined;
   const renderPdf = dependencies.createPdf ?? createResumePdf;
   const renderDocx = dependencies.createDocx ?? createResumeDocx;
-  const files = await Promise.all([
-    renderPdf(generated, true, spec.theme, spec.theme, renderStyle).then((bytes) => ({ format: "preview", bytes })),
-    renderPdf(generated, false, spec.theme, spec.theme, renderStyle).then((bytes) => ({ format: "pdf", bytes })),
-    renderDocx(generated, spec.theme, spec.theme, renderStyle).then((bytes) => ({ format: "docx", bytes })),
+  const [preview, pdf, docx] = await Promise.all([
+    renderPdf(generated, true, spec.theme, spec.theme, renderStyle),
+    renderPdf(generated, false, spec.theme, spec.theme, renderStyle),
+    renderDocx(generated, spec.theme, spec.theme, renderStyle),
   ]);
+  await verifyRenderedResume(dependencies, generated, { docx, pdf, preview });
+  const files = [{ format: "preview", bytes: preview }, { format: "pdf", bytes: pdf }, { format: "docx", bytes: docx }];
 
   const prefix = `resume-builder/${userId}/${spec.resumeId}/`;
   const generationId = crypto.randomUUID();

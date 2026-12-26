@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
+import { PDFDocument } from "pdf-lib";
 import { handleResumeBuilderRoute, runResumeBuilderRetention, SMOKE_TEST_EMAIL } from "../worker/resume-builder";
 import {
   SMOKE_CURRENT_RESUME_ID,
@@ -190,6 +191,27 @@ test("a fixture id collision with another account aborts before any render or wr
   assert.equal(row.user_id, "customer-2"); assert.equal(row.title, "Plumber"); assert.equal(row.theme, "lead");
   assert.equal(s.sqlite.prepare("SELECT count(*) AS n FROM resume_files WHERE resume_id = ?").get(SMOKE_CURRENT_RESUME_ID)!.n, 0);
   assert.equal([...s.r2.objects.keys()].some((key) => key.includes(SMOKE_CURRENT_RESUME_ID)), false);
+});
+
+test("with the real renderers, only files that pass the document check are saved", async () => {
+  const s = setup();
+  const login = () => handleResumeBuilderRoute(new Request(`${ORIGIN}${SMOKE_SESSION_PATH}`, {
+    method: "POST", headers: { "CF-Connecting-IP": "203.0.113.9", Authorization: `Bearer ${SECRET}` },
+  }), s.env);
+  assert.equal((await login())!.status, 200, "both fixtures pass the check");
+  const saved = [...s.r2.objects.keys()].sort();
+  assert.equal(saved.length, 6);
+
+  const save = PDFDocument.prototype.save;
+  PDFDocument.prototype.save = async function (...args) { return (await save.apply(this, args)).slice(0, 200); };
+  try {
+    const refused = await login();
+    assert.equal(refused!.status, 500);
+    assert.equal(refused!.headers.get("Set-Cookie"), null);
+  } finally {
+    PDFDocument.prototype.save = save;
+  }
+  assert.deepEqual([...s.r2.objects.keys()].sort(), saved, "the earlier files are kept");
 });
 
 test("a paid record on the smoke account stops the reset instead of deleting payment data", async () => {

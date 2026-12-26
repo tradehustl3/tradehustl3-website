@@ -55,13 +55,15 @@ type TaskLimits = {
    * visible answer alone cuts the answer off, so these leave room for both.
    */
   reasoningOutputTokens: number;
+  /** OpenAI advises reserving at least 25,000 tokens for reasoning and the answer. */
+  openaiOutputTokens?: number;
   effort: "low" | "medium";
   temperature: number;
   timeoutMs: number;
 };
 
 export const TASK_LIMITS: Record<AiTask, TaskLimits> = {
-  resume_generate: { geminiOutputTokens: 8_000, reasoningOutputTokens: 16_000, effort: "medium", temperature: 0.2, timeoutMs: 90_000 },
+  resume_generate: { geminiOutputTokens: 8_000, reasoningOutputTokens: 16_000, openaiOutputTokens: 25_000, effort: "medium", temperature: 0.2, timeoutMs: 90_000 },
   resume_import: { geminiOutputTokens: 3_200, reasoningOutputTokens: 10_000, effort: "low", temperature: 0, timeoutMs: 45_000 },
   resume_review: { geminiOutputTokens: 3_000, reasoningOutputTokens: 8_000, effort: "medium", temperature: 0, timeoutMs: 60_000 },
   cover_letter: { geminiOutputTokens: 1_800, reasoningOutputTokens: 6_000, effort: "low", temperature: 0.2, timeoutMs: 45_000 },
@@ -259,7 +261,7 @@ const openai: Adapter = {
         model: providerModel(env, "openai"),
         instructions: request.system,
         input: request.user,
-        max_output_tokens: limits.reasoningOutputTokens,
+        max_output_tokens: limits.openaiOutputTokens ?? limits.reasoningOutputTokens,
         reasoning: { effort: limits.effort },
         text: { format: { type: "json_schema", name: request.schemaName, strict: true, schema: strictJsonSchema(request.schema) } },
         // Customer data is not kept as a retrievable response.
