@@ -20,13 +20,18 @@ ask() { # name, required start, start that means the wrong key
     key=
     while true; do
       IFS= read -r line || { echo; echo "No key entered."; exit 1; }
-      line=$(printf %s "$line" | tr -cd 'A-Za-z0-9_-')
+      # Some apps turn the dashes in a copied key into longer ones.
+      line=$(printf %s "$line" | sed 's/‐/-/g; s/‑/-/g; s/‒/-/g; s/–/-/g; s/—/-/g; s/−/-/g' | tr -cd 'A-Za-z0-9_-')
       [ -n "$line" ] || break
       key+=$line
     done
     stty "$saved_tty"
     echo
-    if [ -n "$3" ] && [[ $key == "$3"* ]]; then echo "That is the other key. Copy the $1 key and try again."
+    # Every Claude API key starts the same way, so a clipped start can be put back.
+    if [ "$1" = Claude ] && [[ $key == *ant-api* ]]; then key="sk-ant-api${key#*ant-api}"; fi
+    if [[ $key == *ant-admin* ]]; then echo "That is a Claude ADMIN key. Create a normal API key on the API keys page instead."
+    elif [[ $key == *ant-oat* || $key == *ant-sid* ]]; then echo "That is a Claude login token, not an API key. Create a key on the API keys page instead."
+    elif [ -n "$3" ] && [[ $key == "$3"* ]]; then echo "That is the other key. Copy the $1 key and try again."
     elif [[ $key != "$2"* ]]; then echo "Not a $1 key: it should start with $2 (got ${#key} characters). Copy it again."
     elif [ "${#key}" -lt 40 ]; then echo "Only ${#key} characters, so part of the key is missing. Copy it again."
     else echo "Looks right: ${#key} characters."; return; fi
