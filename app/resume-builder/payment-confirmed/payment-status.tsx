@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { intakeReturnUrl } from "../return-urls";
+import { intakeReturnUrl, signInReturnUrl } from "../return-urls";
 
 type Stage = "checking" | "waiting" | "ready" | "error";
 
@@ -30,7 +30,7 @@ export function PaymentStatus() {
     try {
       const response = await fetch(`/api/resume-builder/resumes/${encodeURIComponent(resumeId.current)}`, { credentials: "same-origin", cache: "no-store" });
       if (response.status === 401) {
-        window.location.assign("/resume-builder");
+        window.location.assign(signInReturnUrl(resumeId.current));
         return;
       }
       const result = await response.json() as { resume?: { paid: boolean }; message?: string };

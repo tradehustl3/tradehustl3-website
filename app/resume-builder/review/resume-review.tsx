@@ -6,7 +6,8 @@ import { StyleControls } from "./style-controls";
 import { StyleCarousel } from "./style-carousel";
 import { CAREER_TRACKS, TEMPLATE_LABELS, TRACK_LABELS, defaultStyle, pickerTemplatesFor, type CareerTrack, type ResumeStyle, type TemplateKey } from "../../../worker/resume-templates";
 import { ProtectedPdfPreview } from "./protected-pdf-preview";
-import { generationFailureIntakeUrl, intakeReturnUrl } from "../return-urls";
+import { generationFailureIntakeUrl, intakeReturnUrl, signInReturnUrl } from "../return-urls";
+import { FlowSteps, reviewFlowStep } from "../flow-steps";
 import { analyticsCheckoutContext } from "../funnel-analytics";
 import { CorrectionWindowNote } from "./correction-window";
 
@@ -155,7 +156,7 @@ export function ResumeReview() {
     try {
       const response = await fetch(`/api/resume-builder/resumes/${encodeURIComponent(id)}`, { credentials: "same-origin", cache: "no-store" });
       if (response.status === 401) {
-        window.location.assign("/resume-builder");
+        window.location.assign(signInReturnUrl(resumeId));
         return;
       }
       const result = await response.json() as { resume?: Resume; message?: string };
@@ -166,7 +167,7 @@ export function ResumeReview() {
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, resumeId]);
 
   useEffect(() => {
     if (!resumeId) {
@@ -199,7 +200,7 @@ export function ResumeReview() {
       const result = await response.json() as GenerationFailure & { sourceRecovery?: boolean };
       if (!response.ok) {
         if (response.status === 401) {
-          window.location.assign("/resume-builder");
+          window.location.assign(signInReturnUrl(resumeId));
           return false;
         }
         if (response.status === 402 || result.action === "complete_payment") {
@@ -431,18 +432,24 @@ export function ResumeReview() {
     );
   }
 
+  // The progress bar follows the server-reported state, so a paid resume shows
+  // Preview, Unlock and Download as done instead of a fixed "Preview" step.
+  const flowSteps = <FlowSteps current={reviewFlowStep(resume)} />;
+
   if (loading) {
-    return <div className="rb-review-loading" role="status"><span /><p>Loading your secure workspace…</p></div>;
+    return <>{flowSteps}<div className="rb-review-loading" role="status"><span /><p>Loading your secure workspace…</p></div></>;
   }
 
   if (!resume) {
     return (
+      <>{flowSteps}
       <div className="rb-review-empty">
         <p className="rb-kicker">Workspace unavailable</p>
         <h1>Let’s get you <span>back on track.</span></h1>
         <p>{message}</p>
         <a className="rb-button rb-button-primary" href={intakeReturnUrl(resumeId)}>Return to your intake <span>→</span></a>
       </div>
+      </>
     );
   }
 
@@ -456,6 +463,7 @@ export function ResumeReview() {
     : `${resume.previewUrl}?run=${resume.runsUsed}&style=${resume.theme}&revision=${previewRevision}`;
 
   return (
+    <>{flowSteps}
     <div className={`rb-review-workspace${hasDraft && !resume.paid ? " rb-review-workspace-unpaid" : ""}`}>
       <section className="rb-review-topbar">
         <div><p className="rb-kicker">Your resume workspace</p><h1>{resume.title}</h1><span>{resume.trade}</span></div>
@@ -690,5 +698,6 @@ export function ResumeReview() {
       ) : null}
       {working ? <div className="rb-working-overlay" role="status"><span /><strong><i className="brand-hustl3">HUSTL3</i> BOT is building</strong><small>This can take a minute. Keep this page open.</small></div> : null}
     </div>
+    </>
   );
 }

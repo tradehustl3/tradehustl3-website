@@ -22,6 +22,7 @@ import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sam
 import { bookSenderEmail, resumeSenderEmail } from "./sender-addresses";
 import { deliveryError, enqueueDeliveryJob, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
 import { deliverResumeRecovery } from "./resume-recovery";
+import { performQueuedResumePurchaseEmail } from "./resume-purchase-email";
 import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
@@ -476,6 +477,10 @@ async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
     const resumeId = typeof payload.resumeId === "string" ? payload.resumeId : "";
     const outcome = await deliverResumeRecovery({ resumeId, email: job.email, emailEligible: true }, env);
     if (outcome === "not_configured") throw new Error("Resume recovery webhook is not configured.");
+    return;
+  }
+  if (job.kind === "resume_purchase_email") {
+    await performQueuedResumePurchaseEmail(env, job);
     return;
   }
   if (job.kind === "zoho_crm_sync") {
