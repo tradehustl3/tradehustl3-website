@@ -4,7 +4,8 @@ import Script from "next/script";
 import { LANE_FINDER_PATH } from "./start-here/paths";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
-import { optionalTrackingAllowed, subscribeToTrackingPreference } from "./marketing-pixels";
+import { subscribeToTrackingPreference } from "./marketing-pixels";
+import { ga4TrackingAllowed } from "./ga4-qa-session";
 
 const DEFAULT_MEASUREMENT_ID = "G-PHLN0C7BWF";
 const PRIVATE_PREFIXES = [
@@ -17,7 +18,7 @@ const PRIVATE_PREFIXES = [
 
 function analyticsAllowed(pathname: string): boolean {
   if (PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(prefix + "/"))) return false;
-  return optionalTrackingAllowed();
+  return ga4TrackingAllowed();
 }
 
 export function GoogleAnalytics() {

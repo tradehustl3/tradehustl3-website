@@ -155,7 +155,7 @@ export const ADDITIONAL_TOOL_PICKS: readonly ToolPick[] = [
     id: "milton-s976", name: "Milton Dual-Head Tire Pressure Gauge", brand: "Milton", model: "S-976", asin: "B000CONUJM",
     placements: placements({ earn: ["commercial-driving"] }),
     why: "Add a dual-head gauge for compatible inner and outer tire valves. The selected listing measures 10–160 PSI; confirm the vehicle’s required pressures, valve access, and your fleet’s inspection procedure.",
-    whoFor: "Drivers performing authorized tire inspections", silhouette: "gauge", features: ["Dual head", "10–160 PSI", "Single gauge"],
+    whoFor: "Drivers performing authorized tire inspections", silhouette: "gauge", features: ["Dual head", "10–160 PSI"],
     sources: ["https://www.amazon.com/dp/B000CONUJM", "https://www.acehardware.com/departments/automotive-rv-and-marine/tire-maintenance/tire-pressure-gauges/2023946"], approvedOn: OWNER_APPROVED, lastCheckedOn: CHECKED,
   },
   {

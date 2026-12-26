@@ -413,8 +413,10 @@ test("checkout redirect keeps resume_id on both Stripe return URLs", async () =>
 // ------------------------------------------------------- schemaVersion ---
 
 test("schemaVersion: stamped in meta, unversioned intakes read as 0 and are upgraded, unknown versions refused", async () => {
-  assert.equal(INTAKE_SCHEMA_VERSION, 1);
-  assert.equal(intakeSchemaVersion(toIntake(emptyWizardData(), "a@example.com")), 1);
+  // Version 2 (ticket #464) added the optional meta.intakeMode; version 3 adds the
+  // optional projects and honors (first-job seekers). This test pinned 2 before.
+  assert.equal(INTAKE_SCHEMA_VERSION, 3);
+  assert.equal(intakeSchemaVersion(toIntake(emptyWizardData(), "a@example.com")), 3);
   assert.equal(intakeSchemaVersion({ meta: { wizardVersion: 4 } }), 0);
   assert.equal(intakeSchemaVersion(null), 0);
 
@@ -430,6 +432,11 @@ test("schemaVersion: stamped in meta, unversioned intakes read as 0 and are upgr
   assert.equal(stored.meta.wizardVersion, WIZARD_VERSION);
   // A legacy intake hydrates exactly like a versioned one.
   assert.deepEqual(fromIntake(legacy, { trade: "", title: "", posting: "", fullName: null }).roles, fromIntake(stored, { trade: "", title: "", posting: "", fullName: null }).roles);
+
+  const versionOne = await call(DB, "resumes", "POST", draftBody(data, { ...legacy, meta: { ...legacy.meta, schemaVersion: 1 } }));
+  assert.equal(versionOne?.status, 201, "a version 1 intake from an older cached page is still accepted");
+  const versionTwo = await call(DB, "resumes", "POST", draftBody(data, { ...legacy, meta: { ...legacy.meta, schemaVersion: 2 } }));
+  assert.equal(versionTwo?.status, 201, "a version 2 intake from a page opened before this deploy is still accepted");
 
   const future = await call(DB, "resumes", "POST", draftBody(data, { ...legacy, meta: { ...legacy.meta, schemaVersion: INTAKE_SCHEMA_VERSION + 1 } }));
   assert.equal(future?.status, 400);

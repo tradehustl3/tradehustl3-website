@@ -11,7 +11,7 @@ import {
   defaultStyle, firstBuildTrack, isCareerTrack, pickerTemplatesFor, trackForTemplate, validStylePatch,
 } from '../worker/resume-templates';
 import { CAROUSEL_SETTLE_MS, carouselStep, shownLook, swipeDirection } from '../app/resume-builder/review/style-carousel-logic';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -106,7 +106,7 @@ test('Technical sets dates in a left timeline column in the PDF', async () => {
     assert.ok(item.y >= 47, 'text below bottom margin');
   }
   const exact = (text: string) => items.find(item => item.str.trim() === text)!;
-  for (const [date, title] of [['Mar 2021 – Present', 'Lead HVAC Technician'], ['Jun 2017 – Feb 2021', 'HVAC Service Technician'], ['2017', 'HVAC Technology Diploma — Atlanta Technical College — Atlanta, GA']] as const) {
+  for (const [date, title] of [['Mar 2021 – Present', 'Lead HVAC Technician'], ['Jun 2017 – Feb 2021', 'HVAC Service Technician'], ['2017', 'HVAC Technology Diploma — Example Training School 1 — Atlanta, GA']] as const) {
     const dateItem = exact(date), titleItem = exact(title);
     assert.ok(dateItem && titleItem, `${date} and ${title} drawn as their own text`);
     assert.equal(Math.round(dateItem.x), 48, `${date} starts at the left margin`);
@@ -124,9 +124,9 @@ test('Technical sets dates in a left timeline column in the PDF', async () => {
     previous = at;
   }
   // Each date is still read next to its own job, in order.
-  assert.ok(text.indexOf('Mar2021–Present') < text.indexOf('RidgewayMechanical'));
-  assert.ok(text.indexOf('RidgewayMechanical') < text.indexOf('Jun2017–Feb2021'));
-  assert.ok(text.indexOf('Jun2017–Feb2021') < text.indexOf('BrightlineComfortServices'));
+  assert.ok(text.indexOf('Mar2021–Present') < text.indexOf('ExampleEmployer1'));
+  assert.ok(text.indexOf('ExampleEmployer1') < text.indexOf('Jun2017–Feb2021'));
+  assert.ok(text.indexOf('Jun2017–Feb2021') < text.indexOf('ExampleEmployer2'));
 });
 
 test('Technical lists skills as labelled rows of source skills only', async () => {
@@ -226,7 +226,7 @@ test('Technical keeps the writing focus headings and renders a matching cover le
   assert.ok(lead.includes('LEADERSHIPPROFILE') && lead.includes('PROFESSIONALEXPERIENCE'));
   assert.doesNotMatch(lead, /Scope:/, 'presentation never adds scope lines');
   // Legacy callers with no v2 style still get the v2 layout for this look.
-  assert.ok(compact(joined((await pdfItems(await createResumePdf(sampleResume, false, 'technical'))).items)).includes('MarcusReed'));
+  assert.ok(compact(joined((await pdfItems(await createResumePdf(sampleResume, false, 'technical'))).items)).includes('JohnDoe'));
   const letter = { basics: sampleResume.basics, date: 'October 3, 2026', companyName: 'Example Mechanical', targetJobTitle: 'HVAC Lead Technician', salutation: 'Dear Hiring Manager,', paragraphs: ['I am applying for the HVAC Lead Technician position.', 'I lead a two-person service crew.'], closing: 'Sincerely,' };
   for (const letterStyle of [style, undefined]) {
     const text = joined((await pdfItems(await createCoverLetterPdf(letter as never, 'technical', false, letterStyle))).items);

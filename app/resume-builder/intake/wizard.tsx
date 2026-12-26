@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleResume } from "../sample-resume";
 import { brandText } from "../../brand-text";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Hustl3Bot } from "../hustl3-bot";
@@ -21,13 +22,18 @@ import {
 import { ChipField } from "./chip-field";
 import { skillGroupsFor, type SkillGroupKey } from "./skill-suggestions";
 import {
+  MAX_PROJECTS,
+  emptyProject,
   emptyRole,
   emptyWizardData,
   fieldValueHasContent,
+  draftBody,
   fromIntake,
+  isStartingOut,
+  projectErrors,
+  projectHasContent,
   roleDates,
   roleHasContent,
-  toIntake,
   type WizardData,
 } from "./wizard-data";
 import {
@@ -45,11 +51,12 @@ import {
   type UploadedResumeIssue,
 } from "./resume-upload";
 
-import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS } from "./draft-save";
+import { createDraftSaver, UPLOAD_SAVE_DEBOUNCE_MS, writeResumeDraft } from "./draft-save";
 import { GUEST_STEP_LIMIT, clearGuestDraft, loadGuestDraft, saveGuestDraft, type GuestDraft } from "./guest-draft";
 import { EmailCodeSignIn } from "../email-code-sign-in";
 import { trackResumeGuestIntakeStarted, trackResumeGuestStepViewed, trackResumeIntakeStarted, trackResumeSavePromptShown } from "../funnel-analytics";
 import { fieldStates, recordUserCorrections, uploadValues } from "./upload-field-state";
+import { guestStepsUnchanged, type WizardHandoff } from "../interview/interview-handoff";
 
 type User = { email: string; fullName: string | null };
 type ResumeStatus = {
@@ -85,7 +92,17 @@ function classSet(...parts: Array<string | false | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolean) => void } = {}) {
+export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
+  onGuestChange?: (guest: boolean) => void;
+  /** Answers from the Interview session (#462). Read once, when the wizard first loads. */
+  handoff?: WizardHandoff;
+  /**
+   * A guest who came from the Interview session saved with their email. Returns
+   * true when the interview takes over again (work history and contact, #463).
+   */
+  onGuestSaved?: (resumeId: string) => boolean;
+} = {}) {
+  const [handoffAtMount] = useState(handoff);
   const [user, setUser] = useState<User | null>(null);
   const userRef = useRef<User | null>(null);
   // Signed-out visitor working the first steps before saving with an email code.
@@ -117,17 +134,12 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   const saveSequence = useRef(0);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const [draftSaver] = useState(() => createDraftSaver(async (serialized, id) => {
-    const response = await fetch(id ? `/api/resume-builder/resumes/${encodeURIComponent(id)}` : "/api/resume-builder/resumes", {
-      method: id ? "PUT" : "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: serialized,
-    });
-    const result = await response.json() as { resumeId?: string; message?: string };
-    if (!response.ok || !result.resumeId) throw new Error(result.message || "We could not save your progress.");
-    setResumeId(result.resumeId);
+    const savedId = await writeResumeDraft(serialized, id);
+    setResumeId(savedId);
     const url = new URL(window.location.href);
-    url.searchParams.set("resume_id", result.resumeId);
+    url.searchParams.set("resume_id", savedId);
     window.history.replaceState(null, "", url.toString());
-    return result.resumeId;
+    return savedId;
   }));
   const dataRef = useRef(data);
   useEffect(() => {
@@ -147,6 +159,14 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           // Guest start: work the trade and experience steps in this browser,
           // then save with the email code. Nothing reaches the server until then.
           if (!active) return;
+          if (handoffAtMount) {
+            // The interview already counted this guest start; continue from its answers.
+            setGuest(true);
+            setData(handoffAtMount.data);
+            setStep(handoffAtMount.step);
+            if (handoffAtMount.openSavePrompt) openSavePrompt("continue");
+            return;
+          }
           const saved = loadGuestDraft();
           const guestData = applyGuestDraft(emptyWizardData(), saved);
           const guestTrade = requestedTrade ?? (saved?.trade || null) ?? recallIntakeTrade();
@@ -168,6 +188,21 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         setGuest(false);
         trackResumeIntakeStarted();
 
+        if (handoffAtMount) {
+          const fromInterview: WizardData = {
+            ...handoffAtMount.data,
+            // The name typed on the interview's contact card wins; the account name fills a blank.
+            contact: { ...handoffAtMount.data.contact, fullName: handoffAtMount.data.contact.fullName || (account.user.fullName ?? "") },
+          };
+          clearGuestDraft();
+          clearIntakeTrade();
+          setData(fromInterview);
+          setResumeId(handoffAtMount.resumeId);
+          setStep(Math.min(handoffAtMount.step, LAST_STEP));
+          // Saves go to the draft the interview created (PUT), or create one (POST).
+          draftSaver.hydrate(handoffAtMount.resumeId, "");
+          return;
+        }
         let nextData = emptyWizardData();
         nextData.contact.fullName = account.user.fullName ?? "";
         // Answers from a guest start (for example, signed in through the email link instead of the code).
@@ -217,7 +252,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             ? `We pulled your resume. ${issueCount} item${issueCount === 1 ? "" : "s"} need your confirmation before you continue.`
             : "We pulled the information from your resume. Nothing needs to be re-entered.");
         }
-        draftSaver.hydrate(existingId, existingId ? JSON.stringify(buildBody(nextData, account.user.email)) : "");
+        draftSaver.hydrate(existingId, existingId ? JSON.stringify(draftBody(nextData, account.user.email)) : "");
       } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "We could not load your workspace.");
       } finally {
@@ -227,6 +262,8 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     return () => {
       active = false;
     };
+    // openSavePrompt only sets state and records analytics; the load runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftSaver]);
 
   const update = useCallback((patch: Partial<WizardData> | ((prev: WizardData) => WizardData)) => {
@@ -245,7 +282,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
     const sequence = ++saveSequence.current;
     setSaveState("saving");
     try {
-      const id = await draftSaver.save(JSON.stringify(buildBody(next, user.email)));
+      const id = await draftSaver.save(JSON.stringify(draftBody(next, user.email)));
       if (sequence === saveSequence.current) { setSaveState("saved"); setError(""); }
       return id;
     } catch (saveError) {
@@ -309,6 +346,8 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
   }, [step, guest, initializing, savePrompt]);
 
   const stepErrors = useMemo(() => validateStep(step, data, paid, legalConsent), [step, data, paid, legalConsent]);
+  // First-job seekers see projects and honors first; everyone else sees them after their jobs.
+  const startingOut = isStartingOut(data.experienceLevel);
 
   function resetStepUi() {
     setAttemptedNext(false);
@@ -355,7 +394,10 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
       setSavePrompt(null);
       if (reason === "continue") {
         const target = Math.min(GUEST_STEP_LIMIT, LAST_STEP);
-        if (!await persistLatest(target)) return;
+        const savedId = await persistLatest(target);
+        if (!savedId) return;
+        // Back to the interview only if nothing was changed here first, so no edit is lost.
+        if (handoffAtMount && guestStepsUnchanged(handoffAtMount.data, dataRef.current) && onGuestSaved?.(savedId)) return;
         resetStepUi();
         setStep(target);
         return;
@@ -944,18 +986,13 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           onClick={startFromScratch} disabled={importBusy}>
           Start from scratch
         </button>
-        <p className="rb-section-hint">Answer a few guided questions about your trade and field experience.</p>
+        <p className="rb-section-hint">Choose your trade, then tell us about your experience.</p>
       </>
     );
 
     return (
       <>
         <h1 ref={headingRef} tabIndex={-1}>How do you want to start?</h1>
-        <p className="rb-wiz-lead">
-          {guest
-            ? "Start from scratch with the guided intake, no email needed yet. Or save with your email and upload the resume you already have."
-            : "Upload the resume you already have and we will pull the facts from it, or start from scratch with the guided intake."}
-        </p>
         <div className="rb-start-grid">
           <section className="rb-start-upload" aria-labelledby="upload-title">
             {/* Guests start from scratch first: it needs no email, while upload does. */}
@@ -965,8 +1002,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
               <div className="rb-upload-zone rb-guest-upload">
                 <strong id="upload-title">Upload your existing resume</strong>
                 <p>
-                  Save your progress with your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT reads your contact details, work
-                  history, dates, trade direction, skills, certifications, and education, and shows only what needs fixing.
+                  Verify your email first. Then <i className="brand-hustl3">HUSTL3</i> BOT fills in your details for you to review.
                 </p>
                 <button type="button" className="rb-button rb-button-secondary" onClick={() => openSavePrompt("upload")}>
                   Save and upload resume
@@ -1032,6 +1068,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
             )}
             {guest ? null : <p className="rb-or-divider"><span>OR</span></p>}
             {guest ? null : scratchChoice}
+            <SampleResume />
           </section>
 
           <section className="rb-start-trades" aria-labelledby="trade-select-title">
@@ -1097,9 +1134,11 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
       <>
         <h1 ref={headingRef} tabIndex={-1}>What have you actually done?</h1>
         <p className="rb-wiz-lead">
-          Add every role that shows trade skill — employer jobs, self-employment, contract, apprentice, helper,
-          school lab, military, volunteer, or side work. No employment yet? Leave the roles blank and lean on your
-          training and skills.
+          {startingOut
+            ? <>No job yet is fine. Shop projects, side jobs and school honors all count. Add what you really did and we write it up the right way.</>
+            : <>Add every role that shows trade skill — employer jobs, self-employment, contract, apprentice, helper,
+              school lab, military, volunteer, or side work. No employment yet? Leave the roles blank and lean on your
+              training and skills.</>}
         </p>
 
         <fieldset className="rb-wiz-contact">
@@ -1121,7 +1160,10 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           />
         </fieldset>
 
+        {startingOut ? renderStartingOut() : null}
+
         <div className="rb-roles">
+          {startingOut ? <h2 className="rb-subhead">Jobs and side work</h2> : null}
           {data.roles.map((role, index) => (
             <fieldset className="rb-role" key={index}>
               <div className="rb-role-head">
@@ -1185,7 +1227,81 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         >
           <span aria-hidden="true">+</span> Add another role
         </button>
+        <button
+          type="button"
+          className="rb-button rb-button-ghost rb-add-role"
+          onClick={() => update((p) => {
+            // Fill the blank first role instead of leaving an empty one above the side job.
+            const roles = p.roles.filter(roleHasContent);
+            return { ...p, roles: [...roles, { ...emptyRole(), employmentType: "Side work" }] };
+          })}
+        >
+          <span aria-hidden="true">+</span> Add a side job or paid gig
+        </button>
+
+        {startingOut ? null : renderStartingOut()}
       </>
+    );
+  }
+
+  /** Projects and honors: proof of skill for first-job seekers, optional for everyone. */
+  function renderStartingOut() {
+    return (
+      <fieldset className="rb-wiz-contact rb-starting-out">
+        <legend>{startingOut ? "Projects and school" : "Projects and school (optional)"}</legend>
+        <p className="rb-field-note">
+          Shop projects, capstones, lab work, and jobs you did for family or neighbors show employers what your hands can do.
+          Only add what you really did. We never add a project, tool or result you did not give us.
+        </p>
+        {data.projects.map((project, index) => (
+          <fieldset className="rb-role" key={index}>
+            <div className="rb-role-head">
+              <legend>Project {index + 1}</legend>
+              <button
+                type="button"
+                className="rb-text-button"
+                onClick={() => update((p) => ({ ...p, projects: p.projects.filter((_, i) => i !== index) }))}
+              >
+                Remove
+              </button>
+            </div>
+            <div className="rb-field-grid rb-field-grid-3">
+              <Text label="Project name" value={project.name} onChange={(v) => patchProject(index, { name: v })} required invalid={attemptedNext && projectHasContent(project) && !project.name.trim()} placeholder="Split system install" />
+              <Text label="Where you did it" hint="Optional" value={project.context} onChange={(v) => patchProject(index, { context: v })} placeholder="School shop, home, church" />
+              <Text label="When" hint="Optional" value={project.date} onChange={(v) => patchProject(index, { date: v })} placeholder="Spring 2026" />
+            </div>
+            <TextArea
+              label="What you did"
+              hint="Your own words. Steps you did, what you fixed or built, how it turned out."
+              rows={3}
+              maxLength={2000}
+              value={project.details}
+              onChange={(v) => patchProject(index, { details: v })}
+              required
+              invalid={attemptedNext && projectHasContent(project) && project.details.trim().split(/\s+/).filter(Boolean).length < 3}
+            />
+            <Text label="Tools and equipment you used" hint="Optional" value={project.tools} onChange={(v) => patchProject(index, { tools: v })} placeholder="Gauges, torch, vacuum pump" />
+          </fieldset>
+        ))}
+        {data.projects.length < MAX_PROJECTS ? (
+          <button
+            type="button"
+            className="rb-button rb-button-ghost rb-add-role"
+            onClick={() => update((p) => ({ ...p, projects: [...p.projects, emptyProject()] }))}
+          >
+            <span aria-hidden="true">+</span> Add a project
+          </button>
+        ) : null}
+        <TextArea
+          label="Honors, awards and class rank"
+          hint="Optional. Only what is true and you can back up: class rank, GPA, perfect attendance, SkillsUSA results."
+          rows={2}
+          maxLength={1500}
+          value={data.honors}
+          onChange={(v) => update({ honors: v })}
+          placeholder="Graduated 1st in a class of 24, perfect attendance"
+        />
+      </fieldset>
     );
   }
 
@@ -1243,7 +1359,7 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
         {chip("safety", "Safety training", "LOTO, confined space, fall protection, arc flash, hot work and other safety training.")}
 
         <div className="rb-field-grid rb-field-grid-2">
-          <TextArea label="Education & apprenticeships" rows={3} maxLength={2500} value={data.education} onChange={(v) => update({ education: v })} placeholder="School, union or non-union apprenticeship, graduation year…" />
+          <TextArea label="Education & apprenticeships" rows={3} maxLength={2500} value={data.education} onChange={(v) => update({ education: v })} placeholder="Program, school, year finished or expected. Example: HVAC Technology Diploma, expected May 2027" />
           <TextArea label="Other relevant details" rows={3} maxLength={2500} value={data.additionalDetails} onChange={(v) => update({ additionalDetails: v })} placeholder="Awards, languages, volunteer work, military experience…" />
         </div>
       </>
@@ -1320,6 +1436,17 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
           <SummaryCard title="Education / apprenticeship" onEdit={() => editStep(STEP["field-value"])}>
             <p className="rb-summary-long">{data.education || "—"}</p>
           </SummaryCard>
+          {data.projects.some(projectHasContent) || data.honors.trim() ? (
+            <SummaryCard title={`Projects (${data.projects.filter(projectHasContent).length})`} onEdit={() => editStep(STEP["work-history"])}>
+              {data.projects.filter(projectHasContent).map((project, index) => (
+                <div className="rb-summary-role" key={index}>
+                  <strong>{project.name || `Project ${index + 1}`}</strong>
+                  <span>{[project.context, project.date].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+              {data.honors.trim() ? <p className="rb-summary-long">Honors: {data.honors}</p> : null}
+            </SummaryCard>
+          ) : null}
           <SummaryCard title="Target role" onEdit={() => editStep(STEP["target-job"])}>
             <p>{[data.targetJob.title, data.targetJob.company, data.targetJob.location].filter(Boolean).join(" · ") || "—"}</p>
           </SummaryCard>
@@ -1356,6 +1483,12 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
       roles: (prev.roles.length ? prev.roles : [emptyRole()]).map((role, i) => (i === index ? { ...role, ...patch } : role)),
     }));
   }
+  function patchProject(index: number, patch: Partial<WizardData["projects"][number]>) {
+    update((prev) => ({
+      ...prev,
+      projects: prev.projects.map((project, i) => (i === index ? { ...project, ...patch } : project)),
+    }));
+  }
   function patchFieldValue(patch: Partial<WizardData["fieldValue"]>) {
     update((prev) => ({ ...prev, fieldValue: { ...prev.fieldValue, ...patch } }));
   }
@@ -1365,15 +1498,6 @@ export function ResumeWizard({ onGuestChange }: { onGuestChange?: (guest: boolea
 }
 
 // ============================================================ subcomponents
-
-function buildBody(data: WizardData, email: string) {
-  return {
-    trade: data.trade,
-    title: data.targetJob.title.trim() || (data.trade ? `${data.trade} Resume` : ""),
-    targetJobPosting: data.targetJob.posting.trim(),
-    intake: toIntake(data, email),
-  };
-}
 
 function meaningfulIntakeText(value: string, minimumWords = 2): boolean {
   return value.trim().split(/\s+/).filter(Boolean).length >= minimumWords;
@@ -1413,10 +1537,18 @@ function finalSubstanceErrors(data: WizardData): string[] {
   ].map((value) => value.trim().toLowerCase()).filter((value) => meaningfulIntakeText(value)));
   const hasTraining = meaningfulIntakeText(data.education);
   const hasNarrative = meaningfulIntakeText(data.summaryNotes, 8) || meaningfulIntakeText(data.additionalDetails, 6);
+  // Mirrors the server's intake check: a described project is hands-on evidence.
+  const projects = data.projects.filter((project) => project.name.trim() && meaningfulIntakeText(project.details, 3));
+  for (const project of projects) {
+    for (const value of [project.details, ...project.tools.split(/[,;\n]/)]) {
+      if (meaningfulIntakeText(value, 1)) practicalEvidence.add(value.trim().toLowerCase());
+    }
+  }
+  const hasProject = projects.length > 0;
   const errors: string[] = [];
 
   if (incompleteRole) errors.push("Add at least one specific duty, task, or accomplishment for each listed job.");
-  if (!documentedRole && !(hasTraining || hasNarrative)) {
+  if (!documentedRole && !(hasTraining || hasNarrative || hasProject)) {
     errors.push("Add a job, apprenticeship, school or lab project, hands-on training, or a specific experience description.");
   }
   if (!documentedRole && practicalEvidence.size < 2) {
@@ -1435,6 +1567,7 @@ function validateStep(step: number, data: WizardData, paid: boolean, legalConsen
     if (!data.contact.phone.trim()) errors.push("Add a phone number employers can reach you at.");
     if (!data.contact.cityState.trim()) errors.push("Add your city and state.");
     if (!data.summaryNotes.trim()) errors.push("Tell us what an employer should know about you.");
+    errors.push(...projectErrors(data.projects));
   }
   if (step === STEP["field-value"] && !fieldValueHasContent(data.fieldValue)) {
     errors.push("Add at least one certification, tool, skill, or system you can back up.");

@@ -1,3 +1,4 @@
+import type { CriticalResumeGateResult } from "./resume-quality-hard-gate";
 import { mailConfigured, sendTransactional } from "./transactional-email";
 import { withCustomerScope } from './resume-presentation-content';
 import { agentReportWindow } from './agent-report-window';
@@ -8,8 +9,10 @@ import { deleteResumeObjects } from "./resume-file-storage";
 import { operationalEvent } from "./operations-monitoring";
 import { notifyResumeRecovery, type RecoveryContext } from "./resume-recovery";
 import { enqueueDeliveryJob } from "./delivery-queue";
+import { deliverResumePurchaseEmail } from "./resume-purchase-email";
 import { requestIdHeaders } from "./api-contract";
 import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
+import { claimGa4Purchase, settleGa4Purchase } from "./ga4-purchase-ledger";
 import {
   GA4_FUNNEL_EVENTS,
   GA4_STRIPE_METADATA,
@@ -17,6 +20,7 @@ import {
   GA4_DELIVERY_OUTCOMES,
   classifyGa4FunnelDelivery,
   ga4ConsentGranted,
+  hasBrowserQaMarker,
   ga4FunnelEvent,
   type Ga4DeliveryOutcome,
   GA4_DELIVERY_RESULTS,
@@ -26,13 +30,15 @@ import {
   ga4MeasurementProtocolConfigured,
   ga4IdentityFromStripeMetadata,
   ga4PurchaseEvent,
+  ga4VerifiedRegistrationEvent,
   sendGa4Event,
 } from "./ga4-measurement-protocol";
 import { groundResumePrefill } from "./resume-extraction-grounding";
+import { careerStage, scrubResumeFiller, stageGuidance, tradeEmphasis } from "./resume-writing-guidance";
 import { serverUploadReview } from "./resume-upload-requirements";
 import { INTAKE_SCHEMA_VERSION, intakeSchemaVersion } from "../app/resume-builder/intake/wizard-data";
 import { createResumeDocx, createResumePdf, GeneratedResume, ResumeTheme } from "./resume-documents";
-import { lockedBulletCount, readableBulletKeys } from "./resume-preview-lock";
+import { lockedBulletCount, previewBulletJobs, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
 import { resumeSenderEmail, type SenderEnv } from "./sender-addresses";
@@ -45,6 +51,7 @@ import {
   groundingAuditFromSource,
   mapResumeHeaderAndSkills,
   repairResumeFromSource,
+  sourceCredentialList,
   scoreResume,
   sourceFactCatalog,
   type ModelClaimSource,
@@ -92,6 +99,7 @@ export interface ResumeBuilderEnv extends ZohoCrmEnv, SenderEnv {
 }
 
 export interface ResumeBuilderDependencies {
+  finalResumeGate?: (draft: GeneratedResume, intake: unknown, title: string) => CriticalResumeGateResult;
   /** Worker ExecutionContext: keeps best-effort outbound delivery (n8n recovery, GA4) alive after the response. */
   recoveryContext?: RecoveryContext;
   /** X-Request-Id for this request (worker/api-contract.ts); forwarded on internal outbound calls. */
@@ -225,7 +233,8 @@ type NumericGuardSection =
   | "work history"
   | "work dates"
   | "education"
-  | "additional information";
+  | "additional information"
+  | "projects";
 
 export type UnsupportedNumericClaim = {
   section: NumericGuardSection;
@@ -364,6 +373,7 @@ function draftShape(parsed: unknown): Record<string, number | boolean> {
       && ((job as Record<string, unknown>).bullets as unknown[]).length > 0).length,
     education: count(root.education),
     additionalInformation: count(root.additionalInformation),
+    projects: count(root.projects),
     claimSources: count(root.claimSources),
   };
 }
@@ -748,7 +758,7 @@ async function requestMagicLink(request: Request, env: ResumeBuilderEnv): Promis
   return json(generic);
 }
 
-async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promise<Response> {
+async function confirmMagicLink(request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies): Promise<Response> {
   if (request.method !== "POST") return methodNotAllowed("POST");
   if (!hasTrustedOrigin(request)) return json({ ok: false, message: "Request origin rejected." }, 403);
   const body = await parseJsonBody(request, 3_000);
@@ -772,9 +782,10 @@ async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promis
   // One sign-in per email: the matching code can no longer be used.
   await env.DB.prepare("DELETE FROM auth_tokens WHERE user_id = ? AND purpose = 'login_code'").bind(token.user_id).run();
 
-  const sessionCookie = await issueResumeSession(env, token.user_id, SESSION_TTL_SECONDS);
+  const { sessionCookie, firstVerifiedLogin } = await issueResumeSessionOutcome(env, token.user_id, SESSION_TTL_SECONDS);
   const user = await env.DB.prepare("SELECT email, full_name FROM users WHERE user_id = ?")
     .bind(token.user_id).first<{ email: string; full_name: string | null }>();
+  await trackVerifiedRegistration(request, env, dependencies, body?.analyticsConsent, user?.email, firstVerifiedLogin, "magic_link");
 
   return json(
     { ok: true, user: { email: user?.email ?? "", fullName: user?.full_name ?? null } },
@@ -790,7 +801,7 @@ async function confirmMagicLink(request: Request, env: ResumeBuilderEnv): Promis
  * per email and per IP rate limits, and the code is deleted after
  * LOGIN_CODE_MAX_FAILURES wrong attempts.
  */
-async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise<Response> {
+async function verifyLoginCode(request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies): Promise<Response> {
   if (request.method !== "POST") return methodNotAllowed("POST");
   if (!hasTrustedOrigin(request)) return json({ ok: false, message: "Request origin rejected." }, 403);
   const body = await parseJsonBody(request, 2_000);
@@ -828,9 +839,10 @@ async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise
 
   // One sign-in per email: the matching link can no longer be used.
   await env.DB.prepare("DELETE FROM auth_tokens WHERE user_id = ? AND purpose IN ('login', 'login_code')").bind(user.user_id).run();
-  const sessionCookie = await issueResumeSession(env, user.user_id, SESSION_TTL_SECONDS);
+  const { sessionCookie, firstVerifiedLogin } = await issueResumeSessionOutcome(env, user.user_id, SESSION_TTL_SECONDS);
   const profile = await env.DB.prepare("SELECT email, full_name FROM users WHERE user_id = ?")
     .bind(user.user_id).first<{ email: string; full_name: string | null }>();
+  await trackVerifiedRegistration(request, env, dependencies, body?.analyticsConsent, profile?.email, firstVerifiedLogin, "code");
 
   return json(
     { ok: true, user: { email: profile?.email ?? "", fullName: profile?.full_name ?? null } },
@@ -845,9 +857,15 @@ async function verifyLoginCode(request: Request, env: ResumeBuilderEnv): Promise
  * value. The raw token exists only in that cookie.
  */
 export async function issueResumeSession(env: ResumeBuilderEnv, userId: string, ttlSeconds: number): Promise<string> {
+  return (await issueResumeSessionOutcome(env, userId, ttlSeconds)).sessionCookie;
+}
+
+async function issueResumeSessionOutcome(env: ResumeBuilderEnv, userId: string, ttlSeconds: number) {
   const rawSession = randomToken();
   const sessionHash = await sha256Hex(rawSession);
-  await env.DB.batch([
+  // The D1 batch is atomic: at most one session issuance can claim the first verified login.
+  const [first] = await env.DB.batch([
+    env.DB.prepare("UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE user_id = ? AND last_login_at IS NULL").bind(userId),
     env.DB.prepare(
       "UPDATE sessions SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = ? AND revoked_at IS NULL",
     ).bind(userId),
@@ -856,7 +874,35 @@ export async function issueResumeSession(env: ResumeBuilderEnv, userId: string, 
     ).bind(sessionHash, userId, nowSeconds() + ttlSeconds),
     env.DB.prepare("UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE user_id = ?").bind(userId),
   ]);
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawSession)}; Max-Age=${ttlSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+  return {
+    sessionCookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(rawSession)}; Max-Age=${ttlSeconds}; Path=/; HttpOnly; Secure; SameSite=Lax`,
+    firstVerifiedLogin: (first as D1MutationResult | undefined)?.meta?.changes === 1,
+  };
+}
+
+/** Consent and QA exclusion fail closed; analytics never prevent account access. */
+async function trackVerifiedRegistration(
+  request: Request, env: ResumeBuilderEnv, dependencies: ResumeBuilderDependencies,
+  consent: unknown, email: string | undefined, first: boolean, method: "code" | "magic_link",
+): Promise<void> {
+  if (!first || !email || isSmokeTestEmail(email)) return;
+  try {
+    const delivery = classifyGa4FunnelDelivery(request, consent, undefined, env);
+    const event = ga4VerifiedRegistrationEvent(method);
+    if (delivery.outcome === "sent" && delivery.identity) {
+      sendGa4Event(delivery.identity, event, {
+        context: dependencies.recoveryContext,
+        config: env,
+        fetchImpl: dependencies.ga4Fetch,
+        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, event.name, result, httpStatus),
+      });
+    }
+    const recorded = recordGa4DeliveryOutcome(env.DB, event.name, delivery.outcome);
+    if (dependencies.recoveryContext) dependencies.recoveryContext.waitUntil(recorded);
+    else await recorded;
+  } catch {
+    // Auth success is not contingent on optional analytics.
+  }
 }
 
 async function getCurrentUser(request: Request, env: ResumeBuilderEnv): Promise<Response> {
@@ -1450,7 +1496,8 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
   const qualityScore = scoreResume(generatedResume, source);
   // Unpaid customers get the same lock as the watermarked preview: AI-written
   // wording for locked bullets never leaves the server before purchase.
-  const readable = generatedResume && !entitlement ? readableBulletKeys(generatedResume.experience) : null;
+  // Keyed over jobs, then projects (previewBulletJobs), exactly as the preview PDF locks them.
+  const readable = generatedResume && !entitlement ? readableBulletKeys(previewBulletJobs(generatedResume)) : null;
   const bulletEditor = generatedResume ? generatedResume.experience.map((job, jobIndex) => {
     const sourceJob = source.roles.find((role) => role.sourceIndex === jobIndex)
       ?? source.roles.find((role) => role.jobTitle.toLowerCase() === job.jobTitle.toLowerCase());
@@ -1499,7 +1546,7 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
       } : null,
       qualityScore,
       bulletEditor,
-      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(generatedResume.experience) : 0,
+      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(previewBulletJobs(generatedResume)) : 0,
     },
   });
 }
@@ -1613,6 +1660,15 @@ async function createCheckout(request: Request, env: ResumeBuilderEnv, resumeId:
   form.set("metadata[order_id]", orderId);
   form.set("metadata[resume_id]", resumeId);
   form.set("metadata[user_id]", user.userId);
+  // This is a review hint, not an entitlement or revenue exclusion. The only
+  // server-verified synthetic account is the protected production smoke identity.
+  // A customer can set the browser marker, but cannot acquire smoke identity.
+  const qaMarker = isSmokeTestEmail(user.email) ? "verified_smoke"
+    : hasBrowserQaMarker(request) ? "browser_requested" : null;
+  if (qaMarker) {
+    form.set("metadata[th3_qa_marker]", qaMarker);
+    form.set("payment_intent_data[metadata][th3_qa_marker]", qaMarker);
+  }
   // Consented, non-identifying GA ids ride along so the verified webhook can
   // attribute the purchase to the visitor's GA session.
   if (ga4Identity) {
@@ -1976,6 +2032,18 @@ async function handleResumeStripeWebhook(
   const settled = await env.DB.prepare("SELECT status FROM resume_orders WHERE order_id = ?")
     .bind(orderId).first<{ status: string }>();
   if (!order.paid_at && settled?.status === "paid" && !isSmokeTestEmail(email)) {
+    // First confirmed payment only: one "your resume is ready" email per order
+    // (Stripe receipts are off, so this is the buyer's confirmation). It never
+    // throws and runs after the response when the Worker context allows.
+    const purchaseEmail = deliverResumePurchaseEmail(env, email, {
+      orderId,
+      resumeId,
+      amountCents: RESUME_PRICE_CENTS,
+      correctionsIncluded: RESUME_TOTAL_AI_RUNS - INITIAL_PREVIEW_RUNS,
+      correctionDays: CORRECTION_WINDOW_SECONDS / (24 * 60 * 60),
+    });
+    if (dependencies.recoveryContext) dependencies.recoveryContext.waitUntil(purchaseEmail);
+    else await purchaseEmail;
     // First confirmed payment only: one Zoho CRM Deal per order.
     if (zohoCrmSettings(env)) {
       const buyer = await env.DB.prepare("SELECT full_name FROM users WHERE user_id = ?")
@@ -1991,12 +2059,17 @@ async function handleResumeStripeWebhook(
       });
     }
     const ga4Identity = ga4IdentityFromStripeMetadata(metadata);
-    if (ga4Identity) {
+    const firstClaim = await claimGa4Purchase(env.DB, orderId, "resume_builder",
+      !ga4Identity ? "no_ga_identity" : ga4MeasurementProtocolConfigured(env) ? "claimed" : "not_configured");
+    if (ga4Identity && firstClaim) {
       sendGa4Event(ga4Identity, ga4PurchaseEvent(orderId, RESUME_PRICE_CENTS), {
         context: dependencies.recoveryContext,
         config: env,
         fetchImpl: dependencies.ga4Fetch,
-        onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus),
+        onResult: async (result, httpStatus) => {
+          await settleGa4Purchase(env.DB, orderId, result, httpStatus);
+          await recordGa4DeliveryResult(env.DB, "purchase", result, httpStatus);
+        },
       });
     }
   }
@@ -2497,9 +2570,10 @@ function substantiveSectionCount(sections: {
   experience: unknown[];
   education: unknown[];
   additionalInformation: unknown[];
+  projects: unknown[];
 }): number {
   return [
-    sections.experience.length,
+    sections.experience.length + sections.projects.length,
     sections.education.length,
     sections.certifications.length,
     sections.skills.length,
@@ -2565,11 +2639,26 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
     })
     : [];
   const additionalInformation = stringArray(root.additionalInformation, 12, 300);
+  // Projects are optional: resumes generated before they existed have none.
+  const projects = Array.isArray(root.projects)
+    ? root.projects.slice(0, 6).flatMap((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const record = item as Record<string, unknown>;
+      const name = cleanText(record.name, 160);
+      const bullets = stringArray(record.bullets, 6, 500);
+      return name && bullets.length ? [{
+        name,
+        ...(cleanText(record.context, 160) ? { context: cleanText(record.context, 160) } : {}),
+        ...(cleanText(record.date, 50) ? { date: cleanText(record.date, 50) } : {}),
+        bullets,
+      }] : [];
+    })
+    : undefined;
   const missing: string[] = [];
   if (!fullName) missing.push(INTAKE_SECTION.contact);
   if (!targetTitle) missing.push(INTAKE_SECTION.targetTitle);
   if (!summary) missing.push(INTAKE_SECTION.summary);
-  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation }) < 2) {
+  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation, projects: projects ?? [] }) < 2) {
     missing.push(INTAKE_SECTION.substance);
   }
   if (missing.length) return { ok: false, missing };
@@ -2590,6 +2679,7 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
       experience,
       education,
       additionalInformation,
+      ...(projects ? { projects } : {}),
     },
   };
 }
@@ -2701,6 +2791,7 @@ function generatedNumericSections(generated: GeneratedResume): Record<NumericGua
     "work dates": sourceText(generated.experience.map(({ startDate, endDate }) => ({ startDate, endDate }))),
     education: sourceText(generated.education),
     "additional information": sourceText(generated.additionalInformation),
+    projects: sourceText(generated.projects ?? []),
   };
 }
 
@@ -2750,7 +2841,7 @@ function intakeNumericSections(
   const uploadedSource = typeof root.sourceResumeText === "string" ? root.sourceResumeText : "";
   return {
     "contact information": sourceText(contact, targetJob, title, uploadedSource, correction),
-    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, uploadedSource, correction),
+    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, root.honors, root.projects, root.education, uploadedSource, correction),
     "skills and tools": sourceText(
       career.skillsAndTools,
       career.licensesAndCertifications,
@@ -2771,7 +2862,8 @@ function intakeNumericSections(
     "work history": sourceText(workClaims, workDetails, career.skillsAndTools, fieldValue, uploadedSource, correction),
     "work dates": sourceText(workDateParts, uploadedSource, correction),
     education: sourceText(root.education, uploadedSource, correction),
-    "additional information": sourceText(root.additionalDetails, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    "additional information": sourceText(root.additionalDetails, root.honors, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    projects: sourceText(root.projects, uploadedSource, correction),
   };
 }
 
@@ -2831,6 +2923,8 @@ export function experienceEvidence(
     career.experienceLevel,
     career.summaryNotes,
     root.additionalDetails,
+    root.honors,
+    ...(Array.isArray(root.projects) ? root.projects.map((project) => sourceText(recordValue(project).details)) : []),
     root.sourceResumeText,
     correctionRequest,
     ...experience.flatMap((role) => [
@@ -2857,6 +2951,7 @@ function unsupportedExperienceClaimFlags(
     ["career summary", generated.summary],
     ["work history", generated.experience.flatMap((role) => role.bullets).join("\n")],
     ["additional information", generated.additionalInformation.join("\n")],
+    ["projects", (generated.projects ?? []).flatMap((project) => project.bullets).join("\n")],
   ];
   return sections.flatMap(([section, text]) => unsupportedExperienceClaims(text, evidence, now)
     .map((claim) => ({ section, token: `${claim.kind === "years" ? "experience years" : "leadership"}: ${claim.phrase}` })));
@@ -2874,9 +2969,13 @@ Evidence rules:
 - Never invent or infer employers, dates, historical titles, certifications, licenses, tools, metrics, education, duties, leadership, results, scope, or years of experience.
 - A desired target title does not prove the candidate previously held that title.
 - Do not attach overall years of experience to a specific employer, role, or duty unless the intake dates prove it.
-- Preserve official credential names. Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
+- Preserve official credential names. Never add a level, class, type, endorsement, or hour count the customer did not give (EPA 608 is not EPA 608 Universal; CDL is not CDL Class A; OSHA 10 is not OSHA 30). A credential the customer is working toward or pursuing is not held: never list it in certifications; mention it only as in progress in additionalInformation, using their wording.
+- Never add a job, employer, or work history entry the customer did not give. Never add a welding process, control system, or other trade term (TIG, MIG, PLC, RTU) they did not mention.
+- Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
 - Do not add classifications to named software or equipment. For example, write "managed work orders in Salesforce" unless the intake explicitly calls it a CMMS.
 - Every number in the resume must appear in the structured intake, sourceResumeText, or customer correction.
+- intake.projects are school, shop, capstone, home, or community projects the customer described. Put each one in projects with its name, context (where it was done), and date exactly as given, and write its bullets only from that project's details and tools. Never move a project into experience, never call it a job, and never add a project, a tool, or a result to it that the customer did not give. Side work the customer listed under experience is real work: keep it in experience with the title they gave.
+- intake.honors (class rank, GPA, awards, attendance, competition results) and intake.additionalDetails are the customer's own words. Restate an honor exactly; never raise a rank, a GPA, or a placing. An honor may appear in the summary and in additionalInformation.
 
 Writing rules:
 - Preserve every supported employer, title, location, date range, credential, education item, substantive work-history duty, tool/equipment fact, software/CMMS item, and meaningful training item across BOTH the structured intake and sourceResumeText. Do not collapse a multi-job source resume into a summary and skills page.
@@ -2884,6 +2983,10 @@ Writing rules:
 - Improve organization and wording without adding facts.
 - Do not use first-person pronouns.
 - Use concise, specific trade language and strong action verbs. Avoid "offers," "background includes," "responsible for," filler, and keyword stuffing.
+- Banned words and phrases: results-driven, results-oriented, synergy, team player, go-getter, self-starter, passionate, hard-working, highly motivated, dynamic, proven track record, leverage, utilize. Write like a respected lead tech describing a coworker: plain, specific, and proud of the work.
+- Experience bullets: start with a strong past-tense verb (present tense for a current job), then the task or system, then the technical detail, then verified scope or result when the customer gave one. Without a number, use honest scope words from their facts (residential, commercial, multi-site, solo, on call), never invented figures. Don't start two bullets in the same role with the same verb.
+- Weave the posting's keywords in only where they truthfully describe the customer's facts. Never repeat a keyword just to match.
+- CAREER STAGE and TRADE EMPHASIS in the request change emphasis and order only. They never add a fact, title, skill, or credential.
 - Avoid repeating the same wording in the summary and experience bullets.
 - Build the strongest truthful version possible; never manufacture impact to make sparse intake sound stronger.
 - Keep the finished content suitable for a one-to-two-page resume.
@@ -2891,10 +2994,10 @@ Writing rules:
 - Return valid JSON only. No markdown and no commentary.
 
 Required JSON shape:
-{"basics":{"fullName":"","targetTitle":"","location":"","phone":"","email":""},"summary":"","skills":[""],"certifications":[{"name":"","issuer":"","year":""}],"experience":[{"jobTitle":"","employer":"","location":"","startDate":"","endDate":"","bullets":[""]}],"education":[{"credential":"","institution":"","location":"","year":""}],"additionalInformation":[""],"claimSources":[{"claimPath":"summary","sourceFactIds":["roles.0.bullets.0"]}]}
+{"basics":{"fullName":"","targetTitle":"","location":"","phone":"","email":""},"summary":"","skills":[""],"certifications":[{"name":"","issuer":"","year":""}],"experience":[{"jobTitle":"","employer":"","location":"","startDate":"","endDate":"","bullets":[""]}],"education":[{"credential":"","institution":"","location":"","year":""}],"additionalInformation":[""],"projects":[{"name":"","context":"","date":"","bullets":[""]}],"claimSources":[{"claimPath":"summary","sourceFactIds":["roles.0.bullets.0"]}]}
 
 Use empty arrays for unsupported optional sections. Every experience bullet must be supported by the structured intake or sourceResumeText.
-For every summary, skill, certification, experience bullet, education item, and additional-information item, add one claimSources entry. claimPath uses zero-based paths such as skills.0, certifications.0, experience.0.bullets.0, education.0, and additionalInformation.0. Cite one to eight IDs from VERIFIED FACT CATALOG. Never invent an ID and never cite a fact that does not support the claim. When a claim is preserved from the original upload because structured extraction did not capture it, cite the matching upload.raw.* fact ID.`;
+For every summary, skill, certification, experience bullet, education item, additional-information item, and project bullet, add one claimSources entry. claimPath uses zero-based paths such as skills.0, certifications.0, experience.0.bullets.0, education.0, additionalInformation.0, and projects.0.bullets.0. A project bullet cites at least one projects.N.* fact of that same project. Cite one to eight IDs from VERIFIED FACT CATALOG. Never invent an ID and never cite a fact that does not support the claim. When a claim is preserved from the original upload because structured extraction did not capture it, cite the matching upload.raw.* fact ID.`;
 }
 
 type ResumeAiProvider = "gemini" | "anthropic";
@@ -2965,6 +3068,19 @@ const GEMINI_RESUME_RESPONSE_SCHEMA = {
       },
     },
     additionalInformation: { type: "ARRAY", items: { type: "STRING" } },
+    projects: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["name", "bullets"],
+        properties: {
+          name: { type: "STRING" },
+          context: { type: "STRING" },
+          date: { type: "STRING" },
+          bullets: { type: "ARRAY", items: { type: "STRING" } },
+        },
+      },
+    },
     claimSources: {
       type: "ARRAY",
       items: {
@@ -3044,10 +3160,12 @@ function resumeUserPrompt(
   const compactIntake = JSON.stringify(compactModelValue(intake));
   const verifiedFacts = JSON.stringify(sourceFactCatalog(canonicalSourceRecord(intake, resume.title, resume.trade), correctionRequest));
   const systemProfile = resumeSystemProfile(resumeTrack(resume));
+  const source = canonicalSourceRecord(intake, resume.title, resume.trade);
+  const guidance = `CAREER STAGE:\n${stageGuidance(careerStage(intake, source.roles.length))}\n\nTRADE EMPHASIS:\n${tradeEmphasis(resume.trade)}`;
   if (correctionRequest) {
-    return `Revise the current resume using only the requested correction and original intake. Preserve accurate content not affected by the correction.\n\nRESUME SYSTEM:\n${systemProfile}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}\n\nCURRENT RESUME:\n${JSON.stringify(compactModelValue(prior))}\n\nCUSTOMER CORRECTION:\n${correctionRequest}`;
+    return `Revise the current resume using only the requested correction and original intake. Preserve accurate content not affected by the correction.\n\nRESUME SYSTEM:\n${systemProfile}\n\n${guidance}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}\n\nCURRENT RESUME:\n${JSON.stringify(compactModelValue(prior))}\n\nCUSTOMER CORRECTION:\n${correctionRequest}`;
   }
-  return `Create the resume from this verified intake.\n\nTRADE TRACK:\n${resume.trade}\n\nRESUME SYSTEM:\n${systemProfile}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}`;
+  return `Create the resume from this verified intake.\n\nTRADE TRACK:\n${resume.trade}\n\nRESUME SYSTEM:\n${systemProfile}\n\n${guidance}\n\nVERIFIED FACT CATALOG:\n${verifiedFacts}\n\nORIGINAL INTAKE:\n${compactIntake}\n\nTARGET JOB POSTING:\n${resume.target_job_posting ?? ""}`;
 }
 
 function parseModelResume(raw: string): unknown {
@@ -3339,7 +3457,8 @@ function validateModelResume(
     );
   }
   const source = canonicalSourceRecord(intake, resume.title, resume.trade);
-  let generated = mapResumeHeaderAndSkills(validation.resume, source, resume.trade, !correctionRequest);
+  // Filler words are removed before any check, so a clean draft is what gets validated and stored.
+  let generated = scrubResumeFiller(mapResumeHeaderAndSkills(validation.resume, source, resume.trade, !correctionRequest));
   let guardFlags = unsupportedNumbers(generated, intake, resume.title, correctionRequest);
   const initialGuardFlags = guardFlags;
   const firstIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest));
@@ -3576,7 +3695,7 @@ function recoverUploadedResume(resume: ResumeRecord): ResumeModelResult | null {
     },
     summary: source.narrativeFacts[0] || `${source.roles[0].jobTitle} with documented skilled trades experience.`,
     skills,
-    certifications: Array.from(new Set([...source.certifications, ...source.licenses]))
+    certifications: sourceCredentialList([...source.certifications, ...source.licenses])
       .map((name) => ({ name })),
     experience: source.roles.map((role) => ({
       jobTitle: role.jobTitle,
@@ -3883,6 +4002,7 @@ async function generateResume(
   const generationId = crypto.randomUUID();
   const newObjectKeys = generationObjectKeys(user.userId, resumeId, generationId);
   const configuredModel = resumeAiModel(env);
+  let gate: CriticalResumeGateResult | undefined;
   try {
     let generated: ResumeModelResult;
     try {
@@ -3900,6 +4020,15 @@ async function generateResume(
       }
       generated = recovered;
     }
+
+    // A rejected draft must never become a paid correction on retry. Validate
+    // before rendering or committing generated_json, inside the refund path.
+    gate = dependencies.finalResumeGate?.(generated.resume, JSON.parse(resume.intake_json), resume.title);
+    if (gate && !gate.ready) {
+      throw new ResumeGenerationError("QUALITY_GATE_FAILED", "Final resume check failed.", gate.issues);
+    }
+    const hardened = gate && JSON.stringify(gate.resume) !== JSON.stringify(generated.resume);
+    if (gate) generated.resume = { ...generated.resume, ...gate.resume };
 
     let docx: Uint8Array;
     let pdf: Uint8Array;
@@ -3968,6 +4097,7 @@ async function generateResume(
       runsTotal: RESUME_TOTAL_AI_RUNS,
       correctionsRemaining: entitlement ? Math.max(0, RESUME_TOTAL_AI_RUNS - runsUsed) : 0,
       previewUrl: `/api/resume-builder/resumes/${resumeId}/files/preview`,
+      ...(hardened && gate ? { qualityHardened: true, qualityScore: gate.score } : {}),
       sourceRecovery: generated.model === "verified-source-recovery",
       downloads: entitlement ? {
         pdf: `/api/resume-builder/resumes/${resumeId}/files/pdf`,
@@ -4004,6 +4134,15 @@ async function generateResume(
       ).bind(entitlement.entitlement_id));
     }
     await env.DB.batch(failureStatements);
+    if (gate && !gate.ready) {
+      return json({
+        ok: false, code: "QUALITY_GATE_FAILED", retryable: false, action: "return_to_intake",
+        paymentSafe: true, runConsumed: false, qualityScore: gate.score,
+        issues: gate.issues, missing: gate.issues,
+        intakeUrl: `${INTAKE_PATH}?resume_id=${encodeURIComponent(resumeId)}`,
+        message: "HUSTL3 BOT stopped this draft because it is not complete enough to show as a paid-quality preview. Review the intake and rebuild.",
+      }, 422);
+    }
     return json({
       ok: false,
       code: failure.code,
@@ -4188,6 +4327,7 @@ async function serveProtectedPreview(resume: ResumeRecord): Promise<Response> {
 
 const FUNNEL_EVENT_NAMES = new Set([
   "resume_builder_start",
+  "resume_start_v2",
   // Entry steps on the way to the email box (added Nov 11 2026). On the hub,
   // `resume_builder_start` only means the section scrolled into view.
   "resume_start_click",
@@ -4221,6 +4361,9 @@ const FUNNEL_METADATA_KEYS = new Set([
   "device",
   "auth_method",
   "step",
+  // Which intake the visitor used (added Dec 20 2026, ticket #462). Only the
+  // Interview session sends it; the Guided wizard's events are unchanged.
+  "intake_mode",
 ]);
 
 /** Allowed values per metadata key; keys not listed accept any short string. */
@@ -4228,6 +4371,7 @@ const FUNNEL_METADATA_VALUES: Record<string, ReadonlySet<string>> = {
   auth_method: new Set(["code", "magic_link"]),
   // Only the guest steps; must match the first four keys of WIZARD_STEPS.
   step: new Set(["trade", "experience", "field-value", "target-job"]),
+  intake_mode: new Set(["interview"]),
 };
 
 function funnelString(value: unknown, maxLength: number): string | null {
@@ -4316,6 +4460,27 @@ async function recordFunnelEvent(
     if (user && isSmokeTestEmail(user.email)) return json({ ok: true, recorded: false }, 202);
   }
 
+  // The canonical start is once per browser session across guest/signed-in
+  // intake. Atomically claim before optional GA delivery, even if a browser retry
+  // or simultaneous callbacks send twice. Legacy first-party rows are untouched.
+  let canonicalStartId: string | null = null;
+  if (eventName === "resume_start_v2") {
+    const sessionId = funnelString(payload.sessionId, 128);
+    const anonymousId = funnelString(payload.anonymousId, 128);
+    if (!sessionId || !anonymousId) return json({ ok: false, message: "Missing start identity." }, 400);
+    const eventId = crypto.randomUUID();
+    const result = await env.DB.prepare(
+      `INSERT INTO funnel_events (event_id, event_name, anonymous_id, user_id, resume_id, session_id, path, metadata, occurred_at)
+       SELECT ?, 'resume_start_v2', ?, NULL, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM funnel_events
+         WHERE event_name = 'resume_start_v2' AND session_id = ? AND anonymous_id = ?)`,
+    ).bind(eventId, anonymousId, funnelString(payload.resumeId, 128), sessionId,
+      funnelString(payload.path, 512), funnelMetadata(payload.metadata), new Date().toISOString(),
+      sessionId, anonymousId).run() as D1MutationResult;
+    if ((result.meta?.changes ?? 0) !== 1) return json({ ok: true, recorded: false }, 202);
+    canonicalStartId = eventId;
+  }
+
   if (GA4_FUNNEL_EVENTS.has(eventName)) {
     // Forward only when the event can join the visitor's existing GA session.
     // Without a session_id, GA4 opens a new session that has no page_view, which
@@ -4335,7 +4500,8 @@ async function recordFunnelEvent(
           context: dependencies.recoveryContext,
           config: env,
           fetchImpl: dependencies.ga4Fetch,
-          onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, event.name, result, httpStatus),
+          // Outcome and result use the same first-party name, even when the GA diagnostic name differs.
+          onResult: (result, httpStatus) => recordGa4DeliveryResult(env.DB, eventName, result, httpStatus),
         });
       }
     }
@@ -4345,6 +4511,7 @@ async function recordFunnelEvent(
     else await recorded;
   }
 
+  if (canonicalStartId) return json({ ok: true, eventId: canonicalStartId }, 201);
   if (!storeEvent) return json({ ok: true, recorded: false }, 202);
 
   // occurred_at is the server receive time. This endpoint is public, so a
@@ -4441,8 +4608,8 @@ export async function handleResumeBuilderRoute(
   try {
     if (pathname === "/api/resume-builder/funnel-events") return await recordFunnelEvent(request, env, dependencies);
     if (pathname === "/api/resume-builder/auth/request") return await requestMagicLink(request, env);
-    if (pathname === "/api/resume-builder/auth/confirm") return await confirmMagicLink(request, env);
-    if (pathname === "/api/resume-builder/auth/verify-code") return await verifyLoginCode(request, env);
+    if (pathname === "/api/resume-builder/auth/confirm") return await confirmMagicLink(request, env, dependencies);
+    if (pathname === "/api/resume-builder/auth/verify-code") return await verifyLoginCode(request, env, dependencies);
     if (pathname === "/api/resume-builder/auth/logout") return await logout(request, env);
     if (pathname === "/api/resume-builder/me") return await getCurrentUser(request, env);
     if (pathname === "/api/resume-builder/resume-import") return await importResume(request, env, dependencies);

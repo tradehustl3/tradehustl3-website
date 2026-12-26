@@ -14,7 +14,7 @@ April 2017 – December 2019
 Diagnosed compressors, motors, contactors, capacitors, transformers, and control boards.
 
 EDUCATION
-HVAC Technical Certificate — Atlanta Technical College
+HVAC Technical Certificate — Example Training School 1
 
 CERTIFICATIONS
 EPA 608 Universal

@@ -69,7 +69,7 @@ export function HomeTemplateCarousel({ className }: { className?: string }) {
   return (
     <figure className={`${styles.carousel} ${className ?? ""}`} role="region" aria-roledescription="carousel" aria-label="Resume style examples">
       <figcaption className={styles.caption}>
-        <strong>Resume styles &amp; cover letter</strong><span>Sample documents · Illustrative candidates</span>
+        <strong>Resume styles &amp; cover letter</strong><span>Sample Resume — For Demonstration Purposes Only</span>
       </figcaption>
 
       <div className={styles.bar}>

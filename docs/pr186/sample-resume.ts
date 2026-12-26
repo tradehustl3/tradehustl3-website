@@ -1,12 +1,31 @@
 import type { GeneratedResume } from '../../worker/resume-documents';
+import type { GeneratedCoverLetter } from '../../worker/cover-letter-documents';
+
+/** Public demonstration only. Never substitute a real customer's profile. */
+export const SAMPLE_RESUME_LABEL = 'Sample Resume — For Demonstration Purposes Only';
 export const sampleResume: GeneratedResume = {
-  basics: { fullName: 'Marcus Reed', targetTitle: 'HVAC Lead Technician', location: 'Atlanta, GA', phone: '(555) 010-0142', email: 'marcus.reed@example.com' },
-  summary: 'HVAC technician with 8 years of commercial and residential service experience. Diagnoses and repairs rooftop units, split systems, chillers, and boilers, and leads preventive maintenance. Holds EPA 608 Universal and OSHA 30.',
-  skills: ['Commercial RTU service', 'Chiller & boiler maintenance', 'Refrigerant recovery', 'Electrical troubleshooting', 'Preventive maintenance', 'BAS / controls', 'Brazing & soldering', 'Work order systems', 'Ductwork repair'],
-  certifications: [{ name: 'EPA 608 Universal' }, { name: 'OSHA 30' }, { name: 'NATE Core' }],
+  basics: { fullName: 'John Doe', targetTitle: 'HVAC Lead Technician', location: 'Example City, USA', phone: '202-555-0101', email: 'john.doe@example.com' },
+  summary: SAMPLE_RESUME_LABEL + '. Illustrative technician profile demonstrating service diagnostics, preventive maintenance and crew coordination.',
+  skills: ['HVAC Service', 'Electrical Troubleshooting', 'Preventive Maintenance', 'Refrigeration Systems', 'Multimeter Testing', 'Equipment Inspections', 'Work Orders', 'Safety Procedures'],
+  certifications: [{ name: 'EPA 608 Universal (illustrative)' }, { name: 'OSHA 30 (illustrative)' }],
   experience: [
-    { jobTitle: 'Lead HVAC Technician', employer: 'Ridgeway Mechanical', location: 'Atlanta, GA', startDate: 'Mar 2021', endDate: 'Present', scope: 'two-person service crew · commercial accounts', bullets: ['Diagnose and repair rooftop units, split systems, and chillers across commercial accounts.', 'Lead a two-person crew on scheduled preventive maintenance routes.', 'Train apprentices on refrigerant handling, brazing, and lockout/tagout.', 'Close work orders in the service app with parts, readings, and next steps.'] },
-    { jobTitle: 'HVAC Service Technician', employer: 'Brightline Comfort Services', location: 'Marietta, GA', startDate: 'Jun 2017', endDate: 'Feb 2021', bullets: ['Installed and serviced residential heat pumps, furnaces, and thermostats.', 'Performed refrigerant recovery and charging to manufacturer specifications.', 'Explained repair options to homeowners and documented approvals.'] },
+    { jobTitle: 'HVAC Lead Technician', employer: 'Example Mechanical (fictional)', location: 'Example City, USA', startDate: '2022', endDate: 'Present', bullets: ['Coordinate service assignments for an illustrative small crew.', 'Diagnose equipment faults and document completed repairs.', 'Demonstrate safe servicing and maintenance procedures.'] },
+    { jobTitle: 'HVAC Technician', employer: 'Example Building Services (fictional)', location: 'Example City, USA', startDate: '2019', endDate: '2022', bullets: ['Perform preventive maintenance and equipment inspections.', 'Read wiring diagrams and troubleshoot system components.'] },
   ],
-  education: [{ credential: 'HVAC Technology Diploma', institution: 'Atlanta Technical College', location: 'Atlanta, GA', year: '2017' }], additionalInformation: [],
+  education: [{ credential: 'HVAC Technical Certificate (illustrative)', institution: 'Example Technical School (fictional)', location: 'Example City, USA', year: '2019' }],
+  additionalInformation: [],
+};
+
+export const sampleCoverLetter: GeneratedCoverLetter = {
+  basics: sampleResume.basics,
+  date: 'October 3, 2026',
+  companyName: 'Example Hiring Company (fictional)',
+  targetJobTitle: 'HVAC Lead Technician',
+  salutation: 'Dear Hiring Manager,',
+  paragraphs: [
+    SAMPLE_RESUME_LABEL + '. This matching cover letter uses a fictional candidate and illustrative experience.',
+    'I am applying for an illustrative HVAC Lead Technician position. My example experience includes equipment diagnostics, service documentation, and preventive maintenance.',
+    'I welcome an opportunity to discuss how the skills shown in this example could support a service team.',
+  ],
+  closing: 'Sincerely,',
 };

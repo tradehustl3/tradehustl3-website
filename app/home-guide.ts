@@ -1,21 +1,33 @@
 import manifest from "./home-product-photos.json";
-// Specific homepage selections requested by the owner. The manifest documents sources, not third-party licensing.
-const photos: Record<
-  string,
-  (typeof manifest)[keyof typeof manifest] | undefined
-> = manifest;
+// Specific homepage selections requested by the owner. The manifest documents
+// where each photo came from; a source is not a licence. Only entries with a
+// recorded `permission` (who granted website use, and when) may be published.
+type ManifestPhoto = {
+  src: string;
+  width: number;
+  height: number;
+  source: string;
+  permission?: string;
+};
+const photos: Record<string, ManifestPhoto | undefined> = manifest;
+
+/** A manifest photo the homepage may publish: it must carry a written-permission record. */
+export function clearedManifestPhoto(asin: string): ManifestPhoto | undefined {
+  const photo = photos[asin];
+  return photo?.permission?.trim() ? photo : undefined;
+}
 import {
   AMAZON_DISCLOSURE,
   amazonProductUrl,
-  approvedPicks,
+  homepageApprovedPicks,
   picksFor,
   toolStorePath,
   TOOL_STORE_TRADES,
   TOOL_TIERS,
 } from "./tools/tool-catalog";
 export function homeGuide() {
-  const selected = approvedPicks().map((p) => {
-    const photo = photos[p.asin];
+  const selected = homepageApprovedPicks().map((p) => {
+    const photo = clearedManifestPhoto(p.asin);
     return {
       ...p,
       image:

@@ -1,3 +1,4 @@
+import { ResourceFooter } from "../../resources/resource-chrome";
 import type { Metadata } from "next";
 import { FlowSteps } from "../flow-steps";
 import { ResumeBuilderHeader } from "../resume-builder-header";
@@ -10,10 +11,13 @@ export const metadata: Metadata = {
 
 export default function PaymentConfirmedPage() {
   return (
-    <main data-th3-page="" className="rb-page rb-flow-page">
-      <ResumeBuilderHeader />
-      <FlowSteps current={4} />
-      <section className="rb-centered-stage"><PaymentStatus /></section>
-    </main>
+    <>
+      <main data-th3-page="" className="rb-page rb-flow-page">
+        <ResumeBuilderHeader />
+        <FlowSteps current={4} />
+        <section className="rb-centered-stage"><PaymentStatus /></section>
+      </main>
+      <ResourceFooter />
+    </>
   );
 }

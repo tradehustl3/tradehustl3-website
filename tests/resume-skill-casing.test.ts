@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { presentableSkill, presentableSkills } from "../worker/resume-skill-casing";
 import { createResumeDocx, createResumePdf } from "../worker/resume-documents";
 import { defaultStyle } from "../worker/resume-templates";
-import { sampleResume } from "../docs/pr186/sample-resume";
+import { sampleResume } from "./helpers/legacy-render-fixture";
 
 test("all-caps skills are re-cased; trade acronyms and codes stay uppercase", () => {
   assert.equal(presentableSkill("FACILITIES OPERATIONS"), "Facilities Operations");

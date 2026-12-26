@@ -40,3 +40,6 @@ yarn-error.log*
 /outputs/
 /work/
 *.tsbuildinfo
+
+# Local Cloudflare secrets (never commit)
+.dev.vars*

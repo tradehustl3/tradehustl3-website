@@ -15,18 +15,23 @@ import { CONTENT_SECURITY_POLICY } from "./content-security-policy";
 import { malformedUrlTarget } from "./malformed-url";
 import { withPublicAssetCache } from "./public-asset-cache";
 import { handleProgramInquiry } from "./book-program-inquiry";
+import { HELP_CHAT_ROUTE, handleHelpChat, type HelpChatEnv } from "./help-chat";
+import { INTERVIEW_COACH_ROUTE, handleInterviewCoach, type InterviewCoachEnv } from "./interview-coach";
 import { PROGRAM_INQUIRY_ROUTE } from "../app/book/program-inquiry-options";
 import { BOOK_SAMPLE_OPEN_LABEL, BOOK_SAMPLE_READER_PATH } from "../app/book/sample-links";
 import { bookSenderEmail, resumeSenderEmail, updatesSenderEmail, type SenderEnv } from "./sender-addresses";
 import { DeliveryHeldError, deliveryError, enqueueDeliveryJob, releaseHeldDeliveryJobs, runDeliveryRetries, type DeliveryJob, type DeliveryJobKind } from "./delivery-queue";
 import { campaignsConfigured, campaignsMode, campaignsRoutes, subscribeToCampaigns, type CampaignsResult, type ZohoCampaignsEnv } from "./zoho-campaigns";
 import { deliverResumeRecovery } from "./resume-recovery";
+import { performQueuedResumePurchaseEmail } from "./resume-purchase-email";
 import { runResumeFileAudit } from "./resume-file-audit";
 import { resolveRequestId, resolveVersionedAlias, withApiContract } from "./api-contract";
 import { consumeRateLimit } from "./rate-limit";
+import { recordBookSampleGa4Lead } from "./ga4-book-sample-lead";
+import { ga4LeadOfferForInterest, recordAcceptedGa4Lead } from "./ga4-lead";
 import { performCrmSync, queueCrmSync, splitName, type ZohoCrmEnv } from "./zoho-crm";
 
-interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, ZohoCampaignsEnv, SenderEnv {
+interface Env extends MailEnv, ResumeBuilderEnv, EbookStripeEnv, ZohoCrmEnv, ZohoCampaignsEnv, SenderEnv, HelpChatEnv, InterviewCoachEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   BOOKS?: R2Bucket;
@@ -408,6 +413,10 @@ async function performLeadDelivery(env: Env, job: DeliveryJob): Promise<void> {
     if (outcome === "not_configured") throw new Error("Resume recovery webhook is not configured.");
     return;
   }
+  if (job.kind === "resume_purchase_email") {
+    await performQueuedResumePurchaseEmail(env, job);
+    return;
+  }
   if (job.kind === "zoho_crm_sync") {
     await performCrmSync(env, payload);
     return;
@@ -431,7 +440,7 @@ export async function runLeadDeliveryRetries(env: Env): Promise<void> {
   });
 }
 
-async function subscribe(request: Request, env: Env): Promise<Response> {
+async function subscribe(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (request.method !== "POST") {
     return new Response("Method Not Allowed", {
       status: 405,
@@ -482,6 +491,11 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
          source = excluded.source,
          status = 'active'`,
     ).bind(email, interest, source).run();
+
+    // The request is stored, so it is an accepted lead whatever email delivery does next.
+    await recordAcceptedGa4Lead(request, env, ctx, {
+      email, offer: ga4LeadOfferForInterest(interest), analyticsConsent: body.analyticsConsent,
+    });
 
     const marketingRequested = body.marketingConsent !== false;
     let confirmationRequired = false;
@@ -557,6 +571,9 @@ async function subscribe(request: Request, env: Env): Promise<Response> {
         }));
         emailQueued = await queueLeadDelivery(env, email, "book_sample_email", {}, error);
       }
+      // The sample is durably accepted and accessible even when email is queued.
+      // Marketing opt-in is separate from optional analytics. Fail closed on analytics only.
+      await recordBookSampleGa4Lead(request, env, ctx, email, body.analyticsConsent);
       return jsonResponse({
         ok: true,
         message: `${emailDelivered
@@ -721,6 +738,19 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
     return withSecurityHeaders(Response.redirect(target.toString(), 308), url.pathname);
   }
 
+  // Before the Resume Builder routes: the Coach is its own route with its own limits (#459).
+  if (url.pathname === INTERVIEW_COACH_ROUTE) {
+    return withSecurityHeaders(await handleInterviewCoach(request, env, {
+      checkRateLimit: (bucket, limit, windowSeconds) => checkRateLimit(env, bucket, limit, windowSeconds),
+      sha256Hex,
+      requestIp,
+      readJsonBody,
+      requestId,
+      // Fixed reason codes only: nothing a Customer typed is ever logged.
+      logEvent: (event, severity, details) => console.warn(operationalEvent("ai_generation", event, severity, details)),
+    }), url.pathname);
+  }
+
   const resumeBuilderResponse = await handleResumeBuilderRoute(request, env, { recoveryContext: ctx, requestId });
   if (resumeBuilderResponse) return withSecurityHeaders(resumeBuilderResponse, url.pathname);
 
@@ -750,7 +780,7 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
   }
 
   if (url.pathname === "/api/subscribe") {
-    return withSecurityHeaders(await subscribe(request, env), url.pathname);
+    return withSecurityHeaders(await subscribe(request, env, ctx), url.pathname);
   }
 
   if (url.pathname === PROGRAM_INQUIRY_ROUTE) {
@@ -766,6 +796,9 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
       },
       queueContactSync: (email, payload, error) => queueLeadDelivery(env, email, "campaigns_contact", payload, error),
       logEvent: (event, severity, details) => console.error(operationalEvent("auth_email", event, severity, details as Record<string, string | number | boolean | null>)),
+      recordLead: (inquiry, analyticsConsent) => recordAcceptedGa4Lead(request, env, ctx, {
+        email: inquiry.email, offer: "school_program_inquiry", analyticsConsent,
+      }),
       queueCrmLead: (inquiry) => {
         const { firstName, lastName } = splitName(inquiry.contactName);
         return queueCrmSync(env.DB, env, {
@@ -785,6 +818,18 @@ async function routeRequest(request: Request, env: Env, ctx: ExecutionContext, u
           ].filter(Boolean).join(" "),
         });
       },
+    }), url.pathname);
+  }
+
+  if (url.pathname === HELP_CHAT_ROUTE) {
+    return withSecurityHeaders(await handleHelpChat(request, env, {
+      checkRateLimit: (bucket, limit, windowSeconds) => checkRateLimit(env, bucket, limit, windowSeconds),
+      sha256Hex,
+      requestIp,
+      readJsonBody,
+      requestId,
+      // Fixed reason codes only: nothing a visitor typed is ever logged.
+      logEvent: (event, severity, details) => console.warn(operationalEvent("ai_generation", event, severity, details)),
     }), url.pathname);
   }
 

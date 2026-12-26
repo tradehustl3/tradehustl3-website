@@ -1,6 +1,7 @@
 import { sendTransactional } from "./transactional-email";
 import { bookSenderEmail, type SenderEnv } from "./sender-addresses";
 import { queueCrmSync, type ZohoCrmEnv } from "./zoho-crm";
+import { claimGa4Purchase } from "./ga4-purchase-ledger";
 /** Stripe checkout/refund webhook handling and private eBook delivery. */
 export interface EbookStripeEnv extends ZohoCrmEnv, SenderEnv {
   DB: D1Database;
@@ -324,6 +325,8 @@ async function fulfillPaidEbookSession(session: Record<string, unknown>, env: Eb
 
     // First stored confirmation only (Stripe retries hit INSERT OR IGNORE): one Zoho CRM Deal per order.
     if (inserted?.meta?.changes === 1) {
+      // The Stripe payment link carries no GA identity, so eBook sales cannot reach GA4 yet.
+      await claimGa4Purchase(env.DB, sessionId, "ebook", "no_ga_identity");
       await queueCrmSync(env.DB, env, {
         type: "purchase",
         product: "ebook",

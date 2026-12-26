@@ -26,7 +26,7 @@ import { ResumeBuilderStartAnalytics, ResumeStartClickAnalytics } from './resume
 import './resume-builder/rb-foundation.css';
 import styles from './home-traffic-director.module.css';
 import fi from './home-first-impression.module.css';
-import { HOME_DESCRIPTION, HOME_TITLE, HUB_OG_IMAGE, SITE_NAME } from './site';
+import { HOME_DESCRIPTION, HOME_TITLE, HUB_OG_IMAGE, SITE_NAME, SITE_URL, SITE_DESCRIPTION } from './site';
 
 
 export const metadata: Metadata = {
@@ -114,6 +114,40 @@ function tradeRedirect(params: Record<string, string | string[] | undefined>): s
   return suffix ? `${tradePageHref(track)}?${suffix}` : tradePageHref(track);
 }
 
+const homeSchema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#resume-builder`,
+      name: "TRADE HUSTL3 Resume Builder",
+      url: `${SITE_URL}/#resume-start`,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      offers: {
+        "@type": "Offer",
+        price: "9.99",
+        priceCurrency: "USD",
+        availability: "https://schema.org/InStock",
+      },
+      provider: { "@id": `${SITE_URL}/#organization` },
+    },
+
+    {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/#webpage`,
+      url: SITE_URL,
+      name: HOME_TITLE,
+      description: HOME_DESCRIPTION,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#organization` },
+      inLanguage: "en-US",
+    },
+
+  ],
+};
+
 export default async function Home({ searchParams }: { searchParams: SearchParams }) {
   // Older links, ads and emails use /?trade=<slug>. Each trade now has a page of
   // its own, so send them there instead of to a page that lists every trade.
@@ -122,6 +156,7 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
 
   return (
     <main className={`${manrope.variable} ${styles.page} ${hubStyles.hubPage}`}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema).replace(/</g, "\\u003c") }} />
       <CtaAnalytics stickyLayout="hub" />
       <RevealHashTarget />
       {/* Hub visits count as a builder start only once the start section is on screen. */}

@@ -2,248 +2,248 @@
   "about": "Sitemap <lastmod> dates, one per page, tied to a fingerprint of the page's visible text. tests/sitemap-lastmod.test.mjs fails when a page's wording changes without a new date. Update with `npm run sitemap:refresh` (or `-- --keep-date` for a typo fix); do not edit dates by hand.",
   "pages": {
     "/": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "92fc90fa8a3038bf"
+      "lastModified": "2026-12-25",
+      "fingerprint": "08fee0c1a2a07964"
     },
     "/book": {
       "lastModified": "2026-12-14",
-      "fingerprint": "0157c96fc9525182"
+      "fingerprint": "a3bcf709db6ffa45"
     },
     "/book/refund-policy": {
       "lastModified": "2026-10-22",
-      "fingerprint": "0fd5eb342c6b7dc7"
+      "fingerprint": "71eac69475bdd81d"
     },
     "/book/sample": {
       "lastModified": "2026-11-11",
-      "fingerprint": "5cd6d696c4b4e4f6"
+      "fingerprint": "6340b9d5375b5de6"
     },
     "/contact": {
       "lastModified": "2026-10-22",
-      "fingerprint": "da4c97a2f89f3bfb"
+      "fingerprint": "3ddaed096b0c42be"
     },
     "/data-deletion": {
       "lastModified": "2026-10-22",
-      "fingerprint": "d53cfb193d7f2d70"
+      "fingerprint": "c4a6202c4c8c11d5"
     },
     "/educators": {
       "lastModified": "2026-12-14",
-      "fingerprint": "3dcab96d45800ff2"
+      "fingerprint": "c60a6f90979fff90"
     },
     "/help": {
       "lastModified": "2026-12-16",
-      "fingerprint": "6c2e9a8c5b504d2b"
+      "fingerprint": "a02cdd4aece66541"
     },
     "/join": {
       "lastModified": "2026-11-22",
-      "fingerprint": "e16318fefe0baa55"
+      "fingerprint": "266bedcf647a5380"
     },
     "/pathways/construction": {
       "lastModified": "2026-12-14",
-      "fingerprint": "9fb7078666241f99"
+      "fingerprint": "df5546630f760a21"
     },
     "/pathways/electrical": {
       "lastModified": "2026-12-14",
-      "fingerprint": "46959826f3186d4c"
+      "fingerprint": "a62a4c0a5a098c3d"
     },
     "/pathways/facilities-maintenance": {
       "lastModified": "2026-12-14",
-      "fingerprint": "0a14508d18257000"
+      "fingerprint": "e870240c6bf676d7"
     },
     "/pathways/hvac": {
       "lastModified": "2026-12-14",
-      "fingerprint": "26d37af2279d06c6"
+      "fingerprint": "7790fe9d1100b98e"
     },
     "/pathways/plumbing": {
       "lastModified": "2026-12-14",
-      "fingerprint": "be6d2ad46cb726b7"
+      "fingerprint": "85036dd2886b820f"
     },
     "/pathways/welding": {
       "lastModified": "2026-12-14",
-      "fingerprint": "bea553786b152d10"
+      "fingerprint": "8122d8739b7c9270"
     },
     "/privacy": {
-      "lastModified": "2026-12-16",
-      "fingerprint": "4e84b90200636f67"
+      "lastModified": "2026-12-25",
+      "fingerprint": "987f93f2607ef4b8"
     },
     "/resources": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "efb1bba91913772e"
+      "lastModified": "2026-12-25",
+      "fingerprint": "dcef09f1f6426e4c"
     },
     "/resources/certifications": {
       "lastModified": "2026-12-14",
-      "fingerprint": "dcc1950bd907a091"
+      "fingerprint": "1caea584355b4139"
     },
     "/resources/certifications/aerial-lift-operator": {
       "lastModified": "2026-12-14",
-      "fingerprint": "987d15ab3b234f5a"
+      "fingerprint": "7a63c39cb955816a"
     },
     "/resources/certifications/aws-certified-welder": {
       "lastModified": "2026-12-10",
-      "fingerprint": "5b3c64bae89a056c"
+      "fingerprint": "d6504171632cfe6d"
     },
     "/resources/certifications/camt": {
       "lastModified": "2026-12-10",
-      "fingerprint": "1817b440ffd6718b"
+      "fingerprint": "c66d55d3e16a350b"
     },
     "/resources/certifications/cco-rigger": {
       "lastModified": "2026-12-14",
-      "fingerprint": "89eef6cdfbb6b36e"
+      "fingerprint": "a2169de3386c6fb4"
     },
     "/resources/certifications/cdl": {
       "lastModified": "2026-12-10",
-      "fingerprint": "b8c32b56691bb69e"
+      "fingerprint": "2fd99e54bb7a33d1"
     },
     "/resources/certifications/confined-space-entry": {
       "lastModified": "2026-12-14",
-      "fingerprint": "899c93b4f827864e"
+      "fingerprint": "6a8f1206a6734079"
     },
     "/resources/certifications/epa-608": {
       "lastModified": "2026-12-10",
-      "fingerprint": "01d95af71d38010b"
+      "fingerprint": "eeefcf0f7659bdbd"
     },
     "/resources/certifications/epa-609": {
       "lastModified": "2026-12-10",
-      "fingerprint": "c4ddd558c83ec3ce"
+      "fingerprint": "d05693ba8e44a3f8"
     },
     "/resources/certifications/first-aid-cpr": {
       "lastModified": "2026-12-14",
-      "fingerprint": "e9e16dde61e253ca"
+      "fingerprint": "7cdef46ca83ed62b"
     },
     "/resources/certifications/forklift-operator": {
       "lastModified": "2026-12-10",
-      "fingerprint": "250371bbc98c392e"
+      "fingerprint": "88e44ba1665a856f"
     },
     "/resources/certifications/georgia-trade-licenses": {
       "lastModified": "2026-12-14",
-      "fingerprint": "2258da935927d838"
+      "fingerprint": "5314235241d1cb52"
     },
     "/resources/certifications/nate": {
       "lastModified": "2026-12-14",
-      "fingerprint": "c49755363e42eaf0"
+      "fingerprint": "b47574d466e1032c"
     },
     "/resources/certifications/nccer": {
       "lastModified": "2026-12-14",
-      "fingerprint": "9a342fb2b7463f83"
+      "fingerprint": "0972f68bcdeca613"
     },
     "/resources/certifications/osha-outreach-10-30": {
       "lastModified": "2026-12-10",
-      "fingerprint": "c095dd2eb315a43e"
+      "fingerprint": "ed2bc39bae4eecfd"
     },
     "/resume-builder/ai-disclosure": {
-      "lastModified": "2026-10-22",
-      "fingerprint": "ea2a9c3f5d3d4e70"
+      "lastModified": "2026-12-20",
+      "fingerprint": "c96afc82688cf3cb"
     },
     "/resume-builder/automotive-diesel-fleet-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "63e3e90bcc2dfb34"
+      "lastModified": "2026-12-25",
+      "fingerprint": "7d6f5a4f3e871b42"
     },
     "/resume-builder/commercial-driving-transportation": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "be4678bf3481233d"
+      "lastModified": "2026-12-25",
+      "fingerprint": "18671f32103870cf"
     },
     "/resume-builder/construction-carpentry": {
       "lastModified": "2026-12-14",
-      "fingerprint": "0be6058dfa148f8b"
+      "fingerprint": "0024be3996ff0c38"
     },
     "/resume-builder/electrician": {
       "lastModified": "2026-12-14",
-      "fingerprint": "73b8355a693773c7"
+      "fingerprint": "d6ba877892ef4c04"
     },
     "/resume-builder/facilities-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "4de149ed2fc6e4b8"
+      "lastModified": "2026-12-25",
+      "fingerprint": "8f807407421e2aea"
     },
     "/resume-builder/general-labor": {
       "lastModified": "2026-12-14",
-      "fingerprint": "606e67205efaedaf"
+      "fingerprint": "7baac18f80251905"
     },
     "/resume-builder/heavy-equipment-operator": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "f493486ec1668c67"
+      "lastModified": "2026-12-25",
+      "fingerprint": "4841728a8c54fdb5"
     },
     "/resume-builder/hvac": {
       "lastModified": "2026-12-14",
-      "fingerprint": "c3384611f5bee863"
+      "fingerprint": "bbef53663061263d"
     },
     "/resume-builder/industrial-warehouse-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "572d3e0bdbc92f7f"
+      "lastModified": "2026-12-25",
+      "fingerprint": "f8aea45af9f0c504"
     },
     "/resume-builder/landscaping-grounds-maintenance": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "ef8550c872991c3b"
+      "lastModified": "2026-12-25",
+      "fingerprint": "bb359c7741fd1018"
     },
     "/resume-builder/plumbing": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "4e72e372f5fb2ada"
+      "lastModified": "2026-12-25",
+      "fingerprint": "52f6cd5437dde3e5"
     },
     "/resume-builder/refund-policy": {
       "lastModified": "2026-10-22",
-      "fingerprint": "60fd7aedcdf8065f"
+      "fingerprint": "1a679e7c2a4fa65c"
     },
     "/resume-builder/roofing-exterior-trades": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "a4701f6bc287cae3"
+      "lastModified": "2026-12-25",
+      "fingerprint": "719966e03169aabd"
     },
     "/resume-builder/warehouse-logistics-material-handling": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "93f30b4062f17524"
+      "lastModified": "2026-12-25",
+      "fingerprint": "2821353fe6419690"
     },
     "/resume-builder/welding-fabrication": {
       "lastModified": "2026-12-14",
-      "fingerprint": "c926835e283fff4a"
+      "fingerprint": "f28f7fcf4b8b6e02"
     },
     "/resume-examples": {
-      "lastModified": "2026-12-14",
-      "fingerprint": "3954858b1786b814"
+      "lastModified": "2026-12-25",
+      "fingerprint": "f36b8febc0584df7"
     },
     "/resume-examples/maintenance-resume-tips": {
-      "lastModified": "2026-11-24",
-      "fingerprint": "d5e747fd8efc6a03"
+      "lastModified": "2026-12-25",
+      "fingerprint": "05274b3f7bf91819"
     },
     "/resume-examples/skilled-trades": {
-      "lastModified": "2026-10-14",
-      "fingerprint": "0781bf4e071d944b"
+      "lastModified": "2026-12-25",
+      "fingerprint": "7a0a2b2b1e7763e5"
     },
     "/start-here": {
       "lastModified": "2026-12-14",
-      "fingerprint": "cbf5ca8ec7655158"
+      "fingerprint": "7e15acbc04e628ad"
     },
     "/start-here/already-in-the-field": {
       "lastModified": "2026-12-11",
-      "fingerprint": "63cadeb15532f36c"
+      "fingerprint": "6dcf52a3a7a63278"
     },
     "/start-here/changing-careers": {
       "lastModified": "2026-12-11",
-      "fingerprint": "41e8e85861049eed"
+      "fingerprint": "2ee37d7227e6644a"
     },
     "/start-here/in-school": {
       "lastModified": "2026-12-14",
-      "fingerprint": "6107cc5dcc2c256c"
+      "fingerprint": "e7759fbb526c7bde"
     },
     "/start-here/lane-finder": {
       "lastModified": "2026-12-13",
-      "fingerprint": "7f537f48898e50a9"
+      "fingerprint": "26c6bd986a4eb0da"
     },
     "/start-here/new-to-the-trades": {
       "lastModified": "2026-12-11",
-      "fingerprint": "cd1d682ea087f694"
+      "fingerprint": "8fc56a20cb416dc2"
     },
     "/start-here/ready-to-lead": {
       "lastModified": "2026-12-14",
-      "fingerprint": "f65803683f3bc550"
+      "fingerprint": "4dcf5911644fdff5"
     },
     "/terms": {
       "lastModified": "2026-10-22",
-      "fingerprint": "b703327cc1ed223c"
+      "fingerprint": "a95714e630a86bdd"
     },
     "/tools": {
-      "lastModified": "2026-12-11",
-      "fingerprint": "f0b1947180aa641d"
+      "lastModified": "2026-12-24",
+      "fingerprint": "afeff552ab6ea96a"
     },
     "/top-10-trades": {
       "lastModified": "2026-12-14",
-      "fingerprint": "47ee6321fbdd2d02"
+      "fingerprint": "b22e59b02d513ba7"
     }
   }
 }

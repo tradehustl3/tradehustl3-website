@@ -114,8 +114,8 @@ export const ROOFING_LANDING: TradeLandingContent = {
     kicker: "/ FILL-IN ROOFER RESUME",
     heading: "ROOFER RESUME EXAMPLE",
     intro: "A clean layout to follow. Bracketed text is instruction, not a real person's work history.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "COMMERCIAL / RESIDENTIAL ROOFER",
     sections: [
       { label: "Professional summary", body: "Roofer with [years] installing and repairing [systems] on [building types]. Experienced in [detail work] and daily fall-protection setup." },

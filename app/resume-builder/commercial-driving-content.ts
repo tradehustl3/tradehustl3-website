@@ -114,8 +114,8 @@ export const COMMERCIAL_DRIVING_LANDING: TradeLandingContent = {
     kicker: "/ FILL-IN DRIVER RESUME",
     heading: "CDL DRIVER RESUME EXAMPLE",
     intro: "A clean layout to follow. Bracketed text is instruction, not a real person's driving history.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "CLASS A CDL DRIVER",
     sections: [
       { label: "Professional summary", body: "[Class] CDL driver with [years or miles] on [route type] routes. Experienced with [equipment] and [freight or passengers]. [Endorsements] current." },

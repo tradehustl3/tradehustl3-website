@@ -1,4 +1,4 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import { brandText } from "../brand-text";
 import Image from "next/image";
 import { CtaAnalytics } from "../cta-analytics";
@@ -66,11 +66,13 @@ function CompleteResumeExample({ content }: { content: TradeLandingContent }) {
       <header className={styles.sectionHeader}>
         <p className="rb-kicker">{example.kicker}</p>
         <h2 id="resume-example-title">{example.heading}</h2>
+        <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
         <p>{example.intro}</p>
       </header>
       <div className={styles.resumeExampleGrid}>
         <article className={styles.resumeSample} aria-label="Fill-in resume example">
           <header>
+            <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
             <strong>{example.name}</strong>
             <p>{example.contact}</p>
             <h3>{example.targetTitle}</h3>
@@ -295,13 +297,10 @@ export function TradeLandingPage({ content }: { content: TradeLandingContent }) 
         </div>
       </section>
 
-      <SiteSignature />
-      <footer data-th3-footer="" className="rb-footer">
-        <strong>TRADE <i className="brand-hustl3">HUSTL3</i></strong><p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.</p>
-        <div className="rb-footer-links"><a href={intakeWizardHref(content.trade)}>Resume Builder</a><a href="/top-10-trades">Top 10 Trades</a>
-          <a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-          <a href="/resume-builder/refund-policy">Refunds</a><a href="/contact">Support</a></div>
-      </footer>
+      <ResourceFooter builderHref={intakeWizardHref(content.trade)}>
+        <a href="/top-10-trades">Top 10 Trades</a>
+        <a href="/resume-builder/refund-policy">Refunds</a>
+      </ResourceFooter>
     </main>
   );
 }

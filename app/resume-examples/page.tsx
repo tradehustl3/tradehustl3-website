@@ -1,6 +1,5 @@
-import { SiteSignature } from "../site-signature";
+import { ResourceFooter } from "../resources/resource-chrome";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { BUILDER_START_HREF } from "../resume-builder/trade-preselect";
 import { CtaAnalytics } from "../cta-analytics";
@@ -141,6 +140,7 @@ export default function ResumeExamplesCatalogPage() {
               See 7 detailed examples
             </Link>
           </div>
+          <p>Sample Resume — For Demonstration Purposes Only</p>
           <p className={styles.priceNote}>$0 to build and preview · $9.99 one-time to unlock · No subscription</p>
         </div>
         <aside className={styles.heroManifest} aria-label="Catalog counting standard">
@@ -192,18 +192,10 @@ export default function ResumeExamplesCatalogPage() {
         </Link>
       </section>
 
-      <SiteSignature />
-      <footer data-th3-footer="" className={styles.footer}>
-        <div><Image src="/optimized/trade-hustl3-logo.webp" alt="TRADE HUSTL3" width={48} height={48} /><strong>TRADE <i className="brand-hustl3">HUSTL3</i> LLC</strong></div>
-        <p>BUILT BY <i className="brand-hustl3">HUSTL3</i>. BACKED BY TRADES.<br />Atlanta, Georgia · <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a></p>
-        <nav aria-label="Footer links">
-          <Link href="/">Home</Link>
-          <Link href={BUILDER_START_HREF}>Resume Builder</Link>
-          <Link href="/top-10-trades">Top 10 Trades</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-        </nav>
-      </footer>
+      <ResourceFooter builderHref={BUILDER_START_HREF}>
+        <a href="mailto:support@tradehustl3.com">support@tradehustl3.com</a>
+        <Link href="/top-10-trades">Top 10 Trades</Link>
+      </ResourceFooter>
     </main>
   );
 }

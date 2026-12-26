@@ -34,8 +34,9 @@ test("every site footer's text links are finger-sized on phones", () => {
   assert.ok(block, "globals.css has a phone rule for footer links");
   assert.ok(fingerSized(block, "[data-th3-footer] nav a[href]"));
   assert.match(block, /\[data-th3-footer\] \.rb-footer-links a\[href\]/);
+  assert.match(read("app/resources/resource-chrome.tsx"), /<footer data-th3-footer=""/);
   for (const page of ["app/top-10-trades/page.tsx", "app/book/sample/page.tsx", "app/resume-builder/trade-landing.tsx"]) {
-    assert.match(read(page), /<footer data-th3-footer=""/, `${page} footer keeps the data-th3-footer marker`);
+    assert.match(read(page), /<ResourceFooter\b/, `${page} uses the marked shared footer`);
   }
 });
 

@@ -4,6 +4,7 @@ export type SignupPayload = {
   email: FormDataEntryValue | string | null;
   interest: FormDataEntryValue | string | null;
   marketingConsent?: boolean;
+  analyticsConsent?: boolean;
   utm_source?: FormDataEntryValue | string | null;
   utm_medium?: FormDataEntryValue | string | null;
   utm_campaign?: FormDataEntryValue | string | null;

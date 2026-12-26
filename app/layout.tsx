@@ -12,7 +12,7 @@ import { MetaCampaignViewTracker } from "./meta-view-content";
 import { AUTHOR_PORTRAIT } from "./author-portrait";
 import { FooterEnhancements } from "./footer-enhancements";
 import { HelpBot } from "./help/help-bot";
-import { BRAND_DESCRIPTION, BRAND_LOGO_512, HOME_DESCRIPTION, HOME_TITLE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./site";
+import { BRAND_DESCRIPTION, BRAND_LOGO_512, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./site";
 
 const display = Anton({
   weight: "400",
@@ -145,23 +145,6 @@ const structuredData = {
     },
 
     {
-      "@type": "WebApplication",
-      "@id": `${SITE_URL}/#resume-builder`,
-      name: "TRADE HUSTL3 Resume Builder",
-      url: `${SITE_URL}/#resume-start`,
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Web",
-      description: SITE_DESCRIPTION,
-      offers: {
-        "@type": "Offer",
-        price: "9.99",
-        priceCurrency: "USD",
-        availability: "https://schema.org/InStock",
-      },
-      provider: { "@id": `${SITE_URL}/#organization` },
-    },
-
-    {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       url: SITE_URL,
@@ -172,17 +155,6 @@ const structuredData = {
         "@id": `${SITE_URL}/#organization`,
       },
 
-      inLanguage: "en-US",
-    },
-
-    {
-      "@type": "WebPage",
-      "@id": `${SITE_URL}/#webpage`,
-      url: SITE_URL,
-      name: HOME_TITLE,
-      description: HOME_DESCRIPTION,
-      isPartOf: { "@id": `${SITE_URL}/#website` },
-      about: { "@id": `${SITE_URL}/#organization` },
       inLanguage: "en-US",
     },
 

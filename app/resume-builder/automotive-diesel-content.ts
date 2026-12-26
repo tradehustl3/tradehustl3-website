@@ -114,8 +114,8 @@ export const AUTOMOTIVE_DIESEL_LANDING: TradeLandingContent = {
     kicker: "/ FILL-IN TECHNICIAN RESUME",
     heading: "DIESEL MECHANIC RESUME EXAMPLE",
     intro: "A clean layout to follow. Bracketed text is instruction, not a real person's work history.",
-    name: "[Your name]",
-    contact: "[City, State] · [Phone] · [Professional email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "DIESEL / FLEET MAINTENANCE TECHNICIAN",
     sections: [
       { label: "Professional summary", body: "Diesel technician with [years] maintaining [unit types] for [fleet, dealer, or shop]. Experienced in [systems] and [diagnostic platform]. Holds [ASE areas] and [CDL class]." },

@@ -142,9 +142,11 @@ function CanvasPdfPreview({ src, title, onRetry }: { src: string; title: string;
         <span aria-live="polite">{Math.round(zoom * 100)}%</span>
         <button type="button" aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom(value => Math.min(3, value + 0.25))}>+</button>
         <button type="button" onClick={() => setZoom(1)}>Fit to width</button>
-        <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setCurrentPage(value => value - 1)}>←</button>
-        <span aria-live="polite">{currentPage} / {pageCount || '…'}</span>
-        <button type="button" aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(value => value + 1)}>→</button>
+        {pageCount > 1 ? (<>
+          <button type="button" aria-label="Previous page" disabled={currentPage <= 1} onClick={() => setCurrentPage(value => value - 1)}>←</button>
+          <span aria-live="polite">{currentPage} / {pageCount || '…'}</span>
+          <button type="button" aria-label="Next page" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(value => value + 1)}>→</button>
+        </>) : null}
       </div>
       <div className="rb-pdf-pages" ref={pagesRef} role="group" aria-label={title} aria-busy={loading}>
         {loading ? <p className="rb-pdf-status" role="status">Loading your protected preview…</p> : null}

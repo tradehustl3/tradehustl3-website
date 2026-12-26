@@ -1,0 +1,184 @@
+{
+  "version": "TH3-ECGF v1.0",
+  "owner_basis": "Role-based routing per bridge AGENT_ROLE_MAP.md, not formal appointments",
+  "controls": [
+    {
+      "id": "ECGF-SEO-001",
+      "name": "Public search discoverability",
+      "owner": "A02",
+      "verification": "Check public response codes, crawl access and Search Console visibility",
+      "remediation": "Restore reachable public links and request a fresh inspection.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-01",
+        "LOCAL-03"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841367+00:00"
+    },
+    {
+      "id": "ECGF-SEO-002",
+      "name": "Sitemap integrity",
+      "owner": "A02",
+      "verification": "Compare unique loc values with route inventory and modification dates",
+      "remediation": "Refresh the sitemap fingerprint inventory and retest XML.",
+      "status": "pass",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-01"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841384+00:00"
+    },
+    {
+      "id": "ECGF-SEO-003",
+      "name": "Indexing directive governance",
+      "owner": "A02",
+      "verification": "Check canonical, robots meta and HTTP directives",
+      "remediation": "Fix conflicting public directives and verify private exclusions.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:51:50.521063+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "additional_evidence": [
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-02"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841387+00:00"
+    },
+    {
+      "id": "ECGF-AEO-001",
+      "name": "Answer-ready content",
+      "owner": "A03",
+      "verification": "Review visible answers and trade-specific guidance",
+      "remediation": "Add concise supported answers and relevant internal links.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:50:18.210528+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#pages",
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-03"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841391+00:00"
+    },
+    {
+      "id": "ECGF-AEO-002",
+      "name": "Source attribution",
+      "owner": "A03",
+      "verification": "Match credential claims to issuers, reviewers and check dates",
+      "remediation": "Reverify unresolved claims with the editorial reviewer.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:50:18.210532+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#pages",
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-05"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841393+00:00"
+    },
+    {
+      "id": "ECGF-AEO-003",
+      "name": "Structured data validity",
+      "owner": "A02",
+      "verification": "Parse schema graphs and compare fields with rendered pages",
+      "remediation": "Derive JSON-LD from visible content and retest templates.",
+      "status": "pass",
+      "executed_at": "2026-12-19T21:53:33.481539+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#post-release",
+      "additional_evidence": [
+        "production-2026-12-19.json",
+        "production-2026-12-16.json",
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-04"
+      ],
+      "reviewed_at": "2026-12-19T22:05:00+00:00"
+    },
+    {
+      "id": "ECGF-AEO-004",
+      "name": "Verified AI crawler access",
+      "owner": "A07",
+      "verification": "Check trusted edge timestamps, paths, HTTP status and published IP ranges",
+      "remediation": "Investigate blocked genuine requests separately from simulations.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210538+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-07"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841396+00:00"
+    },
+    {
+      "id": "ECGF-AEO-005",
+      "name": "Cross-engine citation monitoring",
+      "owner": "A02",
+      "verification": "Run benchmark cohorts on multiple engines and compare citations",
+      "remediation": "Review unsupported claims and repeat identical prompts.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210543+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#benchmark",
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-09"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841398+00:00"
+    },
+    {
+      "id": "ECGF-DAT-001",
+      "name": "Acquisition attribution integrity",
+      "owner": "A08",
+      "verification": "Reconcile channel groups, hosts, test windows and event identifiers",
+      "remediation": "Correct tagging and deduplicate confirmed repeat events.",
+      "status": "blocked",
+      "executed_at": "2026-12-16T14:50:18.210546+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "additional_evidence": [
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-08"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841399+00:00"
+    },
+    {
+      "id": "ECGF-DAT-002",
+      "name": "Reporting evidence availability",
+      "owner": "A08",
+      "verification": "Validate reporting reads and A02 and A08 contract handoffs",
+      "remediation": "Restore existing read access and replay in staging.",
+      "status": "partial",
+      "executed_at": "2026-12-16T14:50:18.210549+00:00",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "additional_evidence": [
+        "AUDIT_EVIDENCE.md#bridge",
+        "READINESS-2026-12-16.md"
+      ],
+      "legacy_ids": [
+        "LOCAL-06",
+        "LOCAL-10"
+      ],
+      "reviewed_at": "2026-12-16T15:16:44.841401+00:00"
+    }
+  ]
+}

@@ -19,7 +19,6 @@ import {
 import { LABOR_MARKET_FACTS, LABOR_MARKET_PERIOD, formatCount, formatPay } from "./labor-market";
 import { ResourceFooter, ResourceHeader } from "./resource-chrome";
 import { TradeCredentialBadge } from "./trade-credential-badge";
-import { ToolRail } from "../tool-silhouettes";
 import styles from "./resources.module.css";
 
 const PAGE_PATH = "/resources";
@@ -80,12 +79,12 @@ export default function ResourceCenterPage() {
   const featured = FEATURED_CREDENTIALS.map((slug) => credentialBySlug(slug)).filter((record) => record !== undefined);
 
   return (
-    <main data-th3-page="" className={`${styles.page} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
+    <main data-th3-page="" className={`${styles.page} ${styles.resourceHub} ${homeDisplayFont.variable} ${homeBodyFont.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CtaAnalytics />
       <ResourceHeader current="resources" />
 
-      <section className={styles.hero} aria-labelledby="page-title">
+      <section className={styles.hubHero} aria-labelledby="page-title">
         <div className={styles.heroInner}>
           <p className={styles.kicker}>TRADE <i className="brand-hustl3">HUSTL3</i> RESOURCE CENTER · FREE TO USE</p>
           <h1 id="page-title" className={styles.h1}>Know your trade. <span>Build your future.</span></h1>
@@ -101,7 +100,6 @@ export default function ResourceCenterPage() {
           </dl>
         </div>
       </section>
-      <ToolRail />
       <section className={styles.section} aria-labelledby="trade-start-title">
         <h2 id="trade-start-title" className={styles.h2}>How do I get into the skilled trades?</h2>
         <p className={styles.body}>Pick a trade, compare paid apprenticeships and helper jobs with local training programs, and check which credentials your state and employer require. If you’re weighing what to buy, start with the <Link href="/tools">free tool checklist</Link> and confirm what your school or employer supplies first.</p>
@@ -112,7 +110,7 @@ export default function ResourceCenterPage() {
           <div>
             <p className={`${styles.kicker} ${styles.kickerRed}`}>BROWSE BY TRADE</p>
             <h2 id="trades-title" className={styles.h2}>{TRADE_CAREER_FAMILIES.length} trade families</h2>
-            <p className={styles.body}>See the job titles in each trade and the credentials that go with it.</p>
+            <p className={styles.body}>Choose a trade to explore job titles and credentials. Requirements vary by role and location.</p>
           </div>
           <Link className={styles.textLink} href="/resume-examples">See all {CATALOG_METRICS.mappedRoles} job titles →</Link>
         </div>
@@ -127,8 +125,8 @@ export default function ResourceCenterPage() {
                 data-destination={`/resume-examples#${family.slug}`}
                 data-item={family.slug}
               >
-                <TradeCredentialBadge tradeSlug={family.slug} />
                 <span className={styles.tradeName}>{family.name}</span>
+                <TradeCredentialBadge tradeSlug={family.slug} />
                 <span className={styles.tradeDesc}>{family.description}</span>
                 <span className={styles.pills}>
                   <span className={styles.pill}>{family.roles.length} job titles</span>
@@ -237,16 +235,6 @@ export default function ResourceCenterPage() {
           </Link>
         </div>
       </div>
-
-      <section className={styles.section} aria-labelledby="standards-title">
-        <h2 id="standards-title" className={styles.h2}>How we keep this accurate</h2>
-        <div className={styles.standards}>
-          <div><strong>Official sources</strong>Every requirement links to the agency or issuer that sets it.</div>
-          <div><strong>Dated checks</strong>Each guide shows when it was last checked.</div>
-          <div><strong>Requirement vs. advice</strong>Resume tips are labeled as our career advice, not official rules.</div>
-          <div><strong>Independent</strong>Partners and sponsors never edit guide content.</div>
-        </div>
-      </section>
 
       <ResourceFooter />
     </main>

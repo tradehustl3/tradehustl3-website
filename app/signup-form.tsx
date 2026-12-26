@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createMetaLeadTracker } from "./meta-pixel";
 import { submitSignup } from "./signup-request";
+import { ga4TrackingAllowed } from "./ga4-qa-session";
 
 const interests = [
   "The TRADE HUSTL3 Book",
@@ -22,12 +23,13 @@ type AnalyticsWindow = Window & {
 };
 
 function trackEvent(eventName: string, parameters: Record<string, string>) {
-  (window as AnalyticsWindow).gtag?.("event", eventName, parameters);
+  if (ga4TrackingAllowed()) (window as AnalyticsWindow).gtag?.("event", eventName, parameters);
 }
 
 export function SignupForm({ mode = "general" }: { mode?: "general" | "sample" }) {
   const formRef = useRef<HTMLFormElement>(null);
   const hasTrackedFormStart = useRef(false);
+  const hasTrackedNewsletterSignup = useRef(false);
   const isSubmitting = useRef(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -82,11 +84,12 @@ export function SignupForm({ mode = "general" }: { mode?: "general" | "sample" }
       setStatus("success");
       setMessage(result.message || "You're on the TRADE HUSTL3 list.");
       setSampleUrl(result.sampleUrl || "");
-      trackEvent(isSample ? "generate_lead" : "sign_up", {
-        form_name: formName,
-        lead_source: String(form.get("utm_source") || "direct"),
-        campaign: String(form.get("utm_campaign") || "none"),
-      });
+      // submitSignup already invokes the sample's accepted-lead tracker.
+      // An email-list signup is not a verified Resume Builder account.
+      if (!isSample && !hasTrackedNewsletterSignup.current) {
+        hasTrackedNewsletterSignup.current = true;
+        trackEvent("newsletter_signup", { form_name: formName });
+      }
       formElement.reset();
     } catch (error) {
       setStatus("error");

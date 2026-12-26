@@ -16,8 +16,11 @@ import type { ExperienceLevel, TradeTrack } from "../trade-content";
  * Persisted intake JSON shape version (`meta.schemaVersion`), independent of
  * `meta.wizardVersion` (the wizard UI revision). See docs/resume-intake-schema.md.
  * An intake without the field is version 0 and has the same shape as version 1.
+ * Version 2 adds the optional `meta.intakeMode` (ticket #464). Version 3 adds the
+ * optional top-level `projects` and `honors` for first-job seekers. 0 to 3 read
+ * alike: an intake without them simply has none.
  */
-export const INTAKE_SCHEMA_VERSION = 1;
+export const INTAKE_SCHEMA_VERSION = 3;
 
 /**
  * Wizard UI revision written to `meta.wizardVersion`. Version 5 (Dec 2026)
@@ -65,10 +68,29 @@ export type RoleEntry = {
   measurable: string;
 };
 
+/**
+ * A school, shop, capstone, home or community project the customer did. Every
+ * value is theirs; the resume names the project, place and date exactly as given.
+ */
+export type ProjectEntry = {
+  name: string;
+  context: string;
+  date: string;
+  details: string;
+  tools: string;
+};
+
+export const MAX_PROJECTS = 4;
+
 export type WizardData = {
   confirmedFields?: Record<string, ConfirmedValue>;
   roleOrigins?: Record<string, RoleEntry>;
   sourceProvenance: "guided_intake" | "upload";
+  /**
+   * Set when the answers came from an Interview session (ticket #464), saved as
+   * `meta.intakeMode`. The server still reads such an intake as a guided intake.
+   */
+  intakeMode?: "interview";
   sourceResumeText: string;
   trade: TradeTrack | "";
   experienceLevel: ExperienceLevel | "";
@@ -85,10 +107,37 @@ export type WizardData = {
     safety: string[];
   };
   education: string;
+  /** Honors, awards, class rank or GPA, in the customer's words. */
+  honors: string;
+  projects: ProjectEntry[];
   additionalDetails: string;
   targetJob: { title: string; company: string; location: string; posting: string };
   lastStep: number;
 };
+
+export function emptyProject(): ProjectEntry {
+  return { name: "", context: "", date: "", details: "", tools: "" };
+}
+
+/** Customers just starting out: no paid experience yet, or less than a year. */
+export function isStartingOut(level: string): boolean {
+  return level === "No paid experience yet" || level === "Less than 1 year";
+}
+
+/** What a listed project still needs before Continue. Empty rows are ignored. */
+export function projectErrors(projects: ProjectEntry[]): string[] {
+  const listed = projects.filter(projectHasContent);
+  const errors: string[] = [];
+  if (listed.some((project) => !project.name.trim())) errors.push("Give each project you added a short name.");
+  if (listed.some((project) => project.details.trim().split(/\s+/).filter(Boolean).length < 3)) {
+    errors.push("Say what you did on each project in a few words.");
+  }
+  return errors;
+}
+
+export function projectHasContent(project: ProjectEntry): boolean {
+  return Boolean(project.name.trim() || project.context.trim() || project.date.trim() || project.details.trim() || project.tools.trim());
+}
 
 export function emptyRole(): RoleEntry {
   return {
@@ -128,6 +177,8 @@ export function emptyWizardData(): WizardData {
       safety: [],
     },
     education: "",
+    honors: "",
+    projects: [],
     additionalDetails: "",
     targetJob: { title: "", company: "", location: "", posting: "" },
     lastStep: 0,
@@ -179,6 +230,16 @@ export function fieldValueHasContent(fieldValue: WizardData["fieldValue"]): bool
     || fieldValue.equipmentSystems.length || fieldValue.technicalSkills.length
     || fieldValue.software.length || fieldValue.safety.length,
   );
+}
+
+/** The body the draft save sends (POST/PUT /api/resume-builder/resumes). Shared by the wizard and the interview. */
+export function draftBody(data: WizardData, email: string) {
+  return {
+    trade: data.trade,
+    title: data.targetJob.title.trim() || (data.trade ? `${data.trade} Resume` : ""),
+    targetJobPosting: data.targetJob.posting.trim(),
+    intake: toIntake(data, email),
+  };
 }
 
 /** Build the intake JSON payload (legacy-compatible + structured). */
@@ -249,6 +310,15 @@ export function toIntake(data: WizardData, accountEmail: string): Record<string,
     },
     experience,
     education: data.education.trim(),
+    honors: data.honors.trim(),
+    // Empty rows are not saved, the same as jobs.
+    projects: data.projects.filter(projectHasContent).map((project) => ({
+      name: project.name.trim(),
+      context: project.context.trim(),
+      date: project.date.trim(),
+      details: project.details.trim(),
+      tools: project.tools.trim(),
+    })),
     additionalDetails: data.additionalDetails.trim(),
     sourceResumeText: data.sourceProvenance === "upload" ? data.sourceResumeText.trim() : "",
     targetJob: {
@@ -265,6 +335,7 @@ export function toIntake(data: WizardData, accountEmail: string): Record<string,
       roleOrigins: rekey(Object.fromEntries(Object.entries(data.roleOrigins ?? {}).map(([index, role]) => [`roles.${index}`, role]))),
       lastStep: data.lastStep,
       source: data.sourceProvenance,
+      ...(data.intakeMode === "interview" ? { intakeMode: "interview" } : {}),
       importedResume: data.sourceProvenance === "upload",
       sourceResumePreserved: data.sourceProvenance === "upload" && Boolean(data.sourceResumeText.trim()),
     },
@@ -301,6 +372,7 @@ export function fromIntake(
     ? "upload"
     : "guided_intake";
   data.sourceResumeText = data.sourceProvenance === "upload" ? asString(root.sourceResumeText) : "";
+  if (meta.intakeMode === "interview") data.intakeMode = "interview";
 
   data.trade = (fallback.trade || "") as WizardData["trade"];
   data.experienceLevel = asString(career.yearsExperience) as WizardData["experienceLevel"];
@@ -312,6 +384,18 @@ export function fromIntake(
   };
   data.summaryNotes = asString(career.summaryNotes);
   data.education = asString(root.education);
+  data.honors = asString(root.honors);
+  data.projects = (Array.isArray(root.projects) ? root.projects : []).slice(0, MAX_PROJECTS).flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const project = item as Record<string, unknown>;
+    return [{
+      name: asString(project.name),
+      context: asString(project.context),
+      date: asString(project.date),
+      details: asString(project.details),
+      tools: asString(project.tools),
+    }];
+  });
   data.additionalDetails = asString(root.additionalDetails);
   data.targetJob = {
     title: asString(targetJob.title) || fallback.title || "",

@@ -9,7 +9,7 @@ import {
   ACCENTS, BODY_SIZES, FONTS, FONT_FAMILIES, SPACINGS, TEXT_SIZES, TEMPLATE_KEYS,
   defaultStyle, isCareerTrack, normalizeTemplate, storedStyle, trackForTemplate, validStylePatch, type TemplateKey,
 } from '../worker/resume-templates';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 import { sqliteD1, seedSession, TEST_SESSION } from './helpers/sqlite-d1';
 
 // Premier (shown to customers as "Executive"), Blueprint, Technical and Sidebar are
@@ -66,8 +66,8 @@ test('every design-only look renders every customization as readable, ATS-safe P
       assert.ok(item.y >= 47, `${theme}: text below bottom margin`);
     }
     const text = joined(items);
-    assert.match(text, /Marcus Reed/);
-    assert.ok(text.indexOf('Ridgeway Mechanical') < text.indexOf('Brightline Comfort Services'), `${theme}: experience reading order`);
+    assert.match(text, /John Doe/);
+    assert.ok(text.indexOf('Example Employer 1') < text.indexOf('Example Employer 2'), `${theme}: experience reading order`);
     for (const skill of sampleResume.skills) assert.ok(compact(text).includes(compact(skill)), `${theme}/${font}/${textSize}/${spacing}/${accent}: missing source skill ${skill}`);
     for (const credential of sampleResume.certifications) assert.ok(compact(text).includes(compact(credential.name)), `${theme}: missing credential ${credential.name}`);
     assert.ok(items.some(item => Math.abs(item.height - BODY_SIZES[textSize]) < .01), 'selected body size is rendered');
@@ -87,9 +87,9 @@ test('every design-only look renders every customization as readable, ATS-safe P
 test('Executive sets contact beside the name, labels in a left column, and experience first', async () => {
   const items = await pdfItems(await createResumePdf(sampleResume, false, 'premier', 'plain', defaultStyle('premier')));
   const exact = (text: string) => items.find(item => item.str.trim() === text)!;
-  const name = items.find(item => item.str.includes('Marcus Reed'))!;
+  const name = items.find(item => item.str.includes('John Doe'))!;
   assert.equal(Math.round(name.x), 48, 'left-aligned name');
-  const email = exact('marcus.reed@example.com');
+  const email = exact('john.doe@example.com');
   assert.ok(email && Math.abs(email.x + email.width - 564) < 1.5, 'contact right-aligned to the margin');
   assert.ok(exact('Atlanta, GA') && Math.abs(exact('Atlanta, GA').y - name.y) < 6, 'contact starts on the name line');
   // Standard section labels sit in the left column; their content starts at the column.
@@ -101,7 +101,7 @@ test('Executive sets contact beside the name, labels in a left column, and exper
   const job = exact('Lead HVAC Technician');
   assert.equal(Math.round(job.x), 48 + 128, 'content starts at the label column');
   assert.ok(Math.abs(items.find(entry => entry.str.replace(/\s/g, '') === 'EXPERIENCE')!.y - job.y) < 0.5, 'label shares the first line of its section');
-  assert.ok(items.some(item => /Ridgeway Mechanical, Atlanta, GA · Mar 2021 – Present/.test(item.str)), 'one italic line with employer, place and dates');
+  assert.ok(items.some(item => /Example Employer 1, Atlanta, GA · Mar 2021 – Present/.test(item.str)), 'one italic line with employer, place and dates');
   const text = compact(joined(items));
   let previous = -1;
   for (const label of ['SUMMARY', 'EXPERIENCE', 'CERTIFICATIONS', 'EDUCATION', 'SKILLS']) {
@@ -126,14 +126,14 @@ test('Executive stacks the contact under the title when it would not fit beside 
   assert.ok(line, 'contact drawn as one line');
   assert.equal(Math.round(line.x), 48);
   const xml = await (await JSZip.loadAsync(await createResumeDocx(long, 'premier', 'plain', defaultStyle('premier')))).file('word/document.xml')!.async('string');
-  assert.match(xml, /Atlanta, GA \| \(555\) 010-0142 \| maximiliano/, 'DOCX makes the same choice');
+  assert.ok(xml.includes(`<w:t xml:space="preserve">${[long.basics.location, long.basics.phone, long.basics.email].join(' | ')}</w:t>`), 'DOCX makes the same choice');
 });
 
 test('Blueprint draws a header panel with contact at the right, a credential strip, marker headings and three skill columns', async () => {
   const pdf = await createResumePdf(sampleResume, false, 'blueprint', 'plain', defaultStyle('blueprint'));
   const items = await pdfItems(pdf);
   const exact = (text: string) => items.find(item => item.str.trim() === text)!;
-  const email = exact('marcus.reed@example.com');
+  const email = exact('john.doe@example.com');
   assert.ok(email && Math.abs(email.x + email.width - 564) < 1.5, 'contact right-aligned in the panel');
   // Credentials sit on one strip line, each drawn as its own text, after the label.
   const label = exact('CERTIFICATIONS');
@@ -187,7 +187,7 @@ test('design-only looks keep the writing track: headings follow the track, never
     }
     assert.doesNotMatch(plain, /Scope:/, 'presentation never adds scope lines');
     // Legacy callers with no v2 style still get the v2 layout for these looks.
-    assert.ok(compact(joined(await pdfItems(await createResumePdf(sampleResume, false, theme)))).includes('MarcusReed'));
+    assert.ok(compact(joined(await pdfItems(await createResumePdf(sampleResume, false, theme)))).includes('JohnDoe'));
     assert.ok((await createResumeDocx(sampleResume, theme)).byteLength > 0);
   }
 });

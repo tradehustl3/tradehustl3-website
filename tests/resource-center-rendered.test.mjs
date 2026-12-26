@@ -43,6 +43,33 @@ test("/resources renders the hub with trades, credentials, and sourced BLS data"
   assert.match(html, /href="\/resume-examples#automotive-diesel-fleet-maintenance"/);
   assert.equal((html.match(/role="img" aria-label="Key credential: /g) ?? []).length, 14, "one key-credential badge per trade");
   assert.match(html, /aria-label="Key credential: EPA Section 608 Technician Certification \(Certification, Federal rule\)"/);
+  const gallery = html.slice(html.indexOf('id="trades-title"'), html.indexOf('id="cred-title"'));
+  assert.equal((gallery.match(/<img\b/g) ?? []).length, 14);
+  const pairs = [
+    ["hvac-refrigeration", "/credentials/epa-608.webp", "EPA 608 Universal card example", "EPA 608"],
+    ["electrical-low-voltage", "/trade-landings/electrician-worksite.webp", "Commercial electrical panel", "State electrical license"],
+    ["plumbing-pipefitting", "/credentials/georgia-plumbing.webp", "Georgia plumbing license example", "State plumbing license"],
+    ["construction-carpentry", "/trade-landings/construction-carpenter-framing-worksite.webp", "Residential framing tools", "OSHA 10 / 30"],
+    ["facilities-property-apartment-maintenance", "/trade-landings/facilities-maintenance-worksite.webp", "Facilities maintenance equipment", "EPA 608"],
+    ["welding-fabrication-machining", "/trade-landings/welding-female-pink-helmet-worksite.webp", "Steel fabrication in a welding shop", "AWS Certified Welder"],
+    ["general-labor-trade-helpers", "/trade-landings/general-labor-traffic-control-worksite.webp", "Work zone traffic control", "OSHA 10"],
+    ["commercial-driving-transportation", "/credentials/cdl.webp", "Class A commercial license example", "CDL Class A / B"],
+    ["warehouse-logistics-material-handling", "/credentials/forklift-tdi-example.webp", "Forklift credential example · Texas DWC", "Forklift operator"],
+    ["industrial-warehouse-maintenance", "/credentials/loto-nps-example.webp", "Lockout/Tagout training certificate example · NPS", "Lockout / Tagout"],
+    ["landscaping-grounds-maintenance", "/trade-icons/arborist.svg", "Tree care and arboriculture", "ISA Certified Arborist"],
+    ["roadwork-paving-concrete-heavy-equipment", "/trade-landings/heavy-equipment-crane-hvac-hero.webp", "Heavy equipment crane lift", "CDL Class A / B"],
+    ["roofing-exterior-trades", "/trade-icons/roofing.svg", "Roof shingles and roofline", "OSHA 10 / 30"],
+    ["automotive-diesel-fleet-maintenance", "/trade-icons/engine.svg", "Engine service and diagnostics", "ASE Certified"],
+  ];
+  const cards = gallery.match(/<a\b[^>]*data-item="[^"]+"[^>]*>[\s\S]*?<\/a>/g) ?? [];
+  assert.equal(cards.length, pairs.length);
+  for (const [slug, image, caption, credential] of pairs) {
+    const card = cards.find((item) => item.includes(`data-item="${slug}"`));
+    assert.ok(card?.includes(`href="/resume-examples#${slug}"`), slug);
+    assert.ok(card.includes(image), `${slug} image`);
+    assert.ok(card.includes(caption), `${slug} caption`);
+    assert.ok(card.includes(`>${credential}<`), `${slug} credential`);
+  }
   assert.match(html, /587,000/);
   assert.match(html, /https:\/\/www\.bls\.gov\/ooh\/construction-and-extraction\//);
   assert.match(html, /should not be added together/);

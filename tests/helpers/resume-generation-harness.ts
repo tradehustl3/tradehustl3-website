@@ -5,8 +5,8 @@ import type { GeneratedResume } from "../../worker/resume-documents";
 const sessionCookie = "tradehustl3_resume_session=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const encoder = new TextEncoder();
 
-function harness(savedIntake: Record<string, unknown>, title: string, trade: string) {
-  const state = { status: "draft", generatedJson: null as string | null };
+export function harness(savedIntake: Record<string, unknown>, title: string, trade: string) {
+  const state = { status: "draft", track: "plain", generatedJson: null as string | null };
   const objects = new Map<string, Uint8Array>();
   function statement(sql: string, values: unknown[]) {
     return {
@@ -21,6 +21,7 @@ function harness(savedIntake: Record<string, unknown>, title: string, trade: str
             title,
             intake_json: JSON.stringify(savedIntake),
             generated_json: state.generatedJson,
+            generation_track: state.track,
             target_job_posting: null,
             status: state.status,
             theme: "plain",
@@ -45,6 +46,8 @@ function harness(savedIntake: Record<string, unknown>, title: string, trade: str
     },
     async batch(statements: Array<{ sql: string; values: unknown[] }>) {
       for (const item of statements) {
+        if (/UPDATE resumes SET status = \?/i.test(item.sql)) state.status = String(item.values[0]);
+        if (/generated_json = \?, generation_track = \?/i.test(item.sql)) state.track = String(item.values[1]);
         if (/UPDATE resumes SET generated_json/i.test(item.sql)) {
           state.generatedJson = String(item.values[0]);
           state.status = "ready";

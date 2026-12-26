@@ -45,7 +45,7 @@ test("GA4 purchase is sent only from the verified Stripe webhook, never from the
 
 test("browser funnel tracking never calls gtag directly (prevents drops and double counting)", () => {
   assert.doesNotMatch(analytics, /gtag\(/);
-  assert.match(analytics, /analyticsConsent:\s*optionalTrackingAllowed\(\)/);
+  assert.match(analytics, /analyticsConsent:\s*ga4TrackingAllowed\(\)/);
 });
 
 test("funnel observers are mounted on the actual Resume Builder stages", () => {

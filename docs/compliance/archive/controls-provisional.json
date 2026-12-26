@@ -1,0 +1,95 @@
+{
+  "mapping": "provisional, assessment unavailable",
+  "controls": [
+    {
+      "id": "LOCAL-01",
+      "owner": "Web engineering",
+      "verification": "Compare robots groups and sitemap to public inventory",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "partial",
+      "remediation": "Restore crawl access and regenerate sitemap from public routes."
+    },
+    {
+      "id": "LOCAL-02",
+      "owner": "Web engineering",
+      "verification": "Check direct 200, self canonical and indexing headers",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Correct route metadata or redirects and rerun the crawl."
+    },
+    {
+      "id": "LOCAL-03",
+      "owner": "Editorial",
+      "verification": "Inspect resource, pathway, tools and resume templates",
+      "evidence": "AUDIT_EVIDENCE.md#pages",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "partial",
+      "remediation": "Repair missing links and reconcile page lists against the catalog."
+    },
+    {
+      "id": "LOCAL-04",
+      "owner": "Web engineering",
+      "verification": "Parse JSON-LD and compare FAQ, headline and price to HTML",
+      "evidence": "AUDIT_EVIDENCE.md#http",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Render schema and text from the same fields and verify in browser."
+    },
+    {
+      "id": "LOCAL-05",
+      "owner": "Editorial",
+      "verification": "Reconcile record counts, sources, reviewer and date",
+      "evidence": "AUDIT_EVIDENCE.md#pages",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "partial",
+      "remediation": "Recheck issuer requirements with reviewer before updating dates."
+    },
+    {
+      "id": "LOCAL-06",
+      "owner": "Analytics",
+      "verification": "Read GSC, GA4 and Cloudflare for matching dates",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Restore existing read scopes and rerun private collector."
+    },
+    {
+      "id": "LOCAL-07",
+      "owner": "Operations",
+      "verification": "Match trusted edge client IP and user agent to dated ranges",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Obtain edge logs and isolate synthetic requests."
+    },
+    {
+      "id": "LOCAL-08",
+      "owner": "Analytics",
+      "verification": "Segment Unassigned sessions and reconcile unique purchase events",
+      "evidence": "AUDIT_EVIDENCE.md#reports",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Correct UTM mappings, isolate test hosts and deduplicate by transaction."
+    },
+    {
+      "id": "LOCAL-09",
+      "owner": "Search lead",
+      "verification": "Run both fixed query groups and score citations",
+      "evidence": "AUDIT_EVIDENCE.md#benchmark",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "blocked",
+      "remediation": "Review incorrect claims against sources and repeat with same settings."
+    },
+    {
+      "id": "LOCAL-10",
+      "owner": "Automation engineering",
+      "verification": "Validate A02 input and A08 fragment with native validators",
+      "evidence": "AUDIT_EVIDENCE.md#bridge",
+      "executed_at": "2026-12-16T14:46:24.546968+00:00",
+      "status": "partial",
+      "remediation": "Verify live versions and attach evidence in staging before activation."
+    }
+  ]
+}
