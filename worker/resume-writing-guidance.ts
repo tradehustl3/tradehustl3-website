@@ -34,6 +34,9 @@ const ENTRY_GUIDANCE = `ENTRY LEVEL (the customer is new to paid trade work)
 - Summary: name the target trade and what they bring now, from their facts: training or school program, hands-on labs, helper or apprentice work, credentials in hand, tools they have used, and reliability shown in past jobs.
 - Lead with what is strongest in their facts: training and credentials first when they have no trade jobs; trade helper work first when they do.
 - Past jobs outside the trades stay, written for skills an employer in this trade values and that their own wording supports (safety habits, physical work, equipment they ran, schedules kept, customer contact).
+- Projects they described (school shop, capstone, lab, home or community work) are their proof of skill: write each as tight, specific bullets from their own details and tools, in projects, never as a job.
+- Side jobs and paid gigs they listed are real work experience. Keep the title and setting they gave; do not dress a gig up as a company job.
+- Honors and awards they gave (class rank, GPA, attendance, competition results) are worth naming once in the summary when they are strong, and again in additionalInformation, worded exactly as given.
 - Never pad. A short, honest one-page resume beats a long one.`;
 
 const ESTABLISHED_GUIDANCE = `EXPERIENCED OR CHANGING TRADES
@@ -121,6 +124,7 @@ export function scrubResumeFiller(resume: GeneratedResume): GeneratedResume {
     skills: resume.skills.filter((skill) => !FILLER_CLAUSE.test(skill) && !/^(?:hard[- ]?working|passionate|dynamic|results[- ]driven)$/i.test(skill.trim())),
     experience: resume.experience.map((role) => ({ ...role, bullets: role.bullets.map(clean).filter(Boolean) })),
     additionalInformation: resume.additionalInformation.map(clean).filter(Boolean),
+    ...(resume.projects ? { projects: resume.projects.map((project) => ({ ...project, bullets: project.bullets.map(clean).filter(Boolean) })) } : {}),
   };
 }
 

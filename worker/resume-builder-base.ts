@@ -37,7 +37,7 @@ import { careerStage, scrubResumeFiller, stageGuidance, tradeEmphasis } from "./
 import { serverUploadReview } from "./resume-upload-requirements";
 import { INTAKE_SCHEMA_VERSION, intakeSchemaVersion } from "../app/resume-builder/intake/wizard-data";
 import { createResumeDocx, createResumePdf, GeneratedResume, ResumeTheme } from "./resume-documents";
-import { lockedBulletCount, readableBulletKeys } from "./resume-preview-lock";
+import { lockedBulletCount, previewBulletJobs, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
 import { resumeSenderEmail } from "./sender-addresses";
@@ -237,7 +237,8 @@ type NumericGuardSection =
   | "work history"
   | "work dates"
   | "education"
-  | "additional information";
+  | "additional information"
+  | "projects";
 
 export type UnsupportedNumericClaim = {
   section: NumericGuardSection;
@@ -376,6 +377,7 @@ function draftShape(parsed: unknown): Record<string, number | boolean> {
       && ((job as Record<string, unknown>).bullets as unknown[]).length > 0).length,
     education: count(root.education),
     additionalInformation: count(root.additionalInformation),
+    projects: count(root.projects),
     claimSources: count(root.claimSources),
   };
 }
@@ -1498,7 +1500,8 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
   const qualityScore = scoreResume(generatedResume, source);
   // Unpaid customers get the same lock as the watermarked preview: AI-written
   // wording for locked bullets never leaves the server before purchase.
-  const readable = generatedResume && !entitlement ? readableBulletKeys(generatedResume.experience) : null;
+  // Keyed over jobs, then projects (previewBulletJobs), exactly as the preview PDF locks them.
+  const readable = generatedResume && !entitlement ? readableBulletKeys(previewBulletJobs(generatedResume)) : null;
   const bulletEditor = generatedResume ? generatedResume.experience.map((job, jobIndex) => {
     const sourceJob = source.roles.find((role) => role.sourceIndex === jobIndex)
       ?? source.roles.find((role) => role.jobTitle.toLowerCase() === job.jobTitle.toLowerCase());
@@ -1547,7 +1550,7 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
       } : null,
       qualityScore,
       bulletEditor,
-      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(generatedResume.experience) : 0,
+      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(previewBulletJobs(generatedResume)) : 0,
     },
   });
 }
@@ -2559,9 +2562,10 @@ function substantiveSectionCount(sections: {
   experience: unknown[];
   education: unknown[];
   additionalInformation: unknown[];
+  projects: unknown[];
 }): number {
   return [
-    sections.experience.length,
+    sections.experience.length + sections.projects.length,
     sections.education.length,
     sections.certifications.length,
     sections.skills.length,
@@ -2627,11 +2631,26 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
     })
     : [];
   const additionalInformation = stringArray(root.additionalInformation, 12, 300);
+  // Projects are optional: resumes generated before they existed have none.
+  const projects = Array.isArray(root.projects)
+    ? root.projects.slice(0, 6).flatMap((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const record = item as Record<string, unknown>;
+      const name = cleanText(record.name, 160);
+      const bullets = stringArray(record.bullets, 6, 500);
+      return name && bullets.length ? [{
+        name,
+        ...(cleanText(record.context, 160) ? { context: cleanText(record.context, 160) } : {}),
+        ...(cleanText(record.date, 50) ? { date: cleanText(record.date, 50) } : {}),
+        bullets,
+      }] : [];
+    })
+    : undefined;
   const missing: string[] = [];
   if (!fullName) missing.push(INTAKE_SECTION.contact);
   if (!targetTitle) missing.push(INTAKE_SECTION.targetTitle);
   if (!summary) missing.push(INTAKE_SECTION.summary);
-  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation }) < 2) {
+  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation, projects: projects ?? [] }) < 2) {
     missing.push(INTAKE_SECTION.substance);
   }
   if (missing.length) return { ok: false, missing };
@@ -2652,6 +2671,7 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
       experience,
       education,
       additionalInformation,
+      ...(projects ? { projects } : {}),
     },
   };
 }
@@ -2763,6 +2783,7 @@ function generatedNumericSections(generated: GeneratedResume): Record<NumericGua
     "work dates": sourceText(generated.experience.map(({ startDate, endDate }) => ({ startDate, endDate }))),
     education: sourceText(generated.education),
     "additional information": sourceText(generated.additionalInformation),
+    projects: sourceText(generated.projects ?? []),
   };
 }
 
@@ -2812,7 +2833,7 @@ function intakeNumericSections(
   const uploadedSource = typeof root.sourceResumeText === "string" ? root.sourceResumeText : "";
   return {
     "contact information": sourceText(contact, targetJob, title, uploadedSource, correction),
-    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, uploadedSource, correction),
+    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, root.honors, root.projects, root.education, uploadedSource, correction),
     "skills and tools": sourceText(
       career.skillsAndTools,
       career.licensesAndCertifications,
@@ -2833,7 +2854,8 @@ function intakeNumericSections(
     "work history": sourceText(workClaims, workDetails, career.skillsAndTools, fieldValue, uploadedSource, correction),
     "work dates": sourceText(workDateParts, uploadedSource, correction),
     education: sourceText(root.education, uploadedSource, correction),
-    "additional information": sourceText(root.additionalDetails, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    "additional information": sourceText(root.additionalDetails, root.honors, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    projects: sourceText(root.projects, uploadedSource, correction),
   };
 }
 
@@ -2893,6 +2915,8 @@ export function experienceEvidence(
     career.experienceLevel,
     career.summaryNotes,
     root.additionalDetails,
+    root.honors,
+    ...(Array.isArray(root.projects) ? root.projects.map((project) => sourceText(recordValue(project).details)) : []),
     root.sourceResumeText,
     correctionRequest,
     ...experience.flatMap((role) => [
@@ -2919,6 +2943,7 @@ function unsupportedExperienceClaimFlags(
     ["career summary", generated.summary],
     ["work history", generated.experience.flatMap((role) => role.bullets).join("\n")],
     ["additional information", generated.additionalInformation.join("\n")],
+    ["projects", (generated.projects ?? []).flatMap((project) => project.bullets).join("\n")],
   ];
   return sections.flatMap(([section, text]) => unsupportedExperienceClaims(text, evidence, now)
     .map((claim) => ({ section, token: `${claim.kind === "years" ? "experience years" : "leadership"}: ${claim.phrase}` })));
@@ -2941,6 +2966,8 @@ Evidence rules:
 - Put verified certifications and licenses in certifications. Put safety training such as OSHA 10 in additionalInformation unless the intake explicitly identifies it as a certification.
 - Do not add classifications to named software or equipment. For example, write "managed work orders in Salesforce" unless the intake explicitly calls it a CMMS.
 - Every number in the resume must appear in the structured intake, sourceResumeText, or customer correction.
+- intake.projects are school, shop, capstone, home, or community projects the customer described. Put each one in projects with its name, context (where it was done), and date exactly as given, and write its bullets only from that project's details and tools. Never move a project into experience, never call it a job, and never add a project, a tool, or a result to it that the customer did not give. Side work the customer listed under experience is real work: keep it in experience with the title they gave.
+- intake.honors (class rank, GPA, awards, attendance, competition results) and intake.additionalDetails are the customer's own words. Restate an honor exactly; never raise a rank, a GPA, or a placing. An honor may appear in the summary and in additionalInformation.
 
 Writing rules:
 - Preserve every supported employer, title, location, date range, credential, education item, substantive work-history duty, tool/equipment fact, software/CMMS item, and meaningful training item across BOTH the structured intake and sourceResumeText. Do not collapse a multi-job source resume into a summary and skills page.
@@ -2959,10 +2986,10 @@ Writing rules:
 - Return valid JSON only. No markdown and no commentary.
 
 Required JSON shape:
-{"basics":{"fullName":"","targetTitle":"","location":"","phone":"","email":""},"summary":"","skills":[""],"certifications":[{"name":"","issuer":"","year":""}],"experience":[{"jobTitle":"","employer":"","location":"","startDate":"","endDate":"","bullets":[""]}],"education":[{"credential":"","institution":"","location":"","year":""}],"additionalInformation":[""],"claimSources":[{"claimPath":"summary","sourceFactIds":["roles.0.bullets.0"]}]}
+{"basics":{"fullName":"","targetTitle":"","location":"","phone":"","email":""},"summary":"","skills":[""],"certifications":[{"name":"","issuer":"","year":""}],"experience":[{"jobTitle":"","employer":"","location":"","startDate":"","endDate":"","bullets":[""]}],"education":[{"credential":"","institution":"","location":"","year":""}],"additionalInformation":[""],"projects":[{"name":"","context":"","date":"","bullets":[""]}],"claimSources":[{"claimPath":"summary","sourceFactIds":["roles.0.bullets.0"]}]}
 
 Use empty arrays for unsupported optional sections. Every experience bullet must be supported by the structured intake or sourceResumeText.
-For every summary, skill, certification, experience bullet, education item, and additional-information item, add one claimSources entry. claimPath uses zero-based paths such as skills.0, certifications.0, experience.0.bullets.0, education.0, and additionalInformation.0. Cite one to eight IDs from VERIFIED FACT CATALOG. Never invent an ID and never cite a fact that does not support the claim. When a claim is preserved from the original upload because structured extraction did not capture it, cite the matching upload.raw.* fact ID.`;
+For every summary, skill, certification, experience bullet, education item, additional-information item, and project bullet, add one claimSources entry. claimPath uses zero-based paths such as skills.0, certifications.0, experience.0.bullets.0, education.0, additionalInformation.0, and projects.0.bullets.0. A project bullet cites at least one projects.N.* fact of that same project. Cite one to eight IDs from VERIFIED FACT CATALOG. Never invent an ID and never cite a fact that does not support the claim. When a claim is preserved from the original upload because structured extraction did not capture it, cite the matching upload.raw.* fact ID.`;
 }
 
 type ResumeAiProvider = "gemini" | "anthropic";
@@ -3033,6 +3060,19 @@ const GEMINI_RESUME_RESPONSE_SCHEMA = {
       },
     },
     additionalInformation: { type: "ARRAY", items: { type: "STRING" } },
+    projects: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["name", "bullets"],
+        properties: {
+          name: { type: "STRING" },
+          context: { type: "STRING" },
+          date: { type: "STRING" },
+          bullets: { type: "ARRAY", items: { type: "STRING" } },
+        },
+      },
+    },
     claimSources: {
       type: "ARRAY",
       items: {

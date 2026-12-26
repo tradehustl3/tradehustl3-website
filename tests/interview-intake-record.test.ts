@@ -101,11 +101,14 @@ test("a wizard-only intake carries no interview mark", () => {
   assert.equal(reread.intakeMode, undefined);
 });
 
-test("the intake schema is version 2, and versions 0 and 1 still read the same way", () => {
-  assert.equal(INTAKE_SCHEMA_VERSION, 2);
+// Version 3 (first-job seekers) adds the optional `projects` and `honors`; the
+// expected version changed from 2 to 3 on purpose, and version 2 joins the older
+// versions that must still read the same way.
+test("the intake schema is version 3, and versions 0, 1 and 2 still read the same way", () => {
+  assert.equal(INTAKE_SCHEMA_VERSION, 3);
   const current = savedIntake(finishedInterview());
-  assert.equal(intakeSchemaVersion(current), 2);
-  for (const version of [undefined, 0, 1]) {
+  assert.equal(intakeSchemaVersion(current), 3);
+  for (const version of [undefined, 0, 1, 2]) {
     const older = JSON.parse(JSON.stringify(current)) as Record<string, unknown>;
     const meta = older.meta as Record<string, unknown>;
     delete meta.intakeMode;
