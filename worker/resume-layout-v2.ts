@@ -3,12 +3,13 @@ import { AlignmentType, BorderStyle, Document, FrameAnchorType, FrameWrap, Heade
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb, degrees, beginText, endText, setCharacterSpacing, type PDFFont, type PDFPage } from 'pdf-lib';
 import type { GeneratedResume } from './resume-documents';
+import { educationLeads, projectAsJob, PROJECTS_HEADING, resumeProjects } from './resume-projects';
 import type { GeneratedCoverLetter } from './cover-letter-documents';
 import { decodeFont } from './roboto-fonts';
 import { RESUME_WATERMARK_LOGO_BASE64 } from './resume-watermark-logo';
 import { TEMPLATE_FONTS } from './resume-template-fonts';
 import { ACCENT_HEX, BODY_SIZES, FONT_FAMILIES, RESUME_TEMPLATES, SPACE_FACTORS, TRACK_HEADINGS, skillGroups, skillRows, type CareerTrack, type ResumeStyle, type TemplateKey } from './resume-templates';
-import { drawLockedLine, letterParagraphLocked, resumePreviewLock, type ResumePreviewLock } from './resume-preview-lock';
+import { drawLockedLine, letterParagraphLocked, previewBulletJobs, resumePreviewLock, type ResumePreviewLock } from './resume-preview-lock';
 import { presentableSkills } from './resume-skill-casing';
 
 const WIDTH = 612, HEIGHT = 792, MARGIN = 48;
@@ -32,7 +33,7 @@ const LABEL_TRACKING = 0.6;
 /** Sidebar: space between rail sections. */
 const RAIL_SECTION_GAP = 14;
 /** Executive section labels: standard names an ATS recognises, for every writing track. */
-const SIDE_LABELS: Record<string, string> = { summary: 'SUMMARY', skills: 'SKILLS', certifications: 'CERTIFICATIONS', experience: 'EXPERIENCE', education: 'EDUCATION', additional: 'ADDITIONAL' };
+const SIDE_LABELS: Record<string, string> = { summary: 'SUMMARY', skills: 'SKILLS', certifications: 'CERTIFICATIONS', experience: 'EXPERIENCE', projects: 'PROJECTS', education: 'EDUCATION', additional: 'ADDITIONAL' };
 /** Executive section separator. */
 const RULE_HEX = 'BDBDBD';
 /** Sidebar: rail width, the rail's inner padding, and where the main column starts. */
@@ -140,6 +141,7 @@ const TIMELINE_MAX = 150;
 export function timelineGutter(resume: GeneratedResume, bodyPt: number): number {
   const dates = [
     ...resume.experience.map(job => [job.startDate, job.endDate].map(clean).filter(Boolean).join(' – ')),
+    ...resumeProjects(resume).map(project => clean(project.date)),
     ...resume.education.map(ed => clean(ed.year)),
   ];
   const longest = Math.max(0, ...dates.map(date => date.length));
@@ -176,6 +178,24 @@ function sideLabelled(blocks: Block[]): Block[] {
   }
   return result;
 }
+type ResumeSection = typeof RESUME_TEMPLATES[TemplateKey]['sections'][number] | 'projects';
+/**
+ * The look's own section order, with projects right after experience. With no work
+ * entries, education moves up to where experience sits, so a first-job seeker leads
+ * with school, then projects. Looks without a main-column education section
+ * (Sidebar keeps it in the rail) are unchanged. A resume with no projects keeps the
+ * look's order exactly.
+ */
+export function resumeSectionOrder(resume: GeneratedResume, theme: TemplateKey): ResumeSection[] {
+  const order: ResumeSection[] = [...RESUME_TEMPLATES[theme].sections];
+  if (!resumeProjects(resume).length) return order;
+  order.splice(order.indexOf('experience') + 1, 0, 'projects');
+  if (educationLeads(resume) && order.includes('education')) {
+    order.splice(order.indexOf('education'), 1);
+    order.splice(order.indexOf('experience'), 0, 'education');
+  }
+  return order;
+}
 // `lock` is only passed for the unpaid watermarked PDF; DOCX and paid files never lock.
 function blocksForResume(resume: GeneratedResume, theme: TemplateKey, track: CareerTrack, bodyPt: number, lock?: ResumePreviewLock): Block[] {
   const blocks: Block[] = [], headings = TRACK_HEADINGS[track];
@@ -185,7 +205,36 @@ function blocksForResume(resume: GeneratedResume, theme: TemplateKey, track: Car
   const timeline = theme === 'technical' ? timelineGutter(resume, bodyPt) : 0;
   const dated = (date: string): Pick<Block, 'right' | 'gutter' | 'indent'> => timeline ? { gutter: date, indent: timeline } : { right: date };
   const beside: Pick<Block, 'indent'> = timeline ? { indent: timeline } : {};
-  for (const section of RESUME_TEMPLATES[theme].sections) {
+  // Jobs and projects share one layout per look; `offset` continues the preview
+  // lock's job numbering into projects.
+  const jobBlocks = (jobs: GeneratedResume['experience'], offset: number) => jobs.forEach((job, index) => {
+    const jobIndex = offset + index;
+    const dates = [job.startDate, job.endDate].map(clean).filter(Boolean).join(' – ');
+    if (theme === 'sidebar') {
+      // Sidebar: dates over the title, then the employer, all beside a left rule.
+      if (dates) blocks.push({ kind: 'job', text: dates, muted: true, keepNext: true, leftRule: true });
+      blocks.push({ kind: dates ? 'text' : 'job', text: job.jobTitle, bold: true, keepNext: true, leftRule: true });
+      const org = [job.employer, job.location].map(clean).filter(Boolean).join(' · ');
+      if (org) blocks.push({ kind: 'text', text: org, muted: true, keepNext: job.bullets.length > 0, leftRule: true });
+      job.bullets.forEach((item, bulletIndex) => blocks.push({ kind: 'text', text: item, bullet: true, locked: lock?.bulletLocked(jobIndex, bulletIndex), leftRule: true }));
+      return;
+    }
+    if (executive) {
+      // Executive: the title alone, then one italic line with employer, place and dates.
+      blocks.push({ kind: 'job', text: job.jobTitle, bold: true, keepNext: true });
+      const line = [[job.employer, job.location].map(clean).filter(Boolean).join(', '), dates].filter(Boolean).join(' · ');
+      if (line) blocks.push({ kind: 'text', text: line, italic: true, keepNext: job.bullets.length > 0 });
+    } else {
+      blocks.push({ kind: 'job', text: job.jobTitle, bold: true, ...dated(dates), keepNext: true });
+      const org = [job.employer, job.location].map(clean).filter(Boolean).join(' — ');
+      // Field Pro's employer line is no longer italic; `false` keeps the other looks' DOCX byte-identical.
+      if (org) blocks.push({ kind: 'text', text: org, bold: theme === 'lead', italic: false, accent: theme === 'lead' || theme === 'blueprint', muted: theme === 'technical', keepNext: job.bullets.length > 0, ...beside });
+    }
+    // No inferred scope, duties, or numbers are introduced by presentation.
+    if (theme === 'lead' && clean(job.scope)) blocks.push({ kind: 'text', text: `Scope: ${clean(job.scope)}`, italic: true, keepNext: job.bullets.length > 0 });
+    job.bullets.forEach((item, bulletIndex) => blocks.push({ kind: 'text', text: item, bullet: true, locked: lock?.bulletLocked(jobIndex, bulletIndex), ...beside }));
+  });
+  for (const section of resumeSectionOrder(resume, theme)) {
     switch (section) {
       case 'summary': if (clean(resume.summary)) { heading(headings.summary, 'summary'); blocks.push({ kind: 'text', text: resume.summary }); } break;
       case 'skills': {
@@ -240,32 +289,11 @@ function blocksForResume(resume: GeneratedResume, theme: TemplateKey, track: Car
       } break;
       case 'experience': if (resume.experience.length) {
         heading(track === 'lead' ? 'PROFESSIONAL EXPERIENCE' : 'WORK EXPERIENCE', 'experience');
-        resume.experience.forEach((job, jobIndex) => {
-          const dates = [job.startDate, job.endDate].map(clean).filter(Boolean).join(' – ');
-          if (theme === 'sidebar') {
-            // Sidebar: dates over the title, then the employer, all beside a left rule.
-            if (dates) blocks.push({ kind: 'job', text: dates, muted: true, keepNext: true, leftRule: true });
-            blocks.push({ kind: dates ? 'text' : 'job', text: job.jobTitle, bold: true, keepNext: true, leftRule: true });
-            const org = [job.employer, job.location].map(clean).filter(Boolean).join(' · ');
-            if (org) blocks.push({ kind: 'text', text: org, muted: true, keepNext: job.bullets.length > 0, leftRule: true });
-            job.bullets.forEach((item, bulletIndex) => blocks.push({ kind: 'text', text: item, bullet: true, locked: lock?.bulletLocked(jobIndex, bulletIndex), leftRule: true }));
-            return;
-          }
-          if (executive) {
-            // Executive: the title alone, then one italic line with employer, place and dates.
-            blocks.push({ kind: 'job', text: job.jobTitle, bold: true, keepNext: true });
-            const line = [[job.employer, job.location].map(clean).filter(Boolean).join(', '), dates].filter(Boolean).join(' · ');
-            if (line) blocks.push({ kind: 'text', text: line, italic: true, keepNext: job.bullets.length > 0 });
-          } else {
-            blocks.push({ kind: 'job', text: job.jobTitle, bold: true, ...dated(dates), keepNext: true });
-            const org = [job.employer, job.location].map(clean).filter(Boolean).join(' — ');
-            // Field Pro's employer line is no longer italic; `false` keeps the other looks' DOCX byte-identical.
-            if (org) blocks.push({ kind: 'text', text: org, bold: theme === 'lead', italic: false, accent: theme === 'lead' || theme === 'blueprint', muted: theme === 'technical', keepNext: job.bullets.length > 0, ...beside });
-          }
-          // No inferred scope, duties, or numbers are introduced by presentation.
-          if (theme === 'lead' && clean(job.scope)) blocks.push({ kind: 'text', text: `Scope: ${clean(job.scope)}`, italic: true, keepNext: job.bullets.length > 0 });
-          job.bullets.forEach((item, bulletIndex) => blocks.push({ kind: 'text', text: item, bullet: true, locked: lock?.bulletLocked(jobIndex, bulletIndex), ...beside }));
-        });
+        jobBlocks(resume.experience, 0);
+      } break;
+      case 'projects': if (resumeProjects(resume).length) {
+        heading(PROJECTS_HEADING, 'projects');
+        jobBlocks(resumeProjects(resume).map(projectAsJob), resume.experience.length);
       } break;
       case 'education': if (resume.education.length) {
         heading('EDUCATION & TRAINING', 'education');
@@ -317,7 +345,7 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
   const document = await PDFDocument.create(); document.registerFontkit(fontkit);
   const source = TEMPLATE_FONTS[FONT_FAMILIES[style.font].pdf];
   const title = letter ? (input as GeneratedCoverLetter).targetJobTitle : (input as GeneratedResume).basics.targetTitle;
-  const usedText = JSON.stringify(input) + JSON.stringify(TRACK_HEADINGS) + 'CONTACT SYSTEMS SERVICE WORK TOOLS & EQUIPMENT SOFTWARE SAFETY PROFESSIONAL OTHER SKILLS Systems & equipment Tools & methods Service work Software Safety Professional Other skills SUMMARY SKILLS EDUCATION ADDITIONAL CERTIFICATIONS & LICENSES CREDENTIALS CERTIFICATIONS EDUCATION & TRAINING WORK EXPERIENCE PROFESSIONAL EXPERIENCE Scope: PREVIEW — PAY $9.99 TO REMOVE WATERMARK • · – | ' + input.basics.fullName.toUpperCase() + clean(title).toUpperCase();
+  const usedText = JSON.stringify(input) + JSON.stringify(TRACK_HEADINGS) + 'CONTACT SYSTEMS SERVICE WORK TOOLS & EQUIPMENT SOFTWARE SAFETY PROFESSIONAL OTHER SKILLS Systems & equipment Tools & methods Service work Software Safety Professional Other skills SUMMARY SKILLS EDUCATION ADDITIONAL CERTIFICATIONS & LICENSES CREDENTIALS CERTIFICATIONS EDUCATION & TRAINING WORK EXPERIENCE PROFESSIONAL EXPERIENCE ' + PROJECTS_HEADING + ' PROJECTS Scope: PREVIEW — PAY $9.99 TO REMOVE WATERMARK • · – | ' + input.basics.fullName.toUpperCase() + clean(title).toUpperCase();
   const regular = await document.embedFont(subsetTrueType(decodeFont(source.regular), usedText), { subset: false, features: { liga: false, clig: false, calt: false } });
   const bold = await document.embedFont(subsetTrueType(decodeFont(source.bold), usedText), { subset: false, features: { liga: false, clig: false, calt: false } });
   const italic = await document.embedFont(subsetTrueType(decodeFont(source.italic), usedText), { subset: false, features: { liga: false, clig: false, calt: false } });
@@ -327,7 +355,7 @@ export async function renderPdfV2(input: GeneratedResume | GeneratedCoverLetter,
   // The unpaid preview locks most AI-written lines; see resume-preview-lock.ts.
   const blocks = letter
     ? blocksForLetter(input as GeneratedCoverLetter, watermarked)
-    : blocksForResume(input as GeneratedResume, theme, track, BODY_SIZES[style.textSize], watermarked ? resumePreviewLock((input as GeneratedResume).experience) : undefined);
+    : blocksForResume(input as GeneratedResume, theme, track, BODY_SIZES[style.textSize], watermarked ? resumePreviewLock(previewBulletJobs(input as GeneratedResume)) : undefined);
   // Sidebar resumes: an accent rail down every page; text starts in the main column.
   const sidebar = theme === 'sidebar' && !letter;
   const LEFT = sidebar ? MAIN_X : MARGIN;

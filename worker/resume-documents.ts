@@ -18,8 +18,11 @@ import {
   ROBOTO_REGULAR_BASE64,
 } from "./roboto-fonts";
 import { RESUME_WATERMARK_LOGO_BASE64 } from "./resume-watermark-logo";
-import { drawLockedLine, resumePreviewLock, type ResumePreviewLock } from "./resume-preview-lock";
+import { drawLockedLine, previewBulletJobs, resumePreviewLock, type ResumePreviewLock } from "./resume-preview-lock";
 import { presentableSkills } from "./resume-skill-casing";
+import { educationLeads, projectAsJob, PROJECTS_HEADING, resumeProjects } from "./resume-projects";
+
+export { educationLeads, projectAsJob, PROJECTS_HEADING, resumeProjects };
 
 export type ResumeCertification = {
   name: string;
@@ -44,6 +47,18 @@ export type ResumeEducation = {
   year?: string;
 };
 
+/**
+ * A school, shop, capstone, home or community project the customer described
+ * (first-job seekers). Optional: resumes generated before projects existed have
+ * none and render exactly as before.
+ */
+export type ResumeProject = {
+  name: string;
+  context?: string;
+  date?: string;
+  bullets: string[];
+};
+
 export type GeneratedResume = {
   basics: {
     fullName: string;
@@ -58,7 +73,9 @@ export type GeneratedResume = {
   experience: ResumeExperience[];
   education: ResumeEducation[];
   additionalInformation: string[];
+  projects?: ResumeProject[];
 };
+
 
 // Production resume systems share one verified content object.
 // Persisted "plain" and "navy" values remain backward compatible:
@@ -212,10 +229,10 @@ export async function createResumeDocx(resume: GeneratedResume, theme: TemplateK
     children.push(sectionHeading("CERTIFICATIONS & LICENSES", theme));
     for (const certification of resume.certifications) children.push(certificationBullet(certification));
   };
-  const addExperience = () => {
-    if (!resume.experience.length) return;
-    children.push(sectionHeading(generationTrack === "lead" ? "PROFESSIONAL EXPERIENCE" : "WORK EXPERIENCE", theme));
-    for (const job of resume.experience) {
+  const addJobs = (heading: string, jobs: ResumeExperience[]) => {
+    if (!jobs.length) return;
+    children.push(sectionHeading(heading, theme));
+    for (const job of jobs) {
       const dates = [clean(job.startDate), clean(job.endDate)].filter(Boolean).join(" – ");
       const organizationLine = [clean(job.employer), clean(job.location)].filter(Boolean).join(" — ");
       children.push(new Paragraph({
@@ -245,6 +262,15 @@ export async function createResumeDocx(resume: GeneratedResume, theme: TemplateK
       for (const item of job.bullets) children.push(bullet(item));
     }
   };
+  const addExperience = () => addJobs(generationTrack === "lead" ? "PROFESSIONAL EXPERIENCE" : "WORK EXPERIENCE", resume.experience);
+  const addProjects = () => addJobs(PROJECTS_HEADING, resumeProjects(resume).map(projectAsJob));
+  // No work entries: education, then projects, sit where experience would.
+  const addWork = () => {
+    if (educationLeads(resume)) { addEducation(); addProjects(); return; }
+    addExperience();
+    addProjects();
+  };
+  const addLaterEducation = () => { if (!educationLeads(resume)) addEducation(); };
   const addEducation = () => {
     if (!resume.education.length) return;
     children.push(sectionHeading("EDUCATION & TRAINING", theme));
@@ -277,23 +303,23 @@ export async function createResumeDocx(resume: GeneratedResume, theme: TemplateK
   if (theme === "navy") {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
-    addExperience();
+    addWork();
     addCertifications();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
-    addEducation();
+    addLaterEducation();
   } else if (theme === "lead") {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
-    addExperience();
+    addWork();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
     addCertifications();
-    addEducation();
+    addLaterEducation();
   } else {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
     addCertifications();
-    addExperience();
-    addEducation();
+    addWork();
+    addLaterEducation();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
   }
 
@@ -560,6 +586,12 @@ function resumeHeight(writer: PdfWriter, resume: GeneratedResume): number {
       + resume.experience.reduce((total, job) => total + jobHeight(writer, job), 0);
   }
 
+  const projects = resumeProjects(resume).map(projectAsJob);
+  if (projects.length) {
+    height += sectionHeight(writer.layout)
+      + projects.reduce((total, job) => total + jobHeight(writer, job), 0);
+  }
+
   if (resume.education.length) {
     height += sectionHeight(writer.layout)
       + resume.education.reduce((total, education) => total + educationHeight(writer, education), 0);
@@ -764,7 +796,7 @@ export async function createResumePdf(resume: GeneratedResume, watermarked = fal
     theme,
     layout: baseLayout,
     // Only the unpaid watermarked preview locks content (resume-preview-lock.ts).
-    lock: watermarked ? resumePreviewLock(resume.experience) : undefined,
+    lock: watermarked ? resumePreviewLock(previewBulletJobs(resume)) : undefined,
   };
 
   const standardHeight = resumeHeight(writer, resume);
@@ -812,13 +844,23 @@ export async function createResumePdf(resume: GeneratedResume, watermarked = fal
     writeSection(writer, "CERTIFICATIONS & LICENSES", certificationHeight(writer, resume.certifications[0]));
     for (const certification of resume.certifications) writeCertificationBullet(writer, certification);
   };
-  const addExperience = () => {
-    if (!resume.experience.length) return;
-    const firstJob = resume.experience[0];
+  // `firstIndex` continues the preview lock's job numbering, so project bullets
+  // lock the same way job bullets do.
+  const writeJobs = (heading: string, jobs: ResumeExperience[], firstIndex: number) => {
+    if (!jobs.length) return;
+    const firstJob = jobs[0];
     const firstJobIntro = jobHeadingHeight(writer, firstJob) + (firstJob.bullets.length ? bulletHeight(writer, firstJob.bullets[0]) : 0);
-    writeSection(writer, generationTrack === "lead" ? "PROFESSIONAL EXPERIENCE" : "WORK EXPERIENCE", firstJobIntro);
-    resume.experience.forEach((job, jobIndex) => writeJob(writer, job, jobIndex));
+    writeSection(writer, heading, firstJobIntro);
+    jobs.forEach((job, jobIndex) => writeJob(writer, job, firstIndex + jobIndex));
   };
+  const addExperience = () => writeJobs(generationTrack === "lead" ? "PROFESSIONAL EXPERIENCE" : "WORK EXPERIENCE", resume.experience, 0);
+  const addProjects = () => writeJobs(PROJECTS_HEADING, resumeProjects(resume).map(projectAsJob), resume.experience.length);
+  const addWork = () => {
+    if (educationLeads(resume)) { addEducation(); addProjects(); return; }
+    addExperience();
+    addProjects();
+  };
+  const addLaterEducation = () => { if (!educationLeads(resume)) addEducation(); };
   const addEducation = () => {
     if (!resume.education.length) return;
     writeSection(writer, "EDUCATION & TRAINING", educationHeight(writer, resume.education[0]));
@@ -837,23 +879,23 @@ export async function createResumePdf(resume: GeneratedResume, watermarked = fal
   if (theme === "navy") {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
-    addExperience();
+    addWork();
     addCertifications();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
-    addEducation();
+    addLaterEducation();
   } else if (theme === "lead") {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
-    addExperience();
+    addWork();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
     addCertifications();
-    addEducation();
+    addLaterEducation();
   } else {
     addSummary(TRACK_HEADINGS.summary[generationTrack]);
     addSkills(TRACK_HEADINGS.skills[generationTrack]);
     addCertifications();
-    addExperience();
-    addEducation();
+    addWork();
+    addLaterEducation();
     addAdditional(TRACK_HEADINGS.additional[generationTrack]);
   }
 

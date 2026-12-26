@@ -22,11 +22,16 @@ import {
 import { ChipField } from "./chip-field";
 import { skillGroupsFor, type SkillGroupKey } from "./skill-suggestions";
 import {
+  MAX_PROJECTS,
+  emptyProject,
   emptyRole,
   emptyWizardData,
   fieldValueHasContent,
   draftBody,
   fromIntake,
+  isStartingOut,
+  projectErrors,
+  projectHasContent,
   roleDates,
   roleHasContent,
   type WizardData,
@@ -341,6 +346,8 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
   }, [step, guest, initializing, savePrompt]);
 
   const stepErrors = useMemo(() => validateStep(step, data, paid, legalConsent), [step, data, paid, legalConsent]);
+  // First-job seekers see projects and honors first; everyone else sees them after their jobs.
+  const startingOut = isStartingOut(data.experienceLevel);
 
   function resetStepUi() {
     setAttemptedNext(false);
@@ -1127,9 +1134,11 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
       <>
         <h1 ref={headingRef} tabIndex={-1}>What have you actually done?</h1>
         <p className="rb-wiz-lead">
-          Add every role that shows trade skill — employer jobs, self-employment, contract, apprentice, helper,
-          school lab, military, volunteer, or side work. No employment yet? Leave the roles blank and lean on your
-          training and skills.
+          {startingOut
+            ? <>No job yet is fine. Shop projects, side jobs and school honors all count. Add what you really did and we write it up the right way.</>
+            : <>Add every role that shows trade skill — employer jobs, self-employment, contract, apprentice, helper,
+              school lab, military, volunteer, or side work. No employment yet? Leave the roles blank and lean on your
+              training and skills.</>}
         </p>
 
         <fieldset className="rb-wiz-contact">
@@ -1151,7 +1160,10 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
           />
         </fieldset>
 
+        {startingOut ? renderStartingOut() : null}
+
         <div className="rb-roles">
+          {startingOut ? <h2 className="rb-subhead">Jobs and side work</h2> : null}
           {data.roles.map((role, index) => (
             <fieldset className="rb-role" key={index}>
               <div className="rb-role-head">
@@ -1215,7 +1227,81 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
         >
           <span aria-hidden="true">+</span> Add another role
         </button>
+        <button
+          type="button"
+          className="rb-button rb-button-ghost rb-add-role"
+          onClick={() => update((p) => {
+            // Fill the blank first role instead of leaving an empty one above the side job.
+            const roles = p.roles.filter(roleHasContent);
+            return { ...p, roles: [...roles, { ...emptyRole(), employmentType: "Side work" }] };
+          })}
+        >
+          <span aria-hidden="true">+</span> Add a side job or paid gig
+        </button>
+
+        {startingOut ? null : renderStartingOut()}
       </>
+    );
+  }
+
+  /** Projects and honors: proof of skill for first-job seekers, optional for everyone. */
+  function renderStartingOut() {
+    return (
+      <fieldset className="rb-wiz-contact rb-starting-out">
+        <legend>{startingOut ? "Projects and school" : "Projects and school (optional)"}</legend>
+        <p className="rb-field-note">
+          Shop projects, capstones, lab work, and jobs you did for family or neighbors show employers what your hands can do.
+          Only add what you really did. We never add a project, tool or result you did not give us.
+        </p>
+        {data.projects.map((project, index) => (
+          <fieldset className="rb-role" key={index}>
+            <div className="rb-role-head">
+              <legend>Project {index + 1}</legend>
+              <button
+                type="button"
+                className="rb-text-button"
+                onClick={() => update((p) => ({ ...p, projects: p.projects.filter((_, i) => i !== index) }))}
+              >
+                Remove
+              </button>
+            </div>
+            <div className="rb-field-grid rb-field-grid-3">
+              <Text label="Project name" value={project.name} onChange={(v) => patchProject(index, { name: v })} required invalid={attemptedNext && projectHasContent(project) && !project.name.trim()} placeholder="Split system install" />
+              <Text label="Where you did it" hint="Optional" value={project.context} onChange={(v) => patchProject(index, { context: v })} placeholder="School shop, home, church" />
+              <Text label="When" hint="Optional" value={project.date} onChange={(v) => patchProject(index, { date: v })} placeholder="Spring 2026" />
+            </div>
+            <TextArea
+              label="What you did"
+              hint="Your own words. Steps you did, what you fixed or built, how it turned out."
+              rows={3}
+              maxLength={2000}
+              value={project.details}
+              onChange={(v) => patchProject(index, { details: v })}
+              required
+              invalid={attemptedNext && projectHasContent(project) && project.details.trim().split(/\s+/).filter(Boolean).length < 3}
+            />
+            <Text label="Tools and equipment you used" hint="Optional" value={project.tools} onChange={(v) => patchProject(index, { tools: v })} placeholder="Gauges, torch, vacuum pump" />
+          </fieldset>
+        ))}
+        {data.projects.length < MAX_PROJECTS ? (
+          <button
+            type="button"
+            className="rb-button rb-button-ghost rb-add-role"
+            onClick={() => update((p) => ({ ...p, projects: [...p.projects, emptyProject()] }))}
+          >
+            <span aria-hidden="true">+</span> Add a project
+          </button>
+        ) : null}
+        <TextArea
+          label="Honors, awards and class rank"
+          hint="Optional. Only what is true and you can back up: class rank, GPA, perfect attendance, SkillsUSA results."
+          rows={2}
+          maxLength={1500}
+          value={data.honors}
+          onChange={(v) => update({ honors: v })}
+          placeholder="Graduated 1st in a class of 24, perfect attendance"
+        />
+      </fieldset>
     );
   }
 
@@ -1273,7 +1359,7 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
         {chip("safety", "Safety training", "LOTO, confined space, fall protection, arc flash, hot work and other safety training.")}
 
         <div className="rb-field-grid rb-field-grid-2">
-          <TextArea label="Education & apprenticeships" rows={3} maxLength={2500} value={data.education} onChange={(v) => update({ education: v })} placeholder="School, union or non-union apprenticeship, graduation year…" />
+          <TextArea label="Education & apprenticeships" rows={3} maxLength={2500} value={data.education} onChange={(v) => update({ education: v })} placeholder="Program, school, year finished or expected. Example: HVAC Technology Diploma, expected May 2027" />
           <TextArea label="Other relevant details" rows={3} maxLength={2500} value={data.additionalDetails} onChange={(v) => update({ additionalDetails: v })} placeholder="Awards, languages, volunteer work, military experience…" />
         </div>
       </>
@@ -1350,6 +1436,17 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
           <SummaryCard title="Education / apprenticeship" onEdit={() => editStep(STEP["field-value"])}>
             <p className="rb-summary-long">{data.education || "—"}</p>
           </SummaryCard>
+          {data.projects.some(projectHasContent) || data.honors.trim() ? (
+            <SummaryCard title={`Projects (${data.projects.filter(projectHasContent).length})`} onEdit={() => editStep(STEP["work-history"])}>
+              {data.projects.filter(projectHasContent).map((project, index) => (
+                <div className="rb-summary-role" key={index}>
+                  <strong>{project.name || `Project ${index + 1}`}</strong>
+                  <span>{[project.context, project.date].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+              {data.honors.trim() ? <p className="rb-summary-long">Honors: {data.honors}</p> : null}
+            </SummaryCard>
+          ) : null}
           <SummaryCard title="Target role" onEdit={() => editStep(STEP["target-job"])}>
             <p>{[data.targetJob.title, data.targetJob.company, data.targetJob.location].filter(Boolean).join(" · ") || "—"}</p>
           </SummaryCard>
@@ -1384,6 +1481,12 @@ export function ResumeWizard({ onGuestChange, handoff, onGuestSaved }: {
     update((prev) => ({
       ...prev,
       roles: (prev.roles.length ? prev.roles : [emptyRole()]).map((role, i) => (i === index ? { ...role, ...patch } : role)),
+    }));
+  }
+  function patchProject(index: number, patch: Partial<WizardData["projects"][number]>) {
+    update((prev) => ({
+      ...prev,
+      projects: prev.projects.map((project, i) => (i === index ? { ...project, ...patch } : project)),
     }));
   }
   function patchFieldValue(patch: Partial<WizardData["fieldValue"]>) {
@@ -1434,10 +1537,18 @@ function finalSubstanceErrors(data: WizardData): string[] {
   ].map((value) => value.trim().toLowerCase()).filter((value) => meaningfulIntakeText(value)));
   const hasTraining = meaningfulIntakeText(data.education);
   const hasNarrative = meaningfulIntakeText(data.summaryNotes, 8) || meaningfulIntakeText(data.additionalDetails, 6);
+  // Mirrors the server's intake check: a described project is hands-on evidence.
+  const projects = data.projects.filter((project) => project.name.trim() && meaningfulIntakeText(project.details, 3));
+  for (const project of projects) {
+    for (const value of [project.details, ...project.tools.split(/[,;\n]/)]) {
+      if (meaningfulIntakeText(value, 1)) practicalEvidence.add(value.trim().toLowerCase());
+    }
+  }
+  const hasProject = projects.length > 0;
   const errors: string[] = [];
 
   if (incompleteRole) errors.push("Add at least one specific duty, task, or accomplishment for each listed job.");
-  if (!documentedRole && !(hasTraining || hasNarrative)) {
+  if (!documentedRole && !(hasTraining || hasNarrative || hasProject)) {
     errors.push("Add a job, apprenticeship, school or lab project, hands-on training, or a specific experience description.");
   }
   if (!documentedRole && practicalEvidence.size < 2) {
@@ -1456,6 +1567,7 @@ function validateStep(step: number, data: WizardData, paid: boolean, legalConsen
     if (!data.contact.phone.trim()) errors.push("Add a phone number employers can reach you at.");
     if (!data.contact.cityState.trim()) errors.push("Add your city and state.");
     if (!data.summaryNotes.trim()) errors.push("Tell us what an employer should know about you.");
+    errors.push(...projectErrors(data.projects));
   }
   if (step === STEP["field-value"] && !fieldValueHasContent(data.fieldValue)) {
     errors.push("Add at least one certification, tool, skill, or system you can back up.");

@@ -325,6 +325,7 @@ function coverLetterEvidence(supportedSource: string): ExperienceEvidence {
     statements: [
       typeof resume.summary === "string" ? resume.summary : "",
       ...experience.flatMap((role) => Array.isArray(role.bullets) ? role.bullets : []),
+      ...(Array.isArray(resume.projects) ? resume.projects.flatMap((project) => Array.isArray(project?.bullets) ? project.bullets : []) : []),
       ...(Array.isArray(resume.additionalInformation) ? resume.additionalInformation : []),
     ].filter((value): value is string => typeof value === "string" && value.length > 0),
   };
