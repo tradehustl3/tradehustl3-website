@@ -149,7 +149,7 @@ const MAX_REMOVED_LINES = 3;
  * Taking out an unsupported line is always factually safe. Null when that isn't enough:
  * the problem is somewhere else, there are too many, or a job would be left empty.
  */
-export function withoutRejectedLines<T extends Pick<GeneratedResume, "skills" | "additionalInformation" | "certifications" | "experience">>(
+export function withoutRejectedLines<T extends Pick<GeneratedResume, "skills" | "additionalInformation" | "certifications" | "experience" | "projects">>(
   resume: T, findings: readonly ReviewFinding[],
 ): T | null {
   const paths = new Set(findings.map(({ path }) => path));
@@ -161,19 +161,22 @@ export function withoutRejectedLines<T extends Pick<GeneratedResume, "skills" | 
     else {
       const [section, first, , bullet] = path.split(".");
       const line = /^(?:skills|additionalInformation)\.\d+$/.test(path) ? resume[section as "skills" | "additionalInformation"][Number(first)]
-        : /^experience\.\d+\.bullets\.\d+$/.test(path) ? resume.experience[Number(first)]?.bullets[Number(bullet)] : undefined;
+        : /^experience\.\d+\.bullets\.\d+$/.test(path) ? resume.experience[Number(first)]?.bullets[Number(bullet)]
+          : /^projects\.\d+\.bullets\.\d+$/.test(path) ? resume.projects?.[Number(first)]?.bullets[Number(bullet)] : undefined;
       if (check !== "unsupported_claim" || !line) return null;
     }
   }
   const kept = (lines: string[], prefix: string) => lines.filter((_, index) => !paths.has(`${prefix}.${index}`));
   const experience = resume.experience.map((role, index) => ({ ...role, bullets: kept(role.bullets, `experience.${index}.bullets`) }));
-  if (experience.some(({ bullets }) => !bullets.length)) return null;
+  const projects = resume.projects?.map((project, index) => ({ ...project, bullets: kept(project.bullets, `projects.${index}.bullets`) }));
+  if ([...experience, ...projects ?? []].some(({ bullets }) => !bullets.length)) return null;
   return {
     ...resume,
     skills: kept(resume.skills, "skills"),
     additionalInformation: kept(resume.additionalInformation, "additionalInformation"),
     certifications: resume.certifications.map((item, index) => issuers.has(index) ? { name: item.name } : item),
     experience,
+    ...(projects ? { projects } : {}),
   };
 }
 

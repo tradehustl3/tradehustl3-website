@@ -1,4 +1,5 @@
-import type { GeneratedResume, ResumeCertification, ResumeExperience } from "./resume-documents";
+import type { GeneratedResume, ResumeCertification, ResumeExperience, ResumeProject } from "./resume-documents";
+import { resumeProjects } from "./resume-projects";
 import { CREDENTIAL_IN_PROGRESS_RE } from "./resume-section-classifier";
 import { factLines, isPlaceholderLine, withoutPlaceholder, stripPlaceholderLines } from "./resume-placeholders";
 import { overlappingRoleDates } from "./resume-experience-claims";
@@ -16,6 +17,20 @@ export type CanonicalSourceRole = {
   provenance: FactProvenance;
 };
 
+/**
+ * A project the customer described (school, shop, capstone, home or community
+ * work). `bullets` are their own lines; `tools` are what they said they used.
+ */
+export type CanonicalSourceProject = {
+  sourceIndex: number;
+  name: string;
+  context: string;
+  date: string;
+  bullets: string[];
+  tools: string[];
+  provenance: FactProvenance;
+};
+
 export type CanonicalSourceRecord = {
   contact: { fullName: string; email: string; phone: string; location: string };
   targetTitle: string;
@@ -29,6 +44,12 @@ export type CanonicalSourceRecord = {
   safety: string[];
   narrativeFacts: string[];
   education: string;
+  /** Customer's projects (first-job seekers); empty for every older intake. */
+  projects: CanonicalSourceProject[];
+  /** Honors, awards, class rank or GPA, exactly as the customer gave them. */
+  honors: string[];
+  /** Lines from "Other relevant details" (awards, languages, volunteer work). */
+  additionalFacts: string[];
   sourceResumeText: string;
   metrics: string[];
   provenance: FactProvenance;
@@ -49,7 +70,9 @@ export type QualityIssueCode =
   | "unsupported_education"
   | "unsupported_additional_information"
   | "unsupported_number"
-  | "thin_work_history";
+  | "thin_work_history"
+  | "missing_project"
+  | "unsupported_project";
 
 export type QualityIssue = {
   code: QualityIssueCode;
@@ -98,6 +121,8 @@ export type SourceFact = {
   id: string;
   value: string;
   roleIndex?: number;
+  /** Set on facts that belong to one customer project. */
+  projectIndex?: number;
 };
 
 export type ModelClaimSource = {
@@ -441,6 +466,22 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
       }];
     })
     : [];
+  const projects: CanonicalSourceProject[] = Array.isArray(root.projects)
+    ? root.projects.slice(0, 6).map(record).flatMap((project, sourceIndex) => {
+      const name = withoutPlaceholder(text(project.name, 160));
+      if (!name) return [];
+      const bullets = splitClaims(project.details).filter((bullet) => !isPlaceholderLine(bullet)).slice(0, 8);
+      return [{
+        sourceIndex,
+        name,
+        context: text(project.context, 160),
+        date: text(project.date, 50),
+        bullets,
+        tools: splitListClaims(project.tools).slice(0, 20),
+        provenance,
+      }];
+    })
+    : [];
   const career = record(root.career);
   const licenses = splitClaims(fieldValue.licenses);
   const certifications = Array.from(new Set([
@@ -453,6 +494,8 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
     fieldValue,
     education: root.education,
     additionalDetails: root.additionalDetails,
+    projects: root.projects,
+    honors: root.honors,
   };
   const identity = {
     contact: {
@@ -489,6 +532,9 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
       ...splitClaims(root.additionalDetails),
     ])),
     education: text(root.education, 2_500),
+    projects,
+    honors: splitClaims(root.honors),
+    additionalFacts: splitClaims(root.additionalDetails),
     // Blank-template lines ("YOUR NAME", "Describe your responsibilities here") are not evidence.
     sourceResumeText: typeof root.sourceResumeText === "string" ? stripPlaceholderLines(root.sourceResumeText.slice(0, 100_000)) : "",
     metrics: numericClaims(metricSource),
@@ -506,9 +552,16 @@ export function canonicalSourceRecord(intake: unknown, targetTitle = "", tradeTr
     }
     role.bullets.forEach((value, bulletIndex) => mark(`roles.${index}.bullets.${bulletIndex}`, value));
   });
-  for (const group of ["certifications", "licenses", "tools", "equipmentSystems", "technicalSkills", "software", "safety", "narrativeFacts", "metrics"] as const) {
+  for (const group of ["certifications", "licenses", "tools", "equipmentSystems", "technicalSkills", "software", "safety", "narrativeFacts", "metrics", "honors"] as const) {
     source[group].forEach((value, index) => mark(`${group}.${index}`, value));
   }
+  source.projects.forEach((project, index) => {
+    mark(`projects.${index}.name`, project.name);
+    mark(`projects.${index}.context`, project.context);
+    mark(`projects.${index}.date`, project.date);
+    project.bullets.forEach((value, bulletIndex) => mark(`projects.${index}.bullets.${bulletIndex}`, value));
+    project.tools.forEach((value, toolIndex) => mark(`projects.${index}.tools.${toolIndex}`, value));
+  });
   mark("education", source.education);
   mark("sourceResumeText", source.sourceResumeText);
   return { ...source, factProvenance };
@@ -532,8 +585,13 @@ function experienceLevelOnly(value: string): boolean {
 export function assessIntakeSubstance(intake: unknown, targetTitle = ""): IntakeSubstanceAssessment {
   const source = canonicalSourceRecord(intake, targetTitle);
   const roleEvidence = source.roles.flatMap((role) => role.bullets.filter((bullet) => meaningfulEvidence(bullet)));
+  const projectEvidence = source.projects.flatMap((project) => [
+    ...project.bullets.filter((bullet) => meaningfulEvidence(bullet)),
+    ...project.tools,
+  ]);
   const practicalEvidence = Array.from(new Set([
     ...roleEvidence,
+    ...projectEvidence,
     ...source.tools,
     ...source.equipmentSystems,
     ...source.technicalSkills,
@@ -545,6 +603,8 @@ export function assessIntakeSubstance(intake: unknown, targetTitle = ""): Intake
   const hasTraining = meaningfulEvidence(source.education, 2);
   const hasNarrative = source.narrativeFacts.some((fact) =>
     !experienceLevelOnly(fact) && meaningfulEvidence(fact));
+  // A described project (school, shop, capstone, home) is hands-on evidence for a first-job seeker.
+  const hasProject = source.projects.some((project) => project.bullets.some((bullet) => meaningfulEvidence(bullet)));
   // Headings and template lines are not resume content; count only fact lines.
   const uploadWords = normalized(factLines(source.sourceResumeText).join(" ")).split(" ").filter(Boolean).length;
   const hasSourceResume = source.sourceResumeText.length >= 80 && uploadWords >= 12;
@@ -553,13 +613,14 @@ export function assessIntakeSubstance(intake: unknown, targetTitle = ""): Intake
     ...(hasDocumentedRole ? ["documented work or apprenticeship"] : []),
     ...(hasTraining ? ["education or hands-on training"] : []),
     ...(hasNarrative ? ["project or experience details"] : []),
+    ...(hasProject ? ["hands-on project"] : []),
     ...(hasSourceResume ? ["uploaded resume details"] : []),
   ];
-  const hasEntryLevelFoundation = (hasTraining || hasNarrative) && practicalEvidence.length >= 2;
+  const hasEntryLevelFoundation = (hasTraining || hasNarrative || hasProject) && practicalEvidence.length >= 2;
   const ready = hasDocumentedRole || hasSourceResume || hasEntryLevelFoundation;
   const missing: string[] = [];
 
-  if (!hasDocumentedRole && !hasSourceResume && !hasTraining && !hasNarrative) {
+  if (!hasDocumentedRole && !hasSourceResume && !hasTraining && !hasNarrative && !hasProject) {
     missing.push("Add at least one job, apprenticeship, school or lab project, or hands-on training experience.");
   }
   if (!hasDocumentedRole && !hasSourceResume && practicalEvidence.length < 2) {
@@ -579,8 +640,8 @@ export function assessIntakeSubstance(intake: unknown, targetTitle = ""): Intake
 
 export function sourceFactCatalog(source: CanonicalSourceRecord, correctionRequest: string | null = null): SourceFact[] {
   const facts: SourceFact[] = [];
-  const add = (id: string, value: string, roleIndex?: number) => {
-    if (value) facts.push({ id, value, ...(roleIndex === undefined ? {} : { roleIndex }) });
+  const add = (id: string, value: string, roleIndex?: number, projectIndex?: number) => {
+    if (value) facts.push({ id, value, ...(roleIndex === undefined ? {} : { roleIndex }), ...(projectIndex === undefined ? {} : { projectIndex }) });
   };
   for (const [key, value] of Object.entries(source.contact)) add(`contact.${key}`, value);
   add("targetTitle", source.targetTitle);
@@ -592,9 +653,16 @@ export function sourceFactCatalog(source: CanonicalSourceRecord, correctionReque
     add(`roles.${index}.endDate`, role.endDate, index);
     role.bullets.forEach((value, bulletIndex) => add(`roles.${index}.bullets.${bulletIndex}`, value, index));
   });
-  for (const group of ["certifications", "licenses", "tools", "equipmentSystems", "technicalSkills", "software", "safety", "narrativeFacts", "metrics"] as const) {
+  for (const group of ["certifications", "licenses", "tools", "equipmentSystems", "technicalSkills", "software", "safety", "narrativeFacts", "metrics", "honors"] as const) {
     source[group].forEach((value, index) => add(`${group}.${index}`, value));
   }
+  source.projects.forEach((project, index) => {
+    add(`projects.${index}.name`, project.name, undefined, index);
+    add(`projects.${index}.context`, project.context, undefined, index);
+    add(`projects.${index}.date`, project.date, undefined, index);
+    project.bullets.forEach((value, bulletIndex) => add(`projects.${index}.bullets.${bulletIndex}`, value, undefined, index));
+    project.tools.forEach((value, toolIndex) => add(`projects.${index}.tools.${toolIndex}`, value, undefined, index));
+  });
   add("education", source.education);
   if (source.sourceResumeText) {
     splitClaims(source.sourceResumeText).slice(0, 160).forEach((value, index) => {
@@ -905,7 +973,7 @@ function skillSupported(skill: string, source: CanonicalSourceRecord, { wordingR
   // A short name such as "SAP" has no longer word to compare, so it must appear as written.
   if (!significantWords(skill).length) return skillCovers([...evidence, ...source.narrativeFacts].join(" "), skill);
   // One skill can sum up several notes. The reviewer then checks what the combination says.
-  if (wordingReviewed && claimSupported(skill, [...evidence, ...source.narrativeFacts])) return true;
+  if (wordingReviewed && claimSupported(skill, [...evidence, ...source.narrativeFacts, ...source.projects.flatMap(projectSupportClaims)])) return true;
   return ([
     ...source.tools,
     ...source.equipmentSystems,
@@ -925,6 +993,59 @@ function educationSupported(item: GeneratedResume["education"][number], source: 
   return educationSources.length > 0 && claimSupported(Object.values(item).filter(Boolean).join(" "), educationSources);
 }
 
+function findGeneratedProject(source: CanonicalSourceProject, generated: GeneratedResume): ResumeProject | undefined {
+  return resumeProjects(generated).find((project) => normalized(project.name) === normalized(source.name));
+}
+
+/**
+ * Evidence for one project's bullets: only what the customer said about that
+ * project. A general skill is not proof it was used on this project, so it is
+ * not evidence here (fail closed).
+ */
+function projectSupportClaims(project: CanonicalSourceProject): string[] {
+  return [project.name, project.context, ...project.bullets, ...project.tools].filter(Boolean);
+}
+
+/** Honors, awards and the customer's other details may print as additional information. */
+function additionalInformationSources(source: CanonicalSourceRecord): string[] {
+  return [
+    ...source.safety,
+    ...source.certifications,
+    ...source.licenses,
+    ...source.honors,
+    ...source.additionalFacts,
+    ...source.narrativeFacts,
+    source.education,
+    source.sourceResumeText,
+  ].filter(Boolean);
+}
+
+/**
+ * The customer's projects, in their order and with their names, places and
+ * dates. Model bullets stay when this project's own facts support them and
+ * every number in them is the customer's; any of the customer's lines the
+ * model dropped come back. Nothing is added that the customer did not give.
+ */
+export function projectsFromSource(generated: GeneratedResume, source: CanonicalSourceRecord, options: WordingOptions = {}): ResumeProject[] {
+  const needed = supportNeeded(options);
+  const allowedNumbers = source.metrics.map(normalized);
+  return source.projects.map((sourceProject) => {
+    const existing = findGeneratedProject(sourceProject, generated);
+    const claims = projectSupportClaims(sourceProject);
+    const kept = (existing?.bullets ?? []).filter((bullet) => claimSupported(bullet, claims, needed)
+      && numericClaims(bullet).map(normalized).every((number) => allowedNumbers.includes(number)));
+    for (const sourceBullet of sourceProject.bullets) {
+      if (!kept.some((bullet) => overlap(sourceBullet, bullet) >= 0.25)) kept.push(sourceBullet);
+    }
+    return {
+      name: sourceProject.name,
+      ...(sourceProject.context ? { context: sourceProject.context } : {}),
+      ...(sourceProject.date ? { date: sourceProject.date } : {}),
+      bullets: kept.slice(0, 6),
+    };
+  });
+}
+
 function summarySources(source: CanonicalSourceRecord): string[] {
   return [
     source.targetTitle,
@@ -937,6 +1058,8 @@ function summarySources(source: CanonicalSourceRecord): string[] {
     ...source.certifications,
     ...source.licenses,
     ...source.narrativeFacts,
+    ...source.honors,
+    ...source.projects.flatMap(projectSupportClaims),
     source.education,
     source.sourceResumeText,
   ].filter(Boolean);
@@ -946,10 +1069,6 @@ function summarySupported(summary: string, source: CanonicalSourceRecord, option
   // A stated goal ("Seeking an apprenticeship...") says what the customer wants, not what they have done.
   const claims = options.wordingReviewed ? summary.replace(/(?:^|(?<=[.!?]\s))Seeking\b[^.!?]*[.!?]?/g, "") : summary;
   return claimSupported(claims, summarySources(source), supportNeeded(options));
-}
-
-function additionalInformationSources(source: CanonicalSourceRecord): string[] {
-  return [...source.safety, ...source.certifications, ...source.licenses, ...source.narrativeFacts, source.education, source.sourceResumeText].filter(Boolean);
 }
 
 export function validateResumeAgainstSource(
@@ -1021,6 +1140,22 @@ export function validateResumeAgainstSource(
   }
   if (source.roles.length >= 2 && generated.experience.length < source.roles.length) {
     issues.push({ code: "thin_work_history", message: "Substantial source work history collapsed into an incomplete resume." });
+  }
+  for (const sourceProject of source.projects) {
+    const match = findGeneratedProject(sourceProject, generated);
+    if (!match) {
+      issues.push({ code: "missing_project", sourceIndex: sourceProject.sourceIndex, message: "A project the customer described is missing from the draft." });
+      continue;
+    }
+    const changedPlace = Boolean(match.context) && normalized(match.context ?? "") !== normalized(sourceProject.context);
+    const changedDate = Boolean(match.date) && normalized(match.date ?? "") !== normalized(sourceProject.date);
+    const claims = projectSupportClaims(sourceProject);
+    if (changedPlace || changedDate || match.bullets.some((bullet) => !claimSupported(bullet, claims, needed))) {
+      issues.push({ code: "unsupported_project", sourceIndex: sourceProject.sourceIndex, message: "A project claim is not supported by what the customer described." });
+    }
+  }
+  if (resumeProjects(generated).some((project) => !source.projects.some((sourceProject) => normalized(sourceProject.name) === normalized(project.name)))) {
+    issues.push({ code: "unsupported_project", message: "The draft lists a project the customer did not describe." });
   }
   if (unsupportedNumberCount) {
     issues.push({ code: "unsupported_number", message: "The draft contains a number that is not supported by the source." });
@@ -1123,6 +1258,8 @@ export function repairResumeFromSource(
     summary: generated.summary && summarySupported(generated.summary, source, options) ? generated.summary : safeSummary,
     education: generated.education.filter((item) => educationSupported(item, source)),
     additionalInformation: generated.additionalInformation.filter((item) => credentialMentionSupported(item, source) && claimSupported(item, additionalInformationSources(source), needed)),
+    // Older resumes (no projects anywhere) keep their exact shape.
+    ...(source.projects.length || generated.projects !== undefined ? { projects: projectsFromSource(generated, source, options) } : {}),
   };
 }
 
@@ -1134,6 +1271,7 @@ function generatedClaimPaths(generated: GeneratedResume): string[] {
     ...generated.experience.flatMap((role, roleIndex) => role.bullets.map((_, bulletIndex) => `experience.${roleIndex}.bullets.${bulletIndex}`)),
     ...generated.education.map((_, index) => `education.${index}`),
     ...generated.additionalInformation.map((_, index) => `additionalInformation.${index}`),
+    ...resumeProjects(generated).flatMap((project, projectIndex) => project.bullets.map((_, bulletIndex) => `projects.${projectIndex}.bullets.${bulletIndex}`)),
   ];
 }
 
@@ -1147,6 +1285,8 @@ function generatedClaimText(generated: GeneratedResume, path: string): string {
   if (match) return generated.experience[Number(match[1])]?.bullets[Number(match[2])] ?? "";
   match = /^education\.(\d+)$/.exec(path);
   if (match) return Object.values(generated.education[Number(match[1])] ?? {}).filter(Boolean).join(" ");
+  match = /^projects\.(\d+)\.bullets\.(\d+)$/.exec(path);
+  if (match) return resumeProjects(generated)[Number(match[1])]?.bullets[Number(match[2])] ?? "";
   match = /^additionalInformation\.(\d+)$/.exec(path);
   return match ? generated.additionalInformation[Number(match[1])] ?? "" : "";
 }
@@ -1166,6 +1306,11 @@ export function validateClaimSources(
       const roleIndex = Number(path.split(".")[1]);
       if (!ids.some((id) => catalog.get(id)?.roleIndex === roleIndex)) return false;
     }
+    // A project bullet cites that project, never only another one or a job.
+    if (path.startsWith("projects.")) {
+      const projectIndex = Number(path.split(".")[1]);
+      if (!ids.some((id) => catalog.get(id)?.projectIndex === projectIndex)) return false;
+    }
     const citedValues = ids.map((id) => catalog.get(id)?.value ?? "");
     return claimSupported(generatedClaimText(generated, path), citedValues);
   });
@@ -1174,9 +1319,12 @@ export function validateClaimSources(
 function evidenceIdsForClaim(path: string, generated: GeneratedResume, catalog: SourceFact[]): string[] {
   const claim = generatedClaimText(generated, path);
   const roleMatch = /^experience\.(\d+)\./.exec(path);
+  const projectMatch = /^projects\.(\d+)\./.exec(path);
   const eligible = roleMatch
     ? catalog.filter((fact) => fact.roleIndex === Number(roleMatch[1]) || fact.roleIndex === undefined)
-    : catalog;
+    : projectMatch
+      ? catalog.filter((fact) => fact.projectIndex === Number(projectMatch[1]))
+      : catalog;
   const direct = eligible.filter((fact) => claimSupported(claim, [fact.value])
     || (path.startsWith("skills.") && competencyMatches(claim, fact.value)));
   if (direct.length) return direct.slice(0, 8).map((fact) => fact.id);
@@ -1220,19 +1368,19 @@ export function scoreResume(
     const readiness = Math.min(100, 15
       + (source.contact.fullName ? 10 : 0)
       + (source.targetTitle ? 10 : 0)
-      + Math.min(30, source.roles.length * 10)
+      + Math.min(30, (source.roles.length + source.projects.length) * 10)
       + (source.certifications.length ? 10 : 0)
       + (source.technicalSkills.length + source.tools.length + source.equipmentSystems.length ? 15 : 0));
     return {
       total: readiness,
       label: readiness >= 80 ? "Ready to review" : readiness >= 55 ? "Getting stronger" : "Needs work",
       dimensions: { completeness: readiness, workHistory: readiness, bulletStrength: 0, tradeRelevance: readiness, atsReadability: 100, chronologyIntegrity: readiness, contactInformation: readiness, credentials: readiness, truthfulness: 100 },
-      issues: source.roles.length ? [] : ["Add at least one job or training role with duties."],
+      issues: source.roles.length || source.projects.length ? [] : ["Add at least one job, training role or project with what you did."],
     };
   }
   // The draft already passed its own checks, so the score uses the floor and never tells a customer that reviewed wording is unsupported.
   const issues = validateResumeAgainstSource(generated, source, unsupportedNumberCount, false, { wordingReviewed: true });
-  const bullets = generated.experience.flatMap((role) => role.bullets);
+  const bullets = [...generated.experience, ...resumeProjects(generated)].flatMap((role) => role.bullets);
   const missingJobs = issues.filter((issue) => issue.code === "missing_job" || issue.code === "thin_work_history").length;
   const dateIssues = issues.filter((issue) => issue.code === "changed_job_dates").length;
   const credentialIssues = issues.filter((issue) => issue.code === "missing_credential").length;

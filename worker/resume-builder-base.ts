@@ -27,6 +27,7 @@ import { pruneModelCalls } from "./ai/model-ledger";
 import { resumeImportPrompt, resumePrompt, type PromptRules } from "./ai/resume-prompts";
 import { RESUME_IMPORT_SCHEMA, RESUME_SCHEMA } from "./ai/resume-schemas";
 import { ALLOWED_TRADES } from "./resume-trades";
+import { deliverResumePurchaseEmail } from "./resume-purchase-email";
 import { queueCrmSync, zohoCrmSettings, type ZohoCrmEnv } from "./zoho-crm";
 import { claimGa4Purchase, settleGa4Purchase } from "./ga4-purchase-ledger";
 import {
@@ -54,7 +55,7 @@ import { careerStage, scrubResumeFiller, stageGuidance, tradeEmphasis } from "./
 import { serverUploadReview } from "./resume-upload-requirements";
 import { INTAKE_SCHEMA_VERSION, intakeSchemaVersion } from "../app/resume-builder/intake/wizard-data";
 import { createResumeDocx, createResumePdf, GeneratedResume, ResumeTheme } from "./resume-documents";
-import { lockedBulletCount, readableBulletKeys } from "./resume-preview-lock";
+import { lockedBulletCount, previewBulletJobs, readableBulletKeys } from "./resume-preview-lock";
 import { unsupportedExperienceClaims, type ExperienceEvidence } from "./resume-experience-claims";
 import { parseResumeDateRange } from "./resume-dates";
 import { resumeSenderEmail } from "./sender-addresses";
@@ -262,7 +263,8 @@ type NumericGuardSection =
   | "work history"
   | "work dates"
   | "education"
-  | "additional information";
+  | "additional information"
+  | "projects";
 
 export type UnsupportedNumericClaim = {
   section: NumericGuardSection;
@@ -340,6 +342,7 @@ function draftShape(parsed: unknown): Record<string, number | boolean> {
       && ((job as Record<string, unknown>).bullets as unknown[]).length > 0).length,
     education: count(root.education),
     additionalInformation: count(root.additionalInformation),
+    projects: count(root.projects),
     claimSources: count(root.claimSources),
   };
 }
@@ -1399,7 +1402,8 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
   const qualityScore = scoreResume(generatedResume, source);
   // Unpaid customers get the same lock as the watermarked preview: AI-written
   // wording for locked bullets never leaves the server before purchase.
-  const readable = generatedResume && !entitlement ? readableBulletKeys(generatedResume.experience) : null;
+  // Keyed over jobs, then projects (previewBulletJobs), exactly as the preview PDF locks them.
+  const readable = generatedResume && !entitlement ? readableBulletKeys(previewBulletJobs(generatedResume)) : null;
   const bulletEditor = generatedResume ? generatedResume.experience.map((job, jobIndex) => {
     const sourceJob = source.roles.find((role) => role.sourceIndex === jobIndex)
       ?? source.roles.find((role) => role.jobTitle.toLowerCase() === job.jobTitle.toLowerCase());
@@ -1448,7 +1452,7 @@ async function getResumeStatus(request: Request, env: ResumeBuilderEnv, resumeId
       } : null,
       qualityScore,
       bulletEditor,
-      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(generatedResume.experience) : 0,
+      previewLockedBullets: generatedResume && !entitlement ? lockedBulletCount(previewBulletJobs(generatedResume)) : 0,
     },
   });
 }
@@ -1934,6 +1938,18 @@ async function handleResumeStripeWebhook(
   const settled = await env.DB.prepare("SELECT status FROM resume_orders WHERE order_id = ?")
     .bind(orderId).first<{ status: string }>();
   if (!order.paid_at && settled?.status === "paid" && !isSmokeTestEmail(email)) {
+    // First confirmed payment only: one "your resume is ready" email per order
+    // (Stripe receipts are off, so this is the buyer's confirmation). It never
+    // throws and runs after the response when the Worker context allows.
+    const purchaseEmail = deliverResumePurchaseEmail(env, email, {
+      orderId,
+      resumeId,
+      amountCents: RESUME_PRICE_CENTS,
+      correctionsIncluded: RESUME_TOTAL_AI_RUNS - INITIAL_PREVIEW_RUNS,
+      correctionDays: CORRECTION_WINDOW_SECONDS / (24 * 60 * 60),
+    });
+    if (dependencies.recoveryContext) dependencies.recoveryContext.waitUntil(purchaseEmail);
+    else await purchaseEmail;
     // First confirmed payment only: one Zoho CRM Deal per order.
     if (zohoCrmSettings(env)) {
       const buyer = await env.DB.prepare("SELECT full_name FROM users WHERE user_id = ?")
@@ -2460,9 +2476,10 @@ function substantiveSectionCount(sections: {
   experience: unknown[];
   education: unknown[];
   additionalInformation: unknown[];
+  projects: unknown[];
 }): number {
   return [
-    sections.experience.length,
+    sections.experience.length + sections.projects.length,
     sections.education.length,
     sections.certifications.length,
     sections.skills.length,
@@ -2529,11 +2546,26 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
     })
     : [];
   const additionalInformation = stringArray(root.additionalInformation, 12, 300);
+  // Projects are optional: resumes generated before they existed have none.
+  const projects = Array.isArray(root.projects)
+    ? root.projects.slice(0, 6).flatMap((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      const record = item as Record<string, unknown>;
+      const name = cleanText(record.name, 160);
+      const bullets = stringArray(record.bullets, 6, 500);
+      return name && bullets.length ? [{
+        name,
+        ...(cleanText(record.context, 160) ? { context: cleanText(record.context, 160) } : {}),
+        ...(cleanText(record.date, 50) ? { date: cleanText(record.date, 50) } : {}),
+        bullets,
+      }] : [];
+    })
+    : undefined;
   const missing: string[] = [];
   if (!fullName) missing.push(INTAKE_SECTION.contact);
   if (!targetTitle) missing.push(INTAKE_SECTION.targetTitle);
   if (!summary) missing.push(INTAKE_SECTION.summary);
-  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation }) < 2) {
+  if (substantiveSectionCount({ skills, certifications, experience, education, additionalInformation, projects: projects ?? [] }) < 2) {
     missing.push(INTAKE_SECTION.substance);
   }
   if (missing.length) return { ok: false, missing };
@@ -2554,6 +2586,7 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
       experience,
       education,
       additionalInformation,
+      ...(projects ? { projects } : {}),
     },
   };
 }
@@ -2683,6 +2716,7 @@ function generatedNumericSections(generated: GeneratedResume): Record<NumericGua
     "work dates": sourceText(generated.experience.map(({ startDate, endDate }) => ({ startDate, endDate }))),
     education: sourceText(generated.education),
     "additional information": sourceText(generated.additionalInformation),
+    projects: sourceText(generated.projects ?? []),
   };
 }
 
@@ -2732,7 +2766,7 @@ function intakeNumericSections(
   const uploadedSource = typeof root.sourceResumeText === "string" ? root.sourceResumeText : "";
   return {
     "contact information": sourceText(contact, targetJob, title, uploadedSource, correction),
-    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, uploadedSource, correction),
+    "career summary": sourceText(career.yearsExperience, career.summaryNotes, workDetails, fieldValue, root.honors, root.projects, root.education, uploadedSource, correction),
     "skills and tools": sourceText(
       career.skillsAndTools,
       career.licensesAndCertifications,
@@ -2755,7 +2789,8 @@ function intakeNumericSections(
     "work history": sourceText(workClaims, workDetails, career.skillsAndTools, fieldValue, uploadedSource, correction),
     "work dates": sourceText(workDateParts, uploadedSource, correction),
     education: sourceText(root.education, uploadedSource, correction),
-    "additional information": sourceText(root.additionalDetails, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    "additional information": sourceText(root.additionalDetails, root.honors, career.safetyTraining, fieldValue, targetJob, uploadedSource, correction),
+    projects: sourceText(root.projects, uploadedSource, correction),
   };
 }
 
@@ -2819,6 +2854,8 @@ export function experienceEvidence(
     career.experienceLevel,
     career.summaryNotes,
     root.additionalDetails,
+    root.honors,
+    ...(Array.isArray(root.projects) ? root.projects.map((project) => sourceText(recordValue(project).details)) : []),
     root.sourceResumeText,
     correctionRequest,
     ...experience.flatMap((role) => [
@@ -2845,6 +2882,7 @@ function unsupportedExperienceClaimFlags(
     ["career summary", generated.summary],
     ["work history", generated.experience.flatMap((role) => role.bullets).join("\n")],
     ["additional information", generated.additionalInformation.join("\n")],
+    ["projects", (generated.projects ?? []).flatMap((project) => project.bullets).join("\n")],
   ];
   return sections.flatMap(([section, text]) => unsupportedExperienceClaims(text, evidence, now)
     .map((claim) => ({ section, token: `${claim.kind === "years" ? "experience years" : "leadership"}: ${claim.phrase}` })));
@@ -3288,6 +3326,7 @@ async function callReviewedResumeModel(
         experience: draft.experience,
         education: draft.education,
         additionalInformation: draft.additionalInformation,
+        projects: draft.projects ?? [],
       }),
       withoutLines: (result, findings) => {
         const kept = withoutRejectedLines(result.resume, findings);

@@ -8,6 +8,7 @@ import {
   resolveTradeParam,
   slugForTradeTrack,
 } from "./trade-preselect";
+import { safeSignInReturn } from "./return-urls";
 
 type User = { email: string; fullName: string | null };
 
@@ -18,6 +19,10 @@ type User = { email: string; fullName: string | null };
  */
 function intakeHref(): string {
   if (typeof window === "undefined") return "/resume-builder/intake";
+  // A purchase-email link sends signed-out buyers here with ?next=<their
+  // workspace>; after sign-in they go back to that resume, not a new intake.
+  const next = safeSignInReturn(new URLSearchParams(window.location.search).get("next"));
+  if (next) return next;
   const track =
     resolveTradeParam(new URLSearchParams(window.location.search).get("trade")) ?? recallIntakeTrade();
   return track ? `/resume-builder/intake?trade=${slugForTradeTrack(track)}` : "/resume-builder/intake";
@@ -31,6 +36,8 @@ function intakeHref(): string {
 export function AccountStart({ value }: { value?: ReactNode } = {}) {
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
+  // Set after mount: the server render has no query string.
+  const [returning, setReturning] = useState(false);
 
   // Persist a landing-page trade choice so it survives the magic-link email round trip.
   useEffect(() => {
@@ -47,7 +54,9 @@ export function AccountStart({ value }: { value?: ReactNode } = {}) {
         return result.user ?? null;
       })
       .then((nextUser) => {
-        if (active) setUser(nextUser);
+        if (!active) return;
+        setUser(nextUser);
+        setReturning(Boolean(safeSignInReturn(new URLSearchParams(window.location.search).get("next"))));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -67,7 +76,9 @@ export function AccountStart({ value }: { value?: ReactNode } = {}) {
           {/* Without a saved name the address is already the bold line; don't repeat it. */}
           {user.fullName ? <small>{user.email}</small> : null}
         </div>
-        <a className="rb-button rb-button-primary" href={intakeHref()}>Upload resume or start fresh <span>→</span></a>
+        {returning
+          ? <a className="rb-button rb-button-primary" href={intakeHref()}>Open your resume <span>→</span></a>
+          : <a className="rb-button rb-button-primary" href={intakeHref()}>Upload resume or start fresh <span>→</span></a>}
       </div>
       {value}
       </>

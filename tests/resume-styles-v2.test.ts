@@ -7,7 +7,7 @@ import { createResumeDocx, createResumePdf, type GeneratedResume } from '../work
 import { createCoverLetterDocx, createCoverLetterPdf } from '../worker/cover-letter-documents';
 import { sidebarPlan, solidPng } from '../worker/resume-layout-v2';
 import { SKILL_ROW_LABELS, defaultStyle, skillRows } from '../worker/resume-templates';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 
 async function pdfItems(bytes: Uint8Array) {
   const task = getDocument({ data: Uint8Array.from(bytes), isEvalSupported: false });
@@ -71,9 +71,9 @@ test('Field Pro puts credentials on one line before labelled skill lines, in PDF
   assert.ok(flat.indexOf('CORESKILLS') < flat.indexOf('WORKEXPERIENCE'));
   assert.ok(flat.includes('Servicework:CommercialRTUservice'), 'labelled skill line');
   for (const skill of sampleResume.skills) assert.ok(flat.includes(compact(skill)), `missing source skill ${skill}`);
-  const name = items.find(item => item.str.includes('MARCUS REED'))!;
+  const name = items.find(item => item.str.includes('JOHN DOE'))!;
   assert.ok(Math.abs(name.x + name.width / 2 - 306) < 3, 'centered capital name');
-  const employer = items.find(item => item.str.includes('Ridgeway Mechanical'))!;
+  const employer = items.find(item => item.str.includes('Example Employer 1'))!;
   assert.doesNotMatch(employer.str, /Italic/);
   const xml = await documentXml(await createResumeDocx(sampleResume, 'plain', 'plain', style));
   const visible = visibleText(xml);
@@ -104,12 +104,12 @@ test('Sidebar rail holds contact, credentials, education and skill rows; the mai
   }
   const exact = (text: string) => items.find(item => item.str.trim() === text)!;
   assert.equal(Math.round(exact('CONTACT').x), 20, 'rail labels in the rail');
-  assert.equal(Math.round(exact('marcus.reed@example.com').x), 20, 'contact in the rail');
-  assert.equal(Math.round(items.find(item => item.str.includes('Marcus Reed'))!.x), 200, 'name opens the main column');
+  assert.equal(Math.round(exact('john.doe@example.com').x), 20, 'contact in the rail');
+  assert.equal(Math.round(items.find(item => item.str.includes('John Doe'))!.x), 200, 'name opens the main column');
   assert.equal(Math.round(exact('Lead HVAC Technician').x), 200, 'experience in the main column');
   // Reading order: name and title, then the rail, then the summary and experience.
   const text = compact(joined(items));
-  const order = ['MarcusReed', 'HVACLeadTechnician', 'CONTACT', 'CERTIFICATIONS', 'EDUCATION', 'SERVICEWORK', 'PROFESSIONALSUMMARY', 'WORKEXPERIENCE', 'Mar2021–Present', 'LeadHVACTechnician', 'RidgewayMechanical', 'Jun2017–Feb2021'];
+  const order = ['JohnDoe', 'HVACLeadTechnician', 'CONTACT', 'CERTIFICATIONS', 'EDUCATION', 'SERVICEWORK', 'PROFESSIONALSUMMARY', 'WORKEXPERIENCE', 'Mar2021–Present', 'LeadHVACTechnician', 'ExampleEmployer1', 'Jun2017–Feb2021'];
   let previous = -1;
   for (const part of order) {
     const at = text.indexOf(part, previous + 1);
@@ -182,7 +182,7 @@ test('Sidebar DOCX: rail image behind the page, rail text in a page frame, main 
   assert.match(frame, /w:hAnchor="page"/); assert.match(frame, /w:vAnchor="page"/);
   assert.match(frame, /w:x="400"/); assert.match(frame, /w:y="960"/);
   const visible = visibleText(xml);
-  const order = ['Marcus Reed', 'HVAC Lead Technician', 'CONTACT', 'CERTIFICATIONS', 'EDUCATION', 'SERVICE WORK', 'PROFESSIONAL SUMMARY', 'WORK EXPERIENCE', 'Mar 2021 – Present', 'Lead HVAC Technician'];
+  const order = ['John Doe', 'HVAC Lead Technician', 'CONTACT', 'CERTIFICATIONS', 'EDUCATION', 'SERVICE WORK', 'PROFESSIONAL SUMMARY', 'WORK EXPERIENCE', 'Mar 2021 – Present', 'Lead HVAC Technician'];
   let previous = -1;
   for (const part of order) {
     const at = visible.indexOf(part, previous + 1);

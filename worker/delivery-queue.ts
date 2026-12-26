@@ -15,6 +15,7 @@ export type DeliveryJobKind =
   | "top_trades_email"
   | "book_sample_email"
   | "resume_recovery_webhook"
+  | "resume_purchase_email"
   | "zoho_crm_sync";
 
 export const DELIVERY_JOB_KINDS: readonly DeliveryJobKind[] = [
@@ -22,6 +23,7 @@ export const DELIVERY_JOB_KINDS: readonly DeliveryJobKind[] = [
   "top_trades_email",
   "book_sample_email",
   "resume_recovery_webhook",
+  "resume_purchase_email",
   "zoho_crm_sync",
 ];
 
@@ -73,6 +75,68 @@ export async function enqueueDeliveryJob(
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Claim a delivery that must happen at most once (a purchase email). Unlike
+ * `enqueueDeliveryJob`, an existing row is left untouched, so of two
+ * overlapping callers exactly one gets "claimed". The claimed row stays
+ * pending as the retry record; the caller deletes it with
+ * `completeDeliveryJob` once the delivery succeeds, or leaves it for the cron
+ * sweep after a failure. Never throws.
+ */
+export async function claimDeliveryJob(
+  db: D1Database | undefined,
+  job: {
+    jobId: string;
+    email: string;
+    kind: DeliveryJobKind;
+    payload: Record<string, unknown>;
+    /** Seconds before the cron sweep may pick the row up. */
+    delaySeconds?: number;
+  },
+): Promise<"claimed" | "exists" | "unavailable"> {
+  if (!db) return "unavailable";
+  try {
+    const result = await db.prepare(
+      `INSERT INTO lead_delivery_jobs
+       (job_id, email, kind, payload_json, status, attempts, next_attempt_at, last_error, updated_at)
+       VALUES (?, ?, ?, ?, 'pending', 0, ?, NULL, CURRENT_TIMESTAMP)
+       ON CONFLICT(job_id) DO NOTHING`,
+    ).bind(
+      job.jobId,
+      job.email,
+      job.kind,
+      JSON.stringify(job.payload),
+      Math.floor(Date.now() / 1000) + Math.max(0, job.delaySeconds ?? FIRST_RETRY_DELAY_SECONDS),
+    ).run();
+    return Number(result.meta?.changes) === 1 ? "claimed" : "exists";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** Delete a claimed job after its delivery succeeded. Never throws. */
+export async function completeDeliveryJob(db: D1Database | undefined, jobId: string): Promise<boolean> {
+  if (!db) return false;
+  try {
+    await db.prepare("DELETE FROM lead_delivery_jobs WHERE job_id = ? AND status = 'pending' AND attempts = 0").bind(jobId).run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Record why a claimed job's first delivery failed; the cron sweep retries it. Never throws. */
+export async function noteDeliveryJobFailure(db: D1Database | undefined, jobId: string, error: unknown): Promise<void> {
+  if (!db) return;
+  try {
+    await db.prepare(
+      "UPDATE lead_delivery_jobs SET last_error = ?, updated_at = CURRENT_TIMESTAMP WHERE job_id = ? AND status = 'pending'",
+    ).bind(deliveryError(error), jobId).run();
+  } catch {
+    // The row stays pending either way; the sweep still retries it.
   }
 }
 

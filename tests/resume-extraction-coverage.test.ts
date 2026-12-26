@@ -23,7 +23,7 @@ January 2016 - March 2019
 Completed electrical, plumbing, HVAC, and building repairs using CMMS work orders.
 
 EDUCATION
-Atlanta Technical College — HVAC Technical Certificate
+Example Training School 1 — HVAC Technical Certificate
 
 CERTIFICATIONS & LICENSES
 EPA 608 Universal
@@ -55,7 +55,7 @@ const complete = {
     software: ["Salesforce", "UpKeep"],
     safety: ["Lockout/Tagout", "respirator fit", "silica safety training"],
   },
-  education: "Atlanta Technical College — HVAC Technical Certificate",
+  education: "Example Training School 1 — HVAC Technical Certificate",
   additionalDetails: "",
 };
 

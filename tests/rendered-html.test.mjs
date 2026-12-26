@@ -95,7 +95,45 @@ test("server-renders the corrected TRADE HUSTL3 brand and metadata", async () =>
 
 test("the hub shows labeled Resume Builder samples", async () => {
   const hub = await (await render()).text();
-  assert.match(hub, /aria-label="Resume style examples"[\s\S]*Illustrative candidates[\s\S]*\/resume-templates\/plain\.png/i);
+  assert.match(hub, /aria-label="Resume style examples"[\s\S]*Sample Resume — For Demonstration Purposes Only[\s\S]*\/resume-templates\/plain\.png/i);
+});
+
+test("visible homepage HTML resume example uses only approved fictional contact and exact demo label", async () => {
+  const html = await (await render()).text();
+  const start = html.indexOf('aria-label="Fictional HVAC resume example"');
+  const end = html.indexOf('data-location="homepage_after_sample"', start);
+  assert.ok(start >= 0 && end > start, "visible sample carousel missing");
+  const sample = html.slice(start, end);
+  for (const value of ["Sample Resume — For Demonstration Purposes Only", "John Doe", "john.doe@example.com", "202-555-0101", "Example Apartments (fictional)", "Example Supply (fictional)", "Example Technical School (fictional)", "illustrative"]) {
+    assert.ok(sample.includes(value), "visible sample missing approved field or label");
+  }
+  const emails = sample.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g) ?? [];
+  const phones = sample.match(/(?<!\d)\d{3}-\d{3}-\d{4}(?!\d)/g) ?? [];
+  assert.ok(emails.length && emails.every(value => value === "john.doe@example.com"), "unapproved visible sample email");
+  assert.ok(phones.length && phones.every(value => value === "202-555-0101"), "unapproved visible sample phone");
+});
+
+test("all nine complete trade landing resume examples render approved identity and demonstration label", async () => {
+  const worker = await loadWorker();
+  const env = { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const slugs = ["facilities-maintenance", "plumbing", "commercial-driving-transportation", "automotive-diesel-fleet-maintenance", "heavy-equipment-operator", "roofing-exterior-trades", "landscaping-grounds-maintenance", "industrial-warehouse-maintenance", "warehouse-logistics-material-handling"];
+  for (const slug of slugs) {
+    const response = await worker.fetch(new Request("http://localhost/resume-builder/" + slug, { headers: { accept: "text/html" } }), env, ctx);
+    assert.equal(response.status, 200, slug);
+    const html = await response.text();
+    const start = html.indexOf('aria-label="Fill-in resume example"');
+    const end = html.indexOf("</article>", start);
+    assert.ok(start >= 0 && end > start, slug + ": complete example missing");
+    const sample = html.slice(start, end);
+    for (const value of ["Sample Resume — For Demonstration Purposes Only", "John Doe", "john.doe@example.com", "202-555-0101"]) {
+      assert.ok(sample.includes(value), slug + ": approved field missing");
+    }
+    const emails = sample.match(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g) ?? [];
+    const phones = sample.match(/(?<!\d)\d{3}-\d{3}-\d{4}(?!\d)/g) ?? [];
+    assert.ok(emails.length && emails.every(value => value === "john.doe@example.com"), slug + ": unapproved email");
+    assert.ok(phones.length && phones.every(value => value === "202-555-0101"), slug + ": unapproved phone");
+  }
 });
 
 test("publishes a canonical XML sitemap and robots discovery hints", async () => {

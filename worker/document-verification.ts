@@ -130,12 +130,13 @@ async function docxProblems(bytes: Uint8Array, expected: string[]): Promise<File
   }
 }
 
-function resumeText({ basics, summary, certifications, experience, education }: GeneratedResume): string[] {
+function resumeText({ basics, summary, certifications, experience, education, projects }: GeneratedResume): string[] {
   return [
     basics.fullName, basics.email ?? "", basics.phone ?? "", summary,
     ...certifications.map((item) => item.name),
     ...experience.flatMap((role) => [role.jobTitle, role.employer ?? "", ...role.bullets]),
     ...education.flatMap((item) => [item.credential, item.institution]),
+    ...(projects ?? []).flatMap((project) => [project.name, project.context ?? "", ...project.bullets]),
   ];
 }
 

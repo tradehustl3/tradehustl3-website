@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleResumeBuilderRoute } from '../worker/resume-builder';
 import { sqliteD1, seedSession, TEST_SESSION } from './helpers/sqlite-d1';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 
 function setup(failPut = false, failRender = false) {
   const { DB, sqlite } = sqliteD1(); seedSession(sqlite);

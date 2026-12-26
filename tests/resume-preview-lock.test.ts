@@ -7,7 +7,7 @@ import { createCoverLetterPdf, type GeneratedCoverLetter } from "../worker/cover
 import { lockedBulletCount, readableBulletKeys } from "../worker/resume-preview-lock";
 import { CAREER_TRACKS, TEMPLATE_KEYS, defaultStyle, trackForTemplate } from "../worker/resume-templates";
 import { handleResumeBuilderRoute } from "../worker/resume-builder";
-import { sampleResume } from "../docs/pr186/sample-resume";
+import { sampleResume } from "./helpers/legacy-render-fixture";
 import { sqliteD1, seedSession, TEST_SESSION } from "./helpers/sqlite-d1";
 
 
@@ -68,7 +68,7 @@ for (const version of [1, 2] as const) {
       assert.ok(!contains(locked.text, "Bilingual"), "additional information is locked");
 
       // The header, summary, skills, credentials, and every job heading stay readable.
-      for (const phrase of ["Ridgeway Mechanical", "Brightline Comfort Services", "HVAC Service Technician", "EPA 608 Universal", "Atlanta Technical College", "commercial and residential service experience"]) {
+      for (const phrase of ["Example Employer 1", "Example Employer 2", "HVAC Service Technician", "EPA 608 Universal", "Example Training School 1", "commercial and residential service experience"]) {
         assert.ok(contains(locked.text, phrase), `preview keeps "${phrase}"`);
       }
       assert.match(locked.text, /PREVIEW — PAY \$9\.99 TO REMOVE WATERMARK/);
@@ -78,14 +78,14 @@ for (const version of [1, 2] as const) {
 }
 
 const letter: GeneratedCoverLetter = {
-  basics: { fullName: "Marcus Reed", location: "Atlanta, GA", phone: "(555) 010-0142", email: "marcus.reed@example.com" },
+  basics: { fullName: "John Doe", location: "Atlanta, GA", phone: "202-555-0101", email: "john.doe@example.com" },
   date: "October 10, 2026",
   companyName: "Peachtree Facilities",
   targetJobTitle: "HVAC Lead Technician",
   salutation: "Dear Hiring Manager,",
   paragraphs: [
     "I am applying for the HVAC Lead Technician role with eight years of commercial service experience.",
-    "At Ridgeway Mechanical I lead scheduled maintenance routes and train apprentices on brazing.",
+    "At Example Employer 1 I lead scheduled maintenance routes and train apprentices on brazing.",
     "I would welcome a conversation about supporting your facilities team.",
   ],
   closing: "Sincerely,",

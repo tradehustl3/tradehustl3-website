@@ -5,7 +5,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createResumeDocx, createResumePdf } from '../worker/resume-documents';
 import { BODY_SIZES, RESUME_TEMPLATES, TEMPLATE_KEYS, TEXT_SIZES, defaultStyle, trackForTemplate, type TemplateKey } from '../worker/resume-templates';
 import { skillCharsPerColumn, skillColumnsThatFit } from '../worker/resume-layout-v2';
-import { sampleResume } from '../docs/pr186/sample-resume';
+import { sampleResume } from './helpers/legacy-render-fixture';
 
 // ATS check (audit finding #2). Skills render in 2-3 tab-stop columns. A skill
 // longer than its column used to wrap onto a second line per column, so a

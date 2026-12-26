@@ -739,8 +739,8 @@ export const FACILITIES_MAINTENANCE_LANDING: TradeLandingContent = {
     heading: "SHOW HOW YOU KEEP A BUILDING RUNNING.",
     intro:
       "This illustrative, fill-in example shows how the sections fit together. Replace every bracket with your own verified details. Delete any task, skill, or credential you cannot support; these are not customer results.",
-    name: "[Your Name]",
-    contact: "[City, State] · [Phone] · [Email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "Facility Maintenance Technician",
     sections: [
       {
@@ -1453,8 +1453,8 @@ export const PLUMBING_LANDING: TradeLandingContent = {
     heading: "SHOW YOUR WORK AND WHO SUPERVISED IT.",
     intro:
       "Use this illustrative apprentice example to see the whole resume together. Replace every bracket with your own verified details and delete tasks you have not performed. The hours, jobs, and credentials are yours to supply; these are not customer results or a claim that you hold a license.",
-    name: "[Your Name]",
-    contact: "[City, State] · [Phone] · [Email]",
+    name: "John Doe",
+    contact: "Example City, USA · john.doe@example.com · 202-555-0101",
     targetTitle: "Plumbing Apprentice [use your actual role title]",
     sections: [
       {

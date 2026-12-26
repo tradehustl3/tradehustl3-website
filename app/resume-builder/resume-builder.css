@@ -439,6 +439,13 @@ h2.rb-section-title { margin: 0 0 4px; font-size: 20px; }
 .rb-role-end { display: flex; align-items: center; gap: 12px; }
 .rb-role-end .rb-inline-input { flex: 1; }
 .rb-add-role { margin-top: 16px; }
+.rb-add-role + .rb-add-role { margin-left: 12px; }
+/* projects and school (first-job seekers) */
+.rb-starting-out { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.rb-starting-out:first-of-type { margin-top: 0; }
+.rb-starting-out .rb-add-role { align-self: flex-start; margin-top: 0; }
+.rb-field-note { margin: 0; color: var(--rb-text-2); font-size: 14px; line-height: 1.5; }
+.rb-subhead { margin: 8px 0 0; color: var(--rb-text); font-size: 15px; font-weight: 700; }
 
 /* chips */
 .rb-chipfield { margin-bottom: 22px; }
@@ -822,6 +829,7 @@ p.rb-quality-pass { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(
   .rb-role { padding: 16px 14px; }
   .rb-role-end { flex-direction: column; align-items: stretch; }
   .rb-wiz-contact { padding: 16px 14px; }
+  .rb-add-role + .rb-add-role { margin-left: 0; }
   .rb-chip-add { flex-wrap: wrap; }
   .rb-chip-input { max-width: none; }
   .rb-summary { grid-template-columns: minmax(0, 1fr); }

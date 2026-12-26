@@ -6,6 +6,8 @@ import {
   groundedCompetencies,
   scoreResume,
   validateResumeAgainstSource,
+  normalized as normalizedName,
+  projectsFromSource,
 } from "./resume-quality";
 import {
   dedupeFinishedSkills,
@@ -16,6 +18,7 @@ import {
   semanticDedupe,
 } from "./resume-section-classifier";
 import { isPlaceholderLine, withoutPlaceholder } from "./resume-placeholders";
+import { resumeProjects } from "./resume-projects";
 
 export type CriticalResumeGateResult = {
   ready: boolean;
@@ -226,6 +229,11 @@ export function hardenResumeStructure(
     };
   });
 
+  const projects = generated.projects?.map((project) => ({
+    ...project,
+    bullets: semanticDedupe(project.bullets.map(clean).filter(Boolean), 0.84),
+  }));
+
   const summary = semanticDedupe(splitSummarySentences(generated.summary), 0.86).join(" ");
   // Filter only: this pass also runs after customer corrections, so it never adds skills.
   const skills = groundedCompetencies(dedupeFinishedSkills(generated.skills), source, "", false).slice(0, 24);
@@ -241,6 +249,7 @@ export function hardenResumeStructure(
     certifications,
     experience,
     additionalInformation,
+    ...(projects ? { projects } : {}),
   };
 }
 
@@ -259,7 +268,8 @@ export function thinResumeIssues(generated: GeneratedResume): string[] {
   }
   const hasWork = generated.experience.some((role) => withoutPlaceholder(role.jobTitle) && role.bullets.some((bullet) => !isPlaceholderLine(bullet)));
   const skills = generated.skills.filter((skill) => !isPlaceholderLine(skill)).length;
-  const hasFoundation = generated.education.length + generated.certifications.length + generated.additionalInformation.length > 0;
+  const hasProject = resumeProjects(generated).some((project) => project.bullets.some((bullet) => !isPlaceholderLine(bullet)));
+  const hasFoundation = hasProject || generated.education.length + generated.certifications.length + generated.additionalInformation.length > 0;
   if (!hasWork && !(hasFoundation && skills >= 2)) {
     issues.push("Add at least one job, apprenticeship or hands-on training, with real duties, tools or skills, so there is enough to build the resume.");
   }
@@ -289,6 +299,10 @@ function missingCriticalFacts(generated: GeneratedResume, intake: unknown, title
 
   if (source.roles.length && generated.experience.length < source.roles.length) {
     issues.push("Verified work history from the intake is missing from the resume.");
+  }
+
+  if (source.projects.some((project) => !resumeProjects(generated).some((item) => normalizedName(item.name) === normalizedName(project.name)))) {
+    issues.push("A project from the intake is missing from the resume.");
   }
 
   return issues;
@@ -332,6 +346,16 @@ export function hardenResumeCriticalFacts(
     if (education && !hasSourceEducation(hardened, source.education)) {
       hardened = { ...hardened, education: [education] };
     }
+  }
+
+  // The draft already passed its own checks, so this uses the floor (ADR-0006).
+  // Projects are the customer's own: names, places, dates and lines come from the
+  // intake, and a project the model left out or invented is put right here.
+  if (source.projects.length || hardened.projects !== undefined) {
+    hardened = { ...hardened, projects: projectsFromSource(hardened, source, { wordingReviewed: true }).map((project) => ({
+      ...project,
+      bullets: project.bullets.filter((bullet) => !isPlaceholderLine(bullet)),
+    })) };
   }
 
   return hardened;

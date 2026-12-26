@@ -158,7 +158,7 @@ test("the guide accurately describes the asset and the resume shows a labeled sa
   assert.match(carousel, /aria-label="Previous example"[^>]*disabled/);
   assert.match(carousel, /1<!-- --> of <!-- -->6|1 of 6/);
   assert.doesNotMatch(carousel, /\/resume-templates\/(navy|lead)\.png/, "retired looks are not advertised");
-  for (const label of ["Illustrative candidates", "$9.99", "PDF and editable DOCX", "Matching cover letter", "three AI-assisted corrections within seven days"]) {
+  for (const label of ["Sample Resume — For Demonstration Purposes Only", "$9.99", "PDF and editable DOCX", "Matching cover letter", "three AI-assisted corrections within seven days"]) {
     assert.ok(resume.includes(label), label);
   }
 });

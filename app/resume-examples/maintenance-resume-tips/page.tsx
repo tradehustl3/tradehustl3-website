@@ -292,6 +292,7 @@ export default function MaintenanceResumeTipsPage() {
         <header className={shared.sectionIntro}>
           <p className="rb-kicker">PUT IT TOGETHER</p>
           <h2 id="example-title">See a complete maintenance resume</h2>
+          <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
           <p>
             The facility maintenance resume example shows every section in order, with fill-in brackets for your own
             details and advice for apartment, commercial and warehouse building work.

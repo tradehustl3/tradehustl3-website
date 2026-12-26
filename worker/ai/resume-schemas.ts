@@ -118,6 +118,19 @@ export const RESUME_SCHEMA = {
       },
     },
     additionalInformation: { type: "ARRAY", items: { type: "STRING" } },
+    projects: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["name", "bullets"],
+        properties: {
+          name: { type: "STRING" },
+          context: { type: "STRING" },
+          date: { type: "STRING" },
+          bullets: { type: "ARRAY", items: { type: "STRING" } },
+        },
+      },
+    },
     claimSources: {
       type: "ARRAY",
       items: {

@@ -140,6 +140,7 @@ export default function ResumeExamplesCatalogPage() {
               See 7 detailed examples
             </Link>
           </div>
+          <p>Sample Resume — For Demonstration Purposes Only</p>
           <p className={styles.priceNote}>$0 to build and preview · $9.99 one-time to unlock · No subscription</p>
         </div>
         <aside className={styles.heroManifest} aria-label="Catalog counting standard">

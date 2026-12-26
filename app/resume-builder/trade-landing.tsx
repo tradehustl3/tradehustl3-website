@@ -66,11 +66,13 @@ function CompleteResumeExample({ content }: { content: TradeLandingContent }) {
       <header className={styles.sectionHeader}>
         <p className="rb-kicker">{example.kicker}</p>
         <h2 id="resume-example-title">{example.heading}</h2>
+        <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
         <p>{example.intro}</p>
       </header>
       <div className={styles.resumeExampleGrid}>
         <article className={styles.resumeSample} aria-label="Fill-in resume example">
           <header>
+            <p><strong>Sample Resume — For Demonstration Purposes Only</strong></p>
             <strong>{example.name}</strong>
             <p>{example.contact}</p>
             <h3>{example.targetTitle}</h3>

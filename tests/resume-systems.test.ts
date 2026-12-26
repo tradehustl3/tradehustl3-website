@@ -84,7 +84,7 @@ test("Lead Supervisor uses the leadership-first section order", async () => {
   const text = await docxVisibleText("lead");
   expectOrder(text, [
     "LEADERSHIP PROFILE",
-    "LEADERSHIP & OPERATIONS COMPETENCIES",
+    "TECHNICAL & OPERATIONS COMPETENCIES",
     "PROFESSIONAL EXPERIENCE",
     "TECHNICAL EXPERTISE & ADDITIONAL QUALIFICATIONS",
     "CERTIFICATIONS & LICENSES",
