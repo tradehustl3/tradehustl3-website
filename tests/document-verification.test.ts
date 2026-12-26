@@ -79,3 +79,23 @@ test("long resumes that break across pages, and trade symbols, are not mistaken 
   })));
   assert.deepEqual(failures, []);
 });
+
+const history = (length: number): GeneratedResume => ({
+  ...resume,
+  experience: Array.from({ length: 12 }, (_, job) => ({
+    jobTitle: "HVAC Technician", employer: `Employer ${job + 1}`, startDate: "2010", endDate: "2012",
+    bullets: Array.from({ length: 8 }, (_, line) => `${line + 1} ${"Diagnosed rooftop units, replaced contactors and capacitors, verified superheat and logged parts ".repeat(6).slice(0, length).trim()}`),
+  })),
+});
+
+test("a long work history is delivered in every template, and a runaway document is still refused", async () => {
+  const check = async (value: GeneratedResume, theme: TemplateKey) => {
+    const style = defaultStyle(theme);
+    const [pdf, docx] = await Promise.all([createResumePdf(value, false, theme, "plain", style), createResumeDocx(value, theme, "plain", style)]);
+    return problems(verifyResumeFiles(value, { pdf, docx }));
+  };
+  // Twelve jobs is the most a resume can hold.
+  const long = await Promise.all(TEMPLATES.map(async (theme) => [theme, await check(history(200), theme)]));
+  assert.deepEqual(long, TEMPLATES.map((theme) => [theme, []]));
+  assert.deepEqual(await check(history(500), "plain"), ["pdf:too_many_pages"]);
+});

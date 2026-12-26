@@ -17,7 +17,7 @@ export class DocumentVerificationError extends Error {
   }
 }
 
-const MAX_RESUME_PAGES = 6;
+const MAX_RESUME_PAGES = 8;
 const MAX_COVER_LETTER_PAGES = 2;
 
 /** Letters and digits only: line wrapping, bullets, casing and spacing are layout, not content. */
