@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { unsupportedNumbers } from "../worker/resume-builder-base";
+import { unsupportedNumbers, validateGeneratedResume } from "../worker/resume-builder-base";
+import { withoutRejectedLines } from "../worker/ai/document-review";
 import type { GeneratedResume } from "../worker/resume-documents";
 import { canonicalSourceRecord, repairResumeFromSource, validateResumeAgainstSource } from "../worker/resume-quality";
 
@@ -107,4 +108,78 @@ test("repair does not list a skill twice, and keeps lines that are fine", () => 
 test("a line restored from the customer's notes starts with a capital", () => {
   const repaired = repairResumeFromSource({ ...draft, experience: [draft.experience[0], { ...draft.experience[1], bullets: ["Kept up with the daily count."] }] }, source);
   assert.deepEqual(repaired.experience[1].bullets, ["Kept up with the daily count.", "Mig welded trailer frames on a line", "Changed wire and tips"]);
+});
+
+// Lines a live model wrote for fictional customers, each refused by the earlier rules.
+const roleOf = (jobTitle: string, employer: string, responsibilities: string) => ({ jobTitle, employer, startDate: "Jan 2022", endDate: "Present", responsibilities });
+function checkFor(role: ReturnType<typeof roleOf>, career: Record<string, string>, change: Partial<GeneratedResume>, bullets?: string[]) {
+  const answers = { contact: intake.contact, career, experience: [role], targetJob: { title: role.jobTitle }, education: "", trade: "Facilities Maintenance" };
+  const generated: GeneratedResume = {
+    basics: draft.basics, summary: "", skills: [], certifications: [], education: [], additionalInformation: [], ...change,
+    experience: [{ jobTitle: role.jobTitle, employer: role.employer, startDate: role.startDate, endDate: role.endDate, bullets: bullets ?? role.responsibilities.split("\n") }],
+  };
+  const record = canonicalSourceRecord(answers, role.jobTitle);
+  return {
+    numbers: unsupportedNumbers(generated, answers, role.jobTitle).map(({ token }) => token),
+    codes: validateResumeAgainstSource(generated, record, 0, false, { wordingReviewed: true }).map(({ code }) => code),
+    repaired: repairResumeFromSource(generated, record, false, { wordingReviewed: true, backfillCompetencies: false }),
+  };
+}
+const electrician = roleOf("Journeyman Electrician", "Sawtooth Electric", "set and terminate panels up to 480v 3 phase\npull wire\nservice rooftop units from 3 to 25 tons");
+const custodian = roleOf("Building Maintenance Technician", "Pinehollow Charter School", "answer work orders for a 3 building campus\nwalk the fire extinguishers every month and log it\nreplaced bearings, chains, cylinders and gearboxes");
+
+test("the same number written another way is supported", () => {
+  const { numbers, repaired } = checkFor(electrician, {}, { skills: ["Panel termination up to 480 V three-phase", "Rooftop unit repair (3 to 25 tons)"] },
+    ["Set and terminate electrical panels rated up to 480 V three-phase.", "Pull wire.", "Service rooftop units from 3 to 25 tons."]);
+  assert.deepEqual(numbers, []);
+  assert.equal(repaired.experience[0].bullets[0], "Set and terminate electrical panels rated up to 480 V three-phase.");
+  assert.deepEqual(checkFor(electrician, {}, { skills: ["Panel termination up to 600 V"] }).numbers, ["600"]);
+});
+
+test("a reviewed skill may sum up several notes, but not add a tool", () => {
+  const skills = ["Bearing, chain, cylinder, and gearbox replacement", "Monthly fire extinguisher checks and logging"];
+  assert.deepEqual(checkFor(custodian, {}, { skills }).codes, []);
+  for (const skill of ["Boiler tuning", "SAP", "PLC troubleshooting"]) assert.ok(checkFor(custodian, {}, { skills: [skill] }).codes.includes("unsupported_skill"), skill);
+});
+
+test("a duty may name the employer's setting", () => {
+  const bullets = ["Respond to building maintenance work orders across a three-building charter school campus.", "Check fire extinguishers monthly and record the checks in a log.", "Replaced bearings, chains, cylinders, and gearboxes."];
+  assert.deepEqual(checkFor(custodian, {}, {}, bullets).codes, []);
+});
+
+test("a listed credential may be repeated under additional information", () => {
+  const career = { licensesAndCertifications: "OSHA 30-Hour General Industry" };
+  assert.deepEqual(checkFor(custodian, career, { additionalInformation: ["OSHA 30-Hour General Industry"] }).numbers, []);
+  assert.deepEqual(checkFor(custodian, career, { additionalInformation: ["OSHA 10-Hour General Industry"] }).numbers, ["10"]);
+});
+
+test("a credential being studied for may be stated only that way", () => {
+  const career = { summaryNotes: "I am studying for my EPA 608 but have not taken the test yet" };
+  assert.deepEqual(checkFor(custodian, career, { additionalInformation: ["Studying for EPA 608."] }).codes, []);
+  assert.ok(checkFor(custodian, career, { additionalInformation: ["EPA 608 certified."] }).codes.includes("unsupported_additional_information"));
+});
+
+test("a stated goal does not count against the summary", () => {
+  const career = { summaryNotes: "just finished trade school, lab work on split systems" };
+  const summary = "Trade school graduate with lab work on split systems. Seeking an apprenticeship to assist lead installers and grow with a contractor.";
+  assert.deepEqual(checkFor(custodian, career, { summary }).codes, []);
+});
+
+test("education without a school is kept", () => {
+  const checked = validateGeneratedResume({ ...draft, education: [{ credential: "GED", institution: "", location: "", year: "2015" }] });
+  assert.deepEqual(checked.ok && checked.resume.education.map(({ credential, year }) => [credential, year]), [["GED", "2015"]]);
+});
+
+test("lines the reviewer still refuses are taken out, within limits", () => {
+  const refuse = (...paths: string[]) => paths.map((path) => ({ check: "unsupported_claim" as const, path, problem: "x" }));
+  const trimmed = withoutRejectedLines(draft, refuse("skills.1", "experience.0.bullets.2", "additionalInformation.0"))!;
+  assert.deepEqual(trimmed.skills, draft.skills.filter((_, index) => index !== 1));
+  assert.equal(trimmed.experience[0].bullets.length, 2);
+  assert.deepEqual(trimmed.additionalInformation, []);
+  const issued = { ...draft, certifications: [{ name: "AWS D1.1 3G and 4G", issuer: "Lakefront Steel" }] };
+  assert.deepEqual(withoutRejectedLines(issued, [{ check: "wrong_credential", path: "certifications.0.issuer", problem: "x" }])!.certifications, [{ name: "AWS D1.1 3G and 4G" }]);
+  for (const paths of [["summary"], ["skills.99"], ["certifications.0"], ["skills.0", "skills.1", "skills.2", "skills.3"], ["experience.1.bullets.0", "experience.1.bullets.1"]]) {
+    assert.equal(withoutRejectedLines(draft, refuse(...paths)), null, paths.join());
+  }
+  assert.equal(withoutRejectedLines(draft, [{ check: "wrong_date", path: "experience.0.bullets.0", problem: "x" }]), null);
 });

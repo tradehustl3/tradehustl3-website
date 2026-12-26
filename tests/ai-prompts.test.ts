@@ -11,8 +11,8 @@ const EXPECTED: Record<string, string> = {
   "import-1": "7d5bfaa1fa46841e",
   "import-1+reconcile": "28b5b3d58d9f030e",
   "cover-1": "53ddf8451787b794",
-  "resume-review-1": "ee594409e235d9a9",
-  "cover-review-1": "81fe89c3e781660b",
+  "resume-review-2": "f6bc99bf1d2c4236",
+  "cover-review-2": "22c7bdc01d74df13",
 };
 
 test("each prompt version pins one exact wording", () => {

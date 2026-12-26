@@ -1,3 +1,4 @@
+import type { GeneratedResume } from "../resume-documents";
 import { errorKind } from "../resume-safe-log";
 import { callModel, ModelCallError, primaryProvider, providerConfigured, providerPlan, AI_PROVIDERS, type AiProvider, type AiRouterDependencies, type AiRouterEnv } from "./model-router";
 import { parseModelJson } from "./model-json";
@@ -141,9 +142,45 @@ export class ReviewFailure extends Error {
   }
 }
 
+const MAX_REMOVED_LINES = 3;
+
+/**
+ * The resume without the few lines the reviewer still refuses after the correction.
+ * Taking out an unsupported line is always factually safe. Null when that isn't enough:
+ * the problem is somewhere else, there are too many, or a job would be left empty.
+ */
+export function withoutRejectedLines<T extends Pick<GeneratedResume, "skills" | "additionalInformation" | "certifications" | "experience">>(
+  resume: T, findings: readonly ReviewFinding[],
+): T | null {
+  const paths = new Set(findings.map(({ path }) => path));
+  if (paths.size > MAX_REMOVED_LINES) return null;
+  const issuers = new Set<number>();
+  for (const { check, path } of findings) {
+    const issuer = /^certifications\.(\d+)\.(?:issuer|year)$/.exec(path);
+    if (issuer && (check === "wrong_credential" || check === "unsupported_claim") && resume.certifications[Number(issuer[1])]) issuers.add(Number(issuer[1]));
+    else {
+      const [section, first, , bullet] = path.split(".");
+      const line = /^(?:skills|additionalInformation)\.\d+$/.test(path) ? resume[section as "skills" | "additionalInformation"][Number(first)]
+        : /^experience\.\d+\.bullets\.\d+$/.test(path) ? resume.experience[Number(first)]?.bullets[Number(bullet)] : undefined;
+      if (check !== "unsupported_claim" || !line) return null;
+    }
+  }
+  const kept = (lines: string[], prefix: string) => lines.filter((_, index) => !paths.has(`${prefix}.${index}`));
+  const experience = resume.experience.map((role, index) => ({ ...role, bullets: kept(role.bullets, `experience.${index}.bullets`) }));
+  if (experience.some(({ bullets }) => !bullets.length)) return null;
+  return {
+    ...resume,
+    skills: kept(resume.skills, "skills"),
+    additionalInformation: kept(resume.additionalInformation, "additionalInformation"),
+    certifications: resume.certifications.map((item, index) => issuers.has(index) ? { name: item.name } : item),
+    experience,
+  };
+}
+
 /**
  * Write, review, correct at most once, review again. At most two drafts and two
- * reviews, so it cannot loop. A draft with a factual problem is never returned.
+ * reviews, so it cannot loop. A draft with a factual problem is never returned:
+ * `withoutLines` may take out the refused lines, otherwise the draft is rejected.
  * When only wording was at fault and the correction does not work out, the
  * factually clean first draft stands.
  */
@@ -151,6 +188,7 @@ export async function writeWithReview<T>(steps: {
   write: (revision: Revision | null) => Promise<T>;
   document: (draft: T) => unknown;
   review: (document: unknown, attempt: number) => Promise<ReviewFinding[] | null>;
+  withoutLines?: (draft: T, findings: readonly ReviewFinding[]) => T | null;
 }): Promise<T> {
   const first = await steps.write(null);
   const findings = await steps.review(steps.document(first), 0);
@@ -162,8 +200,10 @@ export async function writeWithReview<T>(steps: {
     const remaining = await steps.review(steps.document(second), 1);
     if (!remaining) throw new ReviewFailure("review_unavailable");
     const facts = factFindings(remaining);
-    if (facts.length) throw new ReviewFailure("review_rejected", findingCounts(facts));
-    return second;
+    if (!facts.length) return second;
+    const trimmed = steps.withoutLines?.(second, facts);
+    if (trimmed) return trimmed;
+    throw new ReviewFailure("review_rejected", findingCounts(facts));
   } catch (error) {
     if (firstIsFactual) return first;
     throw error;

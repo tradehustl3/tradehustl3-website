@@ -22,7 +22,7 @@ import {
   type ModelReply,
 } from "./ai/model-router";
 import { parseModelJson } from "./ai/model-json";
-import { reviewDocument, reviewEnabled, ReviewFailure, revisionPrompt, writeWithReview, type Revision } from "./ai/document-review";
+import { reviewDocument, reviewEnabled, ReviewFailure, revisionPrompt, withoutRejectedLines, writeWithReview, type Revision } from "./ai/document-review";
 import { pruneModelCalls } from "./ai/model-ledger";
 import { resumeImportPrompt, resumePrompt, type PromptRules } from "./ai/resume-prompts";
 import { RESUME_IMPORT_SCHEMA, RESUME_SCHEMA } from "./ai/resume-schemas";
@@ -2519,7 +2519,8 @@ export function validateGeneratedResume(value: unknown): ResumeValidation {
       const record = item as Record<string, unknown>;
       const credential = cleanText(record.credential, 160);
       const institution = cleanText(record.institution, 160);
-      return credential && institution ? [{
+      // A GED or diploma often comes without a school. It is still the customer's education.
+      return credential ? [{
         credential,
         institution,
         location: cleanText(record.location, 120) || undefined,
@@ -2736,6 +2737,8 @@ function intakeNumericSections(
       career.skillsAndTools,
       career.licensesAndCertifications,
       career.safetyTraining,
+      // A skill may describe work from a job ("RTU repair, 3 to 25 tons").
+      workDetails,
       fieldValue,
       uploadedSource,
       correction,
@@ -2765,10 +2768,13 @@ export function unsupportedNumbers(
 ): UnsupportedNumericClaim[] {
   const output = generatedNumericSections(generated);
   const sources = intakeNumericSections(intake, title, correctionRequest);
-  output["career summary"] = withoutListedCredentials(output["career summary"], sources["certifications and training"]);
+  for (const section of ["career summary", "additional information"] as const) {
+    output[section] = withoutListedCredentials(output[section], sources["certifications and training"]);
+  }
   const unsupported: UnsupportedNumericClaim[] = [];
   for (const section of Object.keys(output) as NumericGuardSection[]) {
-    const allowed = numericTokens(sources[section]);
+    // "480v" in the customer's notes supports "480 V".
+    const allowed = new Set([...numericTokens(sources[section]), ...numericTokens(sources[section].replace(/(\d)(?=[a-z])/gi, "$1 "))]);
     for (const token of numericTokens(output[section])) {
       if (!allowed.has(token)) unsupported.push({ section, token });
     }
@@ -3283,6 +3289,14 @@ async function callReviewedResumeModel(
         education: draft.education,
         additionalInformation: draft.additionalInformation,
       }),
+      withoutLines: (result, findings) => {
+        const kept = withoutRejectedLines(result.resume, findings);
+        if (!kept) return null;
+        const source = canonicalSourceRecord(JSON.parse(resume.intake_json), resume.title, resume.trade);
+        // A duty whose rewording was refused goes back in the customer's own words.
+        const repaired = repairResumeFromSource(kept, source, Boolean(correctionRequest), { trade: resume.trade, backfillCompetencies: false, wordingReviewed: true });
+        return { ...result, resume: { ...kept, ...repaired, grounding: groundingAuditFromSource(repaired, source, [], true, correctionRequest) } };
+      },
       review: (document, attempt) => reviewDocument(env, dependencies, {
         kind: "resume", document, evidence: reviewEvidence(resume, correctionRequest),
         jobPosting: resume.target_job_posting ?? "", traceId, attempt,

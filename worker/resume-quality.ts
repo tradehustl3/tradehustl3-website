@@ -667,7 +667,8 @@ function credentialEvidence(source: CanonicalSourceRecord, includeInProgress = f
     : heldCredentialTexts(source.sourceResumeText ?? "");
   const uploaded = source.sourceResumeText ? uploadedParts
     .map((text) => ({ text, tokens: new Set(normalized(text).split(" ")), structured: false })) : [];
-  return [...structured, ...uploaded];
+  // What the customer typed counts here only for a claim that itself says "studying for".
+  return [...structured, ...uploaded, ...(includeInProgress ? source.narrativeFacts.map((text) => ({ ...structuredEvidence(text), structured: false })) : [])];
 }
 
 /** The customer's credentials, one per item, even when entered as one comma-separated line. */
@@ -798,7 +799,12 @@ const TRADE_SYNONYMS: ReadonlyArray<readonly [RegExp, string]> = [
   [/\b(?:plcs|programmable logic controllers?)\b/g, "plc"],
   [/\b(?:bas|building automation systems?)\b/g, "bas"],
   [/\b(?:pms|preventive maintenance|preventative maintenance)\b/g, "pm"],
+  [/\bcomputerized maintenance management systems?\b/g, "cmms"],
+  [/\bpropress\b/g, "pro press"],
+  [/\brecovery\b/g, "recover"],
+  [/\brecharg(?=e|ing)/g, "charg"],
   [/\bbuilt\b/g, "build"],
+  ...["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"].map((word, index) => [new RegExp(`\\b${word}\\b`, "g"), String(index + 1)] as const),
   [/\bground\b(?=(?: \w+){0,3} welds?\b)/g, "grind"],
 ];
 
@@ -810,10 +816,10 @@ function claimText(value: string): string {
 /** One form for a word's endings, so "welding", "welded" and "welds" all match "weld". */
 function wordStem(word: string): string {
   if (/\d/.test(word)) return word;
-  let stem = word.replace(/ies$/, "y");
-  if (stem === word) stem = word.replace(/(?:ing|ed|es|s)$/, "");
+  const singular = word.replace(/ies$/, "y").replace(/([^s])s$/, "$1");
+  const stem = singular.replace(/(?:ing|ed|ment|ly)$/, "");
   if (stem.length < 3) return word;
-  return stem.replace(/([bdgmnprt])\1$/, "$1").replace(/e$/, "");
+  return stem.replace(/([bdgmnprt])\1$/, "$1").replace(/(?:(?<=x|ch|sh)e|e)$/, "");
 }
 
 const OVERLAP_STOP_WORDS = new Set(["and", "the", "for", "with", "from", "into", "that", "this", "work", "worked", "performed"]);
@@ -828,6 +834,8 @@ function overlap(source: string, candidate: string): number {
   return shared / sourceWords.size;
 }
 
+const splitUnits = (value: string) => value.replace(/(\d)(?=[a-z])/gi, "$1 ");
+
 /** True when `listed` already says everything in `skill`: "GMAW (MIG)" covers "GMAW". */
 function skillCovers(listed: string, skill: string): boolean {
   const words = (value: string) => claimText(value).split(" ").filter((word) => word && word !== "and").map(wordStem);
@@ -839,6 +847,7 @@ const GENERIC_CLAIM_WORDS = new Set([
   "and", "the", "for", "with", "from", "into", "that", "this", "work", "worked", "performed",
   "perform", "responsible", "using", "use", "used", "support", "supported", "professional", "experienced",
   "skilled", "trades", "verified", "experience", "proficient", "maintain", "maintained", "manage", "managed", "complete", "completed", "ensure",
+  "during", "including", "across", "through", "while", "within", "various", "entry", "level", "hands",
   "ensured", "provide", "provided", "execute", "executed", "assist", "assisted", "coordinate", "coordinated",
 ]);
 
@@ -880,18 +889,23 @@ function claimSupported(candidate: string, sources: string[], needed = STRICT_SU
   if (!acronymsSupported(candidate, sources)) return false;
   const candidateWords = significantWords(candidate);
   if (!candidateWords.length) return true;
-  const sourceWords = new Set(sources.flatMap(significantWords));
+  // Short words count as evidence ("log it" supports "logging"), never as a claim.
+  const sourceWords = new Set(sources.flatMap((source) => claimText(source).split(" ").map(wordStem)));
   const shared = candidateWords.filter((word) => sourceWords.has(word)).length;
   return shared / candidateWords.length >= needed;
 }
 
-function skillSupported(skill: string, source: CanonicalSourceRecord): boolean {
+function skillSupported(skill: string, source: CanonicalSourceRecord, { wordingReviewed }: WordingOptions = {}): boolean {
   if (!credentialMentionSupported(skill, source)) return false;
   const evidence = [
     ...source.tools, ...source.equipmentSystems, ...source.technicalSkills, ...source.software, ...source.safety,
     ...source.roles.flatMap((role) => role.bullets), source.sourceResumeText,
   ].filter(Boolean);
   if (!acronymsSupported(skill, evidence) && !derivedCompetencySupported(skill, source)) return false;
+  // A short name such as "SAP" has no longer word to compare, so it must appear as written.
+  if (!significantWords(skill).length) return skillCovers([...evidence, ...source.narrativeFacts].join(" "), skill);
+  // One skill can sum up several notes. The reviewer then checks what the combination says.
+  if (wordingReviewed && claimSupported(skill, [...evidence, ...source.narrativeFacts])) return true;
   return ([
     ...source.tools,
     ...source.equipmentSystems,
@@ -928,6 +942,12 @@ function summarySources(source: CanonicalSourceRecord): string[] {
   ].filter(Boolean);
 }
 
+function summarySupported(summary: string, source: CanonicalSourceRecord, options: WordingOptions): boolean {
+  // A stated goal ("Seeking an apprenticeship...") says what the customer wants, not what they have done.
+  const claims = options.wordingReviewed ? summary.replace(/(?:^|(?<=[.!?]\s))Seeking\b[^.!?]*[.!?]?/g, "") : summary;
+  return claimSupported(claims, summarySources(source), supportNeeded(options));
+}
+
 function additionalInformationSources(source: CanonicalSourceRecord): string[] {
   return [...source.safety, ...source.certifications, ...source.licenses, ...source.narrativeFacts, source.education, source.sourceResumeText].filter(Boolean);
 }
@@ -961,6 +981,8 @@ export function validateResumeAgainstSource(
       issues.push({ code: "missing_source_duties", sourceIndex: role.sourceIndex, message: `Supported duties were dropped from ${role.jobTitle}.` });
     }
     const supportClaims = [
+      role.jobTitle,
+      role.employer,
       ...role.bullets,
       ...source.tools,
       ...source.equipmentSystems,
@@ -984,10 +1006,10 @@ export function validateResumeAgainstSource(
   if (generated.certifications.some((item) => !certSupported(item.name, source))) {
     issues.push({ code: "unsupported_credential", message: "The draft contains an unverified credential." });
   }
-  if (generated.skills.some((skill) => !skillSupported(skill, source))) {
+  if (generated.skills.some((skill) => !skillSupported(skill, source, options))) {
     issues.push({ code: "unsupported_skill", message: "The draft contains an unsupported skill." });
   }
-  if (generated.summary && !claimSupported(generated.summary, summarySources(source), needed)) {
+  if (generated.summary && !summarySupported(generated.summary, source, options)) {
     issues.push({ code: "unsupported_summary", message: "The draft summary contains an unsupported claim." });
   }
   if (generated.education.some((item) => !educationSupported(item, source))) {
@@ -1010,8 +1032,10 @@ function sourceCertification(name: string): ResumeCertification {
   return { name };
 }
 
-function capitalized(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
+/** The customer's own note as a resume line: a capital letter and no "my own". */
+function restoredLine(value: string): string {
+  const line = value.replace(/\bmy (?:own )?/gi, "");
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** One deterministic, bounded repair using only source facts. */
@@ -1025,6 +1049,8 @@ export function repairResumeFromSource(
   const experience = source.roles.map((sourceRole) => {
     const existing = findGeneratedRole(sourceRole, generated);
     const supportClaims = [
+      sourceRole.jobTitle,
+      sourceRole.employer,
       ...sourceRole.bullets,
       ...source.tools,
       ...source.equipmentSystems,
@@ -1035,13 +1061,14 @@ export function repairResumeFromSource(
     ].filter(Boolean);
     const supportedGeneratedBullets = existing?.bullets.filter((bullet) => {
       const generatedNumbers = numericClaims(bullet).map(normalized);
-      const allowedNumbers = source.metrics.map(normalized);
+      // "480v" in the customer's notes supports "480 V".
+      const allowedNumbers = [...source.metrics, ...numericClaims(splitUnits([...sourceRole.bullets, ...source.metrics].join("\n")))].map(normalized);
       const factSupported = !supportClaims.length || claimSupported(bullet, supportClaims, needed);
       return factSupported && generatedNumbers.every((number) => allowedNumbers.includes(number));
     }) ?? [];
     const preserved = [...supportedGeneratedBullets];
     for (const sourceBullet of sourceRole.bullets) {
-      if (!preserved.some((bullet) => overlap(sourceBullet, bullet) >= 0.25)) preserved.push(capitalized(sourceBullet));
+      if (!preserved.some((bullet) => overlap(sourceBullet, bullet) >= 0.25)) preserved.push(restoredLine(sourceBullet));
     }
     return {
       jobTitle: sourceRole.jobTitle || existing?.jobTitle || "Skilled Trades Professional",
@@ -1060,7 +1087,7 @@ export function repairResumeFromSource(
     if (shortened >= 0) supportedCertifications[shortened] = { ...supportedCertifications[shortened], name: credential };
     else supportedCertifications.push(sourceCertification(credential));
   }
-  const supportedSkills = generated.skills.filter((skill) => skillSupported(skill, source));
+  const supportedSkills = generated.skills.filter((skill) => skillSupported(skill, source, options));
   for (const skill of [...source.technicalSkills, ...source.tools, ...source.equipmentSystems, ...source.software]) {
     if (!supportedSkills.some((item) => skillCovers(item, skill))) supportedSkills.push(skill);
   }
@@ -1093,7 +1120,7 @@ export function repairResumeFromSource(
         .map((role) => ({ ...role, bullets: role.bullets.filter((bullet) => claimSupported(bullet, [source.sourceResumeText])) }))
         .filter((role) => role.bullets.length),
     ],
-    summary: generated.summary && claimSupported(generated.summary, summarySources(source), needed) ? generated.summary : safeSummary,
+    summary: generated.summary && summarySupported(generated.summary, source, options) ? generated.summary : safeSummary,
     education: generated.education.filter((item) => educationSupported(item, source)),
     additionalInformation: generated.additionalInformation.filter((item) => credentialMentionSupported(item, source) && claimSupported(item, additionalInformationSources(source), needed)),
   };
