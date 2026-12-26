@@ -3,9 +3,10 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 import {
-  Budget, candidateEnv, judgePackage, parseJudgement, recommend, runPackage, summarize, trapHits, WEIGHTS,
+  Budget, candidateEnv, comparisonGap, formatReport, judgePackage, parseJudgement, recommend, runPackage, summarize, trapHits, WEIGHTS,
   type Candidate, type CandidateSummary, type Judgement, type PackageResult,
 } from "../evals/resume-builder/benchmark-core";
+import { checkKey } from "../evals/resume-builder/check-keys";
 import { PROFILES } from "../evals/resume-builder/profiles";
 import { scriptedDraft, scriptedFetch } from "../evals/resume-builder/scripted-models";
 import { providerPlan } from "../worker/ai/model-router";
@@ -130,11 +131,63 @@ test("recommendation: cheaper wins a near tie, and the fallback is another provi
   assert.deepEqual(recommend([item("openai:one", 99, 0.1, false)]), { primary: null, fallback: null });
 });
 
+test("one provider, or a judge scoring its own maker, never produces a recommendation", () => {
+  assert.match(comparisonGap([gpt], [gpt, sonnet])!, /one provider/);
+  assert.match(comparisonGap([gpt, sonnet], [gpt])!, /one judge/);
+  assert.equal(comparisonGap([gpt, sonnet], [gpt, sonnet]), null);
+  const report = formatReport([], { complete: true, spentUsd: 1, gap: comparisonGap([gpt], [gpt]) });
+  assert.match(report, /NO RECOMMENDATION/);
+  assert.doesNotMatch(report, /Suggested primary/);
+});
+
+test("every request a full package sends to Claude follows its published format", async () => {
+  // Structured outputs refuse any schema keyword outside this set that our schemas could plausibly add.
+  const allowed = new Set(["type", "properties", "required", "additionalProperties", "items", "enum"]);
+  const walk = (node: Record<string, unknown>) => {
+    for (const key of Object.keys(node)) assert.ok(allowed.has(key), key);
+    if (node.type === "object") {
+      assert.equal(node.additionalProperties, false);
+      Object.values(node.properties as Record<string, Record<string, unknown>>).forEach(walk);
+    }
+    if (node.items) walk(node.items as Record<string, unknown>);
+  };
+  let calls = 0;
+  const scripted = scriptedFetch(PROFILES);
+  const send = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    assert.equal(String(input), "https://api.anthropic.com/v1/messages");
+    assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "output_config", "system"]);
+    const { effort, format } = body.output_config as { effort: string; format: { type: string; schema: Record<string, unknown> } };
+    assert.ok(["low", "medium"].includes(effort));
+    assert.equal(format.type, "json_schema");
+    walk(format.schema);
+    calls += 1;
+    return scripted(input, init);
+  }) as typeof fetch;
+  const result = await runPackage(keys, sonnet, welder, 0, new Budget(dollars(5)), send);
+  assert.equal(result.completed, true);
+  assert.ok(calls >= 4, "draft, review, letter and letter review");
+});
+
+test("the key check is a token-free request and never repeats the key or the provider's text", async () => {
+  const secret = { ANTHROPIC_API_KEY: "TEST-ONLY-secret", OPENAI_API_KEY: "TEST-ONLY-secret" };
+  const answer = (status: number, body: unknown) => (async (input: RequestInfo | URL, init?: RequestInit) => {
+    assert.match(String(input), /\/v1\/models(?:\?|$)/);
+    assert.equal(init?.body, undefined);
+    return Response.json(body, { status });
+  }) as typeof fetch;
+  assert.equal((await checkKey(secret, sonnet, answer(200, { data: [{ id: sonnet.model }] }))).ok, true);
+  assert.equal((await checkKey(secret, gpt, answer(200, { data: [{ id: "other" }] }))).ok, false);
+  const refused = await checkKey(secret, sonnet, answer(401, { error: { message: "bad key TEST-ONLY-secret" } }));
+  assert.equal(refused.ok, false);
+  assert.doesNotMatch(refused.message, /secret/);
+});
+
 const command = (args: string[]) => spawnSync(process.execPath, ["--import", "tsx", "evals/resume-builder/run.ts", ...args], { encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test" } });
 
 test("the command is free by default and refuses an unsafe or keyless paid run", () => {
   const free = command(["--profile", "welder", "--models", "anthropic:claude-sonnet-5-6"]);
   assert.equal(free.status, 0, free.stderr);
   assert.match(free.stdout, /FREE ESTIMATE\. No AI was called/);
-  for (const args of [["--budget"], ["--budget", "0"], ["--budget", "500"], ["--budget", "5"], ["--models", "openai:made-up"], ["--runs", "9"]]) assert.equal(command(args).status, 2, args.join(" "));
+  for (const args of [["--budget"], ["--budget", "0"], ["--budget", "500"], ["--budget", "5"], ["--models", "openai:made-up"], ["--runs", "9"], ["--check"], ["--check", "--budget", "5"]]) assert.equal(command(args).status, 2, args.join(" "));
 });

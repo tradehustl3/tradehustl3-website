@@ -353,7 +353,17 @@ export function recommend(summaries: readonly CandidateSummary[]): { primary: st
 
 const fixed = (value: number | null, digits: number, prefix = "") => value === null ? "n/a" : `${prefix}${value.toFixed(digits)}`;
 
-export function formatReport(summaries: readonly CandidateSummary[], options: { complete: boolean; spentUsd: number }): string {
+/**
+ * Why these results cannot pick a model, or null when they can. A judge must come from
+ * another provider than each model it scores, and a primary needs something to be compared with.
+ */
+export function comparisonGap(models: readonly Candidate[], judges: readonly Candidate[]): string | null {
+  if (new Set(models.map(({ provider }) => provider)).size < 2) return "only one provider was tested";
+  if (new Set(judges.map(({ provider }) => provider)).size < 2) return "only one judge was available, so it scored its own maker's models";
+  return null;
+}
+
+export function formatReport(summaries: readonly CandidateSummary[], options: { complete: boolean; spentUsd: number; gap?: string | null }): string {
   const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
   const heading = ["Model", "Score /100", "Completed", "Accuracy", "Claims not supported, per package", "Packages with a trap hit", "Terms", "Writing", "ATS read-back", "Letter", "Cost per package", "Resume seconds", "Package seconds"];
   const percent = (value: number | undefined) => value === undefined ? "n/a" : `${Math.round(value * 100)}%`;
@@ -369,8 +379,8 @@ export function formatReport(summaries: readonly CandidateSummary[], options: { 
     "",
     ...summaries.filter(({ failures }) => Object.keys(failures).length).map(({ candidate, failures }) => `${candidate} problems: ${Object.entries(failures).map(([code, total]) => `${code} x${total}`).join(", ")}`),
     `Spent: $${options.spentUsd.toFixed(2)} including judging.`,
-    options.complete
-      ? `Suggested primary: ${primary ?? "none qualified"}. Suggested fallback: ${fallback ?? "none qualified"}.`
+    options.complete && options.gap ? `NO RECOMMENDATION: ${options.gap}. These results cannot choose a production model.`
+      : options.complete ? `Suggested primary: ${primary ?? "none qualified"}. Suggested fallback: ${fallback ?? "none qualified"}.`
       : "INCOMPLETE: the spending cap stopped the run, so there is no recommendation.",
     "Read the saved documents before deciding. Scores are a guide, not proof.",
   ].join("\n");

@@ -2,6 +2,7 @@
  * Resume model benchmark.
  *
  *   npm run eval:resume                      free estimate, no AI call
+ *   npm run eval:resume -- --check           free, tests the keys and model access
  *   npm run eval:resume -- --budget 15       paid run, stops before $15
  *
  * Options: --runs 1  --profile <id>  --models anthropic:claude-sonnet-5-6,openai:gpt-6.2-sol
@@ -13,9 +14,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { costMicroUsd } from "../../worker/ai/model-prices";
 import { AI_PROVIDERS, providerConfigured, type AiProvider } from "../../worker/ai/model-router";
 import {
-  Budget, candidateName, DEFAULT_CANDIDATES, DEFAULT_JUDGES, formatReport, judgePackage, runPackage, summarize,
+  Budget, candidateName, comparisonGap, DEFAULT_CANDIDATES, DEFAULT_JUDGES, formatReport, judgePackage, runPackage, summarize,
   type Candidate, type Judgement, type ProviderKeys, type Scored,
 } from "./benchmark-core";
+import { checkKey } from "./check-keys";
 import { PROFILES } from "./profiles";
 import { scriptedFetch } from "./scripted-models";
 
@@ -57,17 +59,26 @@ async function main(): Promise<number> {
   if (!profiles.length) throw new Error(`${USAGE}Profiles: ${PROFILES.map(({ id }) => id).join(", ")}`);
   const requested = candidates(argument("--models"));
   const budgetText = argument("--budget");
+  const check = process.argv.includes("--check");
   const paid = budgetText !== undefined;
+  if (check && paid) throw new Error(`${USAGE}Use --check or --budget, not both.`);
   const cap = Number(budgetText ?? "1000");
   if (paid && !(cap > 0 && cap <= MAX_BUDGET_USD)) throw new Error(`${USAGE}--budget must be a dollar amount up to ${MAX_BUDGET_USD}.`);
 
   const { RESUME_AI_BRIDGE_URL, RESUME_AI_BRIDGE_SECRET, ANTHROPIC_API_KEY, OPENAI_API_KEY } = process.env;
-  const keys: ProviderKeys = paid
+  const keys: ProviderKeys = paid || check
     ? { RESUME_AI_BRIDGE_URL, RESUME_AI_BRIDGE_SECRET, ANTHROPIC_API_KEY, OPENAI_API_KEY }
     : { RESUME_AI_BRIDGE_URL: "https://estimate.invalid", RESUME_AI_BRIDGE_SECRET: "estimate", ANTHROPIC_API_KEY: "estimate", OPENAI_API_KEY: "estimate" };
   const ready = ({ provider }: Candidate) => providerConfigured(keys, provider);
   const models = requested.filter(ready), judges = DEFAULT_JUDGES.filter(ready);
   for (const skipped of requested.filter((item) => !ready(item))) console.error(`Skipping ${candidateName(skipped)}: no key set.`);
+  if (check) {
+    const wanted = [...models, ...judges].filter((item, index, all) => all.findIndex((other) => candidateName(other) === candidateName(item)) === index);
+    if (!wanted.length) throw new Error(`${USAGE}No usable keys. See docs/resume-benchmark.md.`);
+    const results = await Promise.all(wanted.map((item) => checkKey(keys, item)));
+    console.log(results.map(({ message }) => message).join("\n"));
+    return results.every(({ ok }) => ok) ? 0 : 1;
+  }
   if (!models.length || !judges.length) throw new Error(`${USAGE}No usable keys. See docs/resume-benchmark.md.`);
   if (judges.length < DEFAULT_JUDGES.length) console.error("Only one judge has a key. Its scores may favor its own maker's models.");
 
@@ -119,7 +130,7 @@ async function main(): Promise<number> {
     return failed.length ? 1 : 0;
   }
   process.stderr.write("\n");
-  const report = formatReport(summaries, { complete: !budget.stopped, spentUsd: budget.spent / 1e6 });
+  const report = formatReport(summaries, { complete: !budget.stopped, spentUsd: budget.spent / 1e6, gap: comparisonGap(models, judges) });
   mkdirSync(folder, { recursive: true });
   writeFileSync(new URL("report.md", folder), `${report}\n`);
   writeFileSync(new URL("summary.json", folder), JSON.stringify(summaries, null, 2));
