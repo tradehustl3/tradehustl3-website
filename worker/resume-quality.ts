@@ -784,14 +784,55 @@ function credentialMentionSupportedBy(claim: string, evidence: CredentialEvidenc
     && (inProgress || !saysCredential || item.structured || [...item.tokens].some((token) => CREDENTIAL_WORDS.has(token))));
 }
 
+/** Different names for one thing. Only exact equivalents belong here: a wrong pair would let an invented claim through. */
+const TRADE_SYNONYMS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/\bmig\b/g, "gmaw"],
+  [/\bflux core(?:d)?(?: arc)?\b/g, "fcaw"],
+  [/\btig\b/g, "gtaw"],
+  [/\bstick (?=weld)/g, "smaw "],
+  [/\bquality control\b/g, "qc"],
+  [/\b(?:rtus|roof ?top units?)\b/g, "rtu"],
+  [/\b(?:ahus|air handl(?:ers?|ing units?))\b/g, "ahu"],
+  [/\b(?:fcus|fan coil units?)\b/g, "fcu"],
+  [/\b(?:vfds|variable frequency drives?)\b/g, "vfd"],
+  [/\b(?:plcs|programmable logic controllers?)\b/g, "plc"],
+  [/\b(?:bas|building automation systems?)\b/g, "bas"],
+  [/\b(?:pms|preventive maintenance|preventative maintenance)\b/g, "pm"],
+  [/\bbuilt\b/g, "build"],
+  [/\bground\b(?=(?: \w+){0,3} welds?\b)/g, "grind"],
+];
+
+/** Text with punctuation gone and each trade term written one way. */
+function claimText(value: string): string {
+  return TRADE_SYNONYMS.reduce((result, [pattern, name]) => result.replace(pattern, name), normalized(value));
+}
+
+/** One form for a word's endings, so "welding", "welded" and "welds" all match "weld". */
+function wordStem(word: string): string {
+  if (/\d/.test(word)) return word;
+  let stem = word.replace(/ies$/, "y");
+  if (stem === word) stem = word.replace(/(?:ing|ed|es|s)$/, "");
+  if (stem.length < 3) return word;
+  return stem.replace(/([bdgmnprt])\1$/, "$1").replace(/e$/, "");
+}
+
+const OVERLAP_STOP_WORDS = new Set(["and", "the", "for", "with", "from", "into", "that", "this", "work", "worked", "performed"]);
+
 function overlap(source: string, candidate: string): number {
-  const stop = new Set(["and", "the", "for", "with", "from", "into", "that", "this", "work", "worked", "performed"]);
-  const sourceWords = new Set(normalized(source).split(" ").filter((word) => word.length > 3 && !stop.has(word)));
-  const candidateWords = new Set(normalized(candidate).split(" ").filter((word) => word.length > 3 && !stop.has(word)));
+  const words = (value: string) => new Set(claimText(value).split(" ").filter((word) => word.length > 3 && !OVERLAP_STOP_WORDS.has(word)).map(wordStem));
+  const sourceWords = words(source);
+  const candidateWords = words(candidate);
   if (!sourceWords.size) return 1;
   let shared = 0;
   for (const word of sourceWords) if (candidateWords.has(word)) shared += 1;
   return shared / sourceWords.size;
+}
+
+/** True when `listed` already says everything in `skill`: "GMAW (MIG)" covers "GMAW". */
+function skillCovers(listed: string, skill: string): boolean {
+  const words = (value: string) => claimText(value).split(" ").filter((word) => word && word !== "and").map(wordStem);
+  const present = new Set(words(listed));
+  return words(skill).every((word) => present.has(word));
 }
 
 const GENERIC_CLAIM_WORDS = new Set([
@@ -802,8 +843,8 @@ const GENERIC_CLAIM_WORDS = new Set([
 ]);
 
 function significantWords(value: string): string[] {
-  return Array.from(new Set(normalized(value).split(" ")
-    .filter((word) => word.length > 3 && !GENERIC_CLAIM_WORDS.has(word))));
+  return Array.from(new Set(claimText(value).split(" ")
+    .filter((word) => word.length > 3 && !GENERIC_CLAIM_WORDS.has(word)).map(wordStem)));
 }
 
 /**
@@ -817,19 +858,31 @@ export const TRADE_ACRONYMS: ReadonlySet<string> = new Set([
 ]);
 
 function acronymsSupported(candidate: string, sources: string[]): boolean {
-  const claimed = normalized(candidate).split(" ").filter((word) => TRADE_ACRONYMS.has(word));
+  const claimed = claimText(candidate).split(" ").filter((word) => TRADE_ACRONYMS.has(word));
   if (!claimed.length) return true;
-  const evidence = new Set(sources.flatMap((source) => normalized(source).split(" ")));
+  const evidence = new Set(sources.flatMap((source) => claimText(source).split(" ")));
   return claimed.every((word) => evidence.has(word));
 }
 
-function claimSupported(candidate: string, sources: string[]): boolean {
+/** Share of a line's words that must come from the customer when nobody else checks the wording. */
+const STRICT_SUPPORT = 2 / 3;
+/**
+ * The share that is still required when the independent reviewer compares the wording
+ * with the customer's facts. Code keeps this floor so a wholly invented line is stopped
+ * even if the reviewer misses it (ADR-0006).
+ */
+const REVIEWED_SUPPORT = 1 / 2;
+
+export type WordingOptions = { wordingReviewed?: boolean };
+const supportNeeded = ({ wordingReviewed }: WordingOptions) => wordingReviewed ? REVIEWED_SUPPORT : STRICT_SUPPORT;
+
+function claimSupported(candidate: string, sources: string[], needed = STRICT_SUPPORT): boolean {
   if (!acronymsSupported(candidate, sources)) return false;
   const candidateWords = significantWords(candidate);
   if (!candidateWords.length) return true;
   const sourceWords = new Set(sources.flatMap(significantWords));
   const shared = candidateWords.filter((word) => sourceWords.has(word)).length;
-  return shared / candidateWords.length >= 2 / 3;
+  return shared / candidateWords.length >= needed;
 }
 
 function skillSupported(skill: string, source: CanonicalSourceRecord): boolean {
@@ -875,12 +928,18 @@ function summarySources(source: CanonicalSourceRecord): string[] {
   ].filter(Boolean);
 }
 
+function additionalInformationSources(source: CanonicalSourceRecord): string[] {
+  return [...source.safety, ...source.certifications, ...source.licenses, ...source.narrativeFacts, source.education, source.sourceResumeText].filter(Boolean);
+}
+
 export function validateResumeAgainstSource(
   generated: GeneratedResume,
   source: CanonicalSourceRecord,
   unsupportedNumberCount = 0,
   allowDateChanges = false,
+  options: WordingOptions = {},
 ): QualityIssue[] {
+  const needed = supportNeeded(options);
   const issues: QualityIssue[] = [];
   for (const role of source.roles) {
     const match = findGeneratedRole(role, generated);
@@ -910,7 +969,7 @@ export function validateResumeAgainstSource(
       ...source.safety,
       source.sourceResumeText,
     ].filter(Boolean);
-    if (match.bullets.some((bullet) => !claimSupported(bullet, supportClaims))) {
+    if (match.bullets.some((bullet) => !claimSupported(bullet, supportClaims, needed))) {
       issues.push({ code: "unsupported_duty", sourceIndex: role.sourceIndex, message: `An experience claim is not supported for ${role.jobTitle}.` });
     }
   }
@@ -928,14 +987,14 @@ export function validateResumeAgainstSource(
   if (generated.skills.some((skill) => !skillSupported(skill, source))) {
     issues.push({ code: "unsupported_skill", message: "The draft contains an unsupported skill." });
   }
-  if (generated.summary && !claimSupported(generated.summary, summarySources(source))) {
+  if (generated.summary && !claimSupported(generated.summary, summarySources(source), needed)) {
     issues.push({ code: "unsupported_summary", message: "The draft summary contains an unsupported claim." });
   }
   if (generated.education.some((item) => !educationSupported(item, source))) {
     issues.push({ code: "unsupported_education", message: "The draft contains unsupported education." });
   }
-  const additionalSources = [...source.safety, ...source.certifications, ...source.licenses, source.education, source.sourceResumeText].filter(Boolean);
-  if (generated.additionalInformation.some((item) => !claimSupported(item, additionalSources) || !credentialMentionSupported(item, source))) {
+  const additionalSources = additionalInformationSources(source);
+  if (generated.additionalInformation.some((item) => !claimSupported(item, additionalSources, needed) || !credentialMentionSupported(item, source))) {
     issues.push({ code: "unsupported_additional_information", message: "The draft contains unsupported additional information." });
   }
   if (source.roles.length >= 2 && generated.experience.length < source.roles.length) {
@@ -951,13 +1010,18 @@ function sourceCertification(name: string): ResumeCertification {
   return { name };
 }
 
+function capitalized(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 /** One deterministic, bounded repair using only source facts. */
 export function repairResumeFromSource(
   generated: GeneratedResume,
   source: CanonicalSourceRecord,
   preserveGeneratedDates = false,
-  options: { trade?: string; backfillCompetencies?: boolean } = {},
+  options: { trade?: string; backfillCompetencies?: boolean } & WordingOptions = {},
 ): GeneratedResume {
+  const needed = supportNeeded(options);
   const experience = source.roles.map((sourceRole) => {
     const existing = findGeneratedRole(sourceRole, generated);
     const supportClaims = [
@@ -972,12 +1036,12 @@ export function repairResumeFromSource(
     const supportedGeneratedBullets = existing?.bullets.filter((bullet) => {
       const generatedNumbers = numericClaims(bullet).map(normalized);
       const allowedNumbers = source.metrics.map(normalized);
-      const factSupported = !supportClaims.length || claimSupported(bullet, supportClaims);
+      const factSupported = !supportClaims.length || claimSupported(bullet, supportClaims, needed);
       return factSupported && generatedNumbers.every((number) => allowedNumbers.includes(number));
     }) ?? [];
     const preserved = [...supportedGeneratedBullets];
     for (const sourceBullet of sourceRole.bullets) {
-      if (!preserved.some((bullet) => overlap(sourceBullet, bullet) >= 0.25)) preserved.push(sourceBullet);
+      if (!preserved.some((bullet) => overlap(sourceBullet, bullet) >= 0.25)) preserved.push(capitalized(sourceBullet));
     }
     return {
       jobTitle: sourceRole.jobTitle || existing?.jobTitle || "Skilled Trades Professional",
@@ -998,7 +1062,7 @@ export function repairResumeFromSource(
   }
   const supportedSkills = generated.skills.filter((skill) => skillSupported(skill, source));
   for (const skill of [...source.technicalSkills, ...source.tools, ...source.equipmentSystems, ...source.software]) {
-    if (!supportedSkills.some((item) => normalized(item) === normalized(skill))) supportedSkills.push(skill);
+    if (!supportedSkills.some((item) => skillCovers(item, skill))) supportedSkills.push(skill);
   }
   const summaryFacts = [
     ...source.technicalSkills,
@@ -1029,15 +1093,9 @@ export function repairResumeFromSource(
         .map((role) => ({ ...role, bullets: role.bullets.filter((bullet) => claimSupported(bullet, [source.sourceResumeText])) }))
         .filter((role) => role.bullets.length),
     ],
-    summary: generated.summary && claimSupported(generated.summary, summarySources(source)) ? generated.summary : safeSummary,
+    summary: generated.summary && claimSupported(generated.summary, summarySources(source), needed) ? generated.summary : safeSummary,
     education: generated.education.filter((item) => educationSupported(item, source)),
-    additionalInformation: generated.additionalInformation.filter((item) => credentialMentionSupported(item, source) && claimSupported(item, [
-      ...source.safety,
-      ...source.certifications,
-      ...source.licenses,
-      source.education,
-      source.sourceResumeText,
-    ].filter(Boolean))),
+    additionalInformation: generated.additionalInformation.filter((item) => credentialMentionSupported(item, source) && claimSupported(item, additionalInformationSources(source), needed)),
   };
 }
 
@@ -1145,7 +1203,8 @@ export function scoreResume(
       issues: source.roles.length ? [] : ["Add at least one job or training role with duties."],
     };
   }
-  const issues = validateResumeAgainstSource(generated, source, unsupportedNumberCount);
+  // The draft already passed its own checks, so the score uses the floor and never tells a customer that reviewed wording is unsupported.
+  const issues = validateResumeAgainstSource(generated, source, unsupportedNumberCount, false, { wordingReviewed: true });
   const bullets = generated.experience.flatMap((role) => role.bullets);
   const missingJobs = issues.filter((issue) => issue.code === "missing_job" || issue.code === "thin_work_history").length;
   const dateIssues = issues.filter((issue) => issue.code === "changed_job_dates").length;

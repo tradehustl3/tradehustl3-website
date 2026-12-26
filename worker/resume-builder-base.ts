@@ -2613,8 +2613,26 @@ function parseNumberWords(words: string[]): number | null {
   return total + current;
 }
 
-function numericTokens(text: string): Set<string> {
+/** Credentials named by number, and codes such as "D1.1". */
+const CREDENTIAL_NUMBER_RE = /\b(?:osha[\s-]*\d+|epa[\s-]*(?:section[\s-]*)?\d+|[a-z]+\d+(?:\.\d+)+)\b/gi;
+const credentialKey = (phrase: string) => phrase.toLowerCase().replace(/section|[\s-]/g, "");
+
+/**
+ * Removes credentials the customer listed ("OSHA 30", "D1.1") from a summary before its
+ * numbers are checked. The number still can't support another claim, such as "30 years".
+ */
+function withoutListedCredentials(summary: string, listed: string): string {
+  const held = new Set((listed.match(CREDENTIAL_NUMBER_RE) ?? []).map(credentialKey));
+  return summary.replace(CREDENTIAL_NUMBER_RE, (phrase) => held.has(credentialKey(phrase)) ? " " : phrase);
+}
+
+function numericTokens(value: string): Set<string> {
   const tokens = new Set<string>();
+  // A code such as "D1.1" is one term. Read as numbers it would leave a stray "1".
+  const text = value.replace(/\b[a-z]+\d+(?:\.\d+)+\b/gi, (code) => {
+    tokens.add(code.toLowerCase());
+    return " ";
+  });
   for (const match of text.matchAll(/\b\d[\d,]*(?:\.\d+)?\b/g)) addNumericToken(tokens, match[0]);
   for (const match of text.matchAll(/'(\d{2})\b/g)) {
     addNumericToken(tokens, match[1]);
@@ -2747,6 +2765,7 @@ export function unsupportedNumbers(
 ): UnsupportedNumericClaim[] {
   const output = generatedNumericSections(generated);
   const sources = intakeNumericSections(intake, title, correctionRequest);
+  output["career summary"] = withoutListedCredentials(output["career summary"], sources["certifications and training"]);
   const unsupported: UnsupportedNumericClaim[] = [];
   for (const section of Object.keys(output) as NumericGuardSection[]) {
     const allowed = numericTokens(sources[section]);
@@ -3084,6 +3103,7 @@ function validateModelResume(
   resume: ResumeRecord,
   correctionRequest: string | null,
   provider: AiProvider,
+  wordingReviewed: boolean,
 ): { resume: StoredGeneratedResume; guardFlags: UnsupportedNumericClaim[] } {
   const claimSources = modelClaimSources(parsed);
   const validation = validateGeneratedResume(parsed);
@@ -3110,17 +3130,18 @@ function validateModelResume(
   let generated = scrubResumeFiller(mapResumeHeaderAndSkills(validation.resume, source, resume.trade, !correctionRequest));
   let guardFlags = unsupportedNumbers(generated, intake, resume.title, correctionRequest);
   const initialGuardFlags = guardFlags;
-  const firstIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest));
+  const firstIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest), { wordingReviewed });
   const claimsValid = validateClaimSources(generated, source, claimSources, correctionRequest);
   const contentRepaired = firstIssues.length > 0;
   if (contentRepaired) {
     generated = repairResumeFromSource(generated, source, Boolean(correctionRequest), {
       trade: resume.trade,
       backfillCompetencies: !correctionRequest,
+      wordingReviewed,
     });
     guardFlags = unsupportedNumbers(generated, intake, resume.title, correctionRequest);
   }
-  const remainingIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest));
+  const remainingIssues = validateResumeAgainstSource(generated, source, guardFlags.length, Boolean(correctionRequest), { wordingReviewed });
   // Only reject numeric claims that still exist after deterministic source-grounded repair.
   // The first draft may contain an unsupported number, but if repair removes it using the
   // authoritative intake/sourceResumeText evidence, the customer should receive the repaired
@@ -3190,7 +3211,7 @@ async function draftResume(
     throw new ResumeModelFailure("resume_json", provider);
   }
   return {
-    ...validateModelResume(parsed, intake, resume, correctionRequest, provider),
+    ...validateModelResume(parsed, intake, resume, correctionRequest, provider, reviewEnabled(env)),
     model: reply.model,
     inputTokens: reply.inputTokens,
     outputTokens: reply.outputTokens,
