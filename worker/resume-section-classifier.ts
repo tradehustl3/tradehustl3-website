@@ -81,11 +81,30 @@ function splitCredentialLine(value: string): string[] {
     .filter(Boolean);
 }
 
+/** Wording for a credential the customer doesn't hold yet. */
+export const CREDENTIAL_IN_PROGRESS_RE = /\b(?:working toward|working towards|working on|pursuing|studying for|preparing for|enrolled in|in progress|plan(?:ning)? to|will (?:earn|take|complete|sit)|expected|pending|seeking|scheduled|currently taking|in pursuit of|eligible for|not yet|in training for)\b/i;
+const NO_CREDENTIAL_RE = /^(?:no|none|not|nothing|n\s*\/?\s*a|nil|nope)\b/i;
+
+/**
+ * A line the customer put in their own credentials list that names a credential they
+ * hold. No list of known programs applies: trades have far more than one could name
+ * (AWS D1.1, CDL Class A, backflow tester, CMRT).
+ */
+export function isListedCredential(value: string): boolean {
+  const cleaned = cleanLine(value);
+  return hasCredentialShape(cleaned) && !NO_CREDENTIAL_RE.test(cleaned) && !CREDENTIAL_IN_PROGRESS_RE.test(cleaned)
+    && !/\b(?:i|my|me)\b/i.test(cleaned);
+}
+
+/** A credential recognizable in any text, from a short list of known programs and words. */
 export function isCredentialEntity(value: string): boolean {
   const cleaned = cleanLine(value);
+  return hasCredentialShape(cleaned) && (/^hvac excellence$/i.test(cleaned) || CREDENTIAL_SIGNAL_RE.test(cleaned));
+}
+
+function hasCredentialShape(cleaned: string): boolean {
   if (!cleaned || headingSection(cleaned) || PROMPT_LIKE_RE.test(cleaned)) return false;
   if (splitCredentialLine(cleaned).length > 1) return false;
-  if (!/^hvac excellence$/i.test(cleaned) && !CREDENTIAL_SIGNAL_RE.test(cleaned)) return false;
   if (wordCount(cleaned) > 12) return false;
   if (/[.!?]$/.test(cleaned) && wordCount(cleaned) > 7) return false;
   if (CREDENTIAL_NARRATIVE_RE.test(cleaned)) return false;

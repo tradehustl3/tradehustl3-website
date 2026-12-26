@@ -1,4 +1,5 @@
 import type { GeneratedResume, ResumeCertification, ResumeExperience } from "./resume-documents";
+import { CREDENTIAL_IN_PROGRESS_RE } from "./resume-section-classifier";
 import { factLines, isPlaceholderLine, withoutPlaceholder, stripPlaceholderLines } from "./resume-placeholders";
 import { overlappingRoleDates } from "./resume-experience-claims";
 
@@ -630,9 +631,9 @@ const CREDENTIAL_DETAIL = new Set([
   "residential", "commercial", "industrial", "construction", "general", "industry", "tanker", "doubles", "triples",
   "passenger", "school", "bus", "level", "senior", "advanced",
 ]);
-const IN_PROGRESS = /\b(?:working toward|working towards|pursuing|studying for|preparing for|enrolled in|in progress|plan(?:ning)? to|will (?:earn|take|complete|sit)|expected|pending|seeking|scheduled|currently taking|in pursuit of|eligible for|not yet|in training for)\b/i;
 
-function credentialTokens(value: string): string[] {
+/** The words that tell one credential from another. */
+export function credentialTokens(value: string): string[] {
   return normalized(value).split(" ").filter((token) => token && !CREDENTIAL_FILLER.has(token));
 }
 
@@ -642,7 +643,7 @@ function heldCredentialTexts(sourceResumeText: string): string[] {
   for (const segment of sourceResumeText.split(/\n|;|•|\||\.\s/)) {
     let inProgress = false;
     for (const part of segment.split(",")) {
-      if (IN_PROGRESS.test(part)) inProgress = true;
+      if (CREDENTIAL_IN_PROGRESS_RE.test(part)) inProgress = true;
       if (!inProgress && part.trim()) held.push(part);
     }
   }
@@ -722,7 +723,7 @@ function certSupported(name: string, source: CanonicalSourceRecord): boolean {
  */
 function credentialMentionSupported(claim: string, source: CanonicalSourceRecord): boolean {
   // "Pursuing EPA 608" is honest when the customer said so; it may cite their in-progress wording.
-  const inProgress = IN_PROGRESS.test(claim);
+  const inProgress = CREDENTIAL_IN_PROGRESS_RE.test(claim);
   return credentialMentionSupportedBy(claim, credentialEvidence(source, inProgress), inProgress);
 }
 
@@ -735,11 +736,11 @@ function credentialMentionSupported(claim: string, source: CanonicalSourceRecord
  */
 export function unsupportedCredentialPhrases(text: string, evidence: readonly string[]): string[] {
   const items = sourceCredentialList(evidence.filter(Boolean))
-    .map((item) => ({ tokens: new Set(normalized(item).split(" ")), inProgress: IN_PROGRESS.test(item) }));
+    .map((item) => ({ tokens: new Set(normalized(item).split(" ")), inProgress: CREDENTIAL_IN_PROGRESS_RE.test(item) }));
   const unsupported: string[] = [];
   for (const sentence of text.split(/(?<=[.!?])\s+|\n/)) {
     // Evidence that the customer is working toward a credential backs only a sentence that says the same.
-    const usable = items.filter((item) => !item.inProgress || IN_PROGRESS.test(sentence));
+    const usable = items.filter((item) => !item.inProgress || CREDENTIAL_IN_PROGRESS_RE.test(sentence));
     const tokens = normalized(sentence).split(" ").filter(Boolean);
     const detail = (index: number) => {
       const token = tokens[index];
@@ -767,7 +768,7 @@ export function unsupportedCredentialPhrases(text: string, evidence: readonly st
  * session answers), which count as structured evidence.
  */
 export function credentialMentionSupportedByStatements(claim: string, statements: readonly string[]): boolean {
-  return credentialMentionSupportedBy(claim, statements.filter(Boolean).map(structuredEvidence), IN_PROGRESS.test(claim));
+  return credentialMentionSupportedBy(claim, statements.filter(Boolean).map(structuredEvidence), CREDENTIAL_IN_PROGRESS_RE.test(claim));
 }
 
 function credentialMentionSupportedBy(claim: string, evidence: CredentialEvidence[], inProgress: boolean): boolean {

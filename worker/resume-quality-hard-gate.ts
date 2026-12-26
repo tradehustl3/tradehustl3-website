@@ -2,6 +2,7 @@ import type { GeneratedResume, ResumeCertification, ResumeEducation } from "./re
 import {
   assessIntakeSubstance,
   canonicalSourceRecord,
+  credentialTokens,
   groundedCompetencies,
   scoreResume,
   validateResumeAgainstSource,
@@ -9,6 +10,7 @@ import {
 import {
   dedupeSkillTerms,
   isCredentialEntity,
+  isListedCredential,
   isRoleIdentityLike,
   normalizeResumeValue,
   semanticDedupe,
@@ -83,16 +85,27 @@ function hasSourceEducation(generated: GeneratedResume, sourceEducation: string)
   ));
 }
 
+/** True when everything `name` claims is in `listed`, in any order: "Class A CDL" for "CDL Class A license". */
+function restatesCredential(name: string, listed: string): boolean {
+  const words = (value: string) => credentialTokens(value.replace(/\bten\b/gi, "10").replace(/\bthirty\b/gi, "30"));
+  const claimed = words(name);
+  const given = new Set(words(listed));
+  return claimed.length > 0 && claimed.every((word) => given.has(word));
+}
+
 function sameCredential(left: string, right: string): boolean {
   const a = normalize(left);
   const b = normalize(right);
-  return Boolean(a && b && (a === b || a.includes(b) || b.includes(a)));
+  return Boolean(a && b && (a.includes(b) || b.includes(a) || restatesCredential(left, right) || restatesCredential(right, left)));
 }
 
 function expectedCredentialNames(intake: unknown, title: string): string[] {
   const source = canonicalSourceRecord(intake, title);
-  const values = [...source.certifications, ...source.licenses, ...source.safety]
-    .filter((item) => isCredentialEntity(item));
+  const values = [
+    ...[...source.certifications, ...source.licenses].filter((item) => isCredentialEntity(item) || isListedCredential(item)),
+    // Safety answers mix training topics with credentials, so only a recognizable one counts.
+    ...source.safety.filter(isCredentialEntity),
+  ];
   const result: string[] = [];
   for (const value of values) {
     if (!result.some((current) => sameCredential(current, value))) result.push(value);
@@ -141,7 +154,7 @@ function hasRawIntakeLanguage(value: string): boolean {
 export function validatePostStructure(generated: GeneratedResume): PostStructureIssue[] {
   const issues: PostStructureIssue[] = [];
 
-  if (generated.certifications.some((item) => !isCredentialEntity(item.name))) {
+  if (generated.certifications.some((item) => !isCredentialEntity(item.name) && !isListedCredential(item.name))) {
     issues.push({ code: "credential_prose", message: "Certification section contains narrative text instead of a credential entity." });
   }
   if (generated.additionalInformation.some((item) => isCredentialEntity(item))) {
@@ -193,7 +206,8 @@ export function hardenResumeStructure(
   const source = canonicalSourceRecord(intake, title);
   const expectedCredentials = expectedCredentialNames(intake, title);
   const certifications = dedupeCertifications(generated.certifications
-    .filter((item) => isCredentialEntity(item.name)));
+    .filter((item) => isCredentialEntity(item.name)
+      || (isListedCredential(item.name) && expectedCredentials.some((expected) => restatesCredential(item.name, expected)))));
 
   for (const expected of expectedCredentials) {
     if (!certifications.some((item) => sameCredential(item.name, expected))) {

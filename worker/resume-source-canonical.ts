@@ -12,6 +12,7 @@ import {
   dedupeCredentials,
   dedupeSkillTerms,
   isCredentialEntity,
+  isListedCredential,
   isRoleIdentityLike,
   normalizeResumeValue,
   semanticDedupe,
@@ -555,7 +556,7 @@ export function mergeCanonicalWithAiEnrichment(
       certifications: dedupeCredentials([
         ...canonical.credentials.map((item) => item.value),
         // AI credentials are already grounded; an education program is never a certification.
-        ...list(aiField.certifications).filter((item) => isCredentialEntity(item) && !isEducationOnlyCredential(item, educationLines)),
+        ...list(aiField.certifications).filter((item) => (isCredentialEntity(item) || isListedCredential(item)) && !isEducationOnlyCredential(item, educationLines)),
       ]),
       // Licenses are grounded line-by-line against the source before this merge.
       licenses: text(aiField.licenses),
